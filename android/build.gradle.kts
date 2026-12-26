@@ -13,6 +13,16 @@ plugins {
 }
 
 allprojects {
+    // home_widget can resolve a coroutines prerelease built with newer Kotlin metadata.
+    configurations.configureEach {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "org.jetbrains.kotlinx" &&
+                requested.name.startsWith("kotlinx-coroutines-")) {
+                useVersion("1.10.2")
+                because("Keep the widget and app classpaths compatible with Kotlin 2.1")
+            }
+        }
+    }
     repositories {
         google()
         mavenCentral()
