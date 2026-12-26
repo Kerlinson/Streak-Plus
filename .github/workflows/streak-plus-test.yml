@@ -1,0 +1,75 @@
+name: Streak Plus - Test Build
+on:
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: streak-plus-dev
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: github.repository == 'Kerlinson/Streak-Plus'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [Android, Linux]
+    name: Test / ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        if: matrix.target == 'Android'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Linux dependencies
+        if: matrix.target == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev lld desktop-file-utils
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.9'
+          channel: stable
+      - run: flutter pub get
+      - name: Check original source
+        if: matrix.target == 'Linux'
+        run: |
+          flutter analyze --no-fatal-infos
+          flutter test
+      - name: Prepare test files
+        run: |
+          mkdir preview
+          cp LICENSE ADDITIONAL_TERMS.md preview/
+          printf 'Based on Streak by InlitX\nStreak Plus test build with separate app identity. Built %s\nSource: %s/%s/tree/%s\n' "$(date -u +%F)" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA" > preview/NOTICE.txt
+      - name: Android ARM64 - temporary test signature
+        if: matrix.target == 'Android'
+        run: |
+          sed -i 's/applicationId = "com.streak.app"/applicationId = "com.kerlinson.streakplus.dev"/' android/app/build.gradle.kts
+          grep -Fq 'applicationId = "com.kerlinson.streakplus.dev"' android/app/build.gradle.kts
+          sed -i 's/android:label="Streak"/android:label="Streak Plus Dev"/g' android/app/src/main/AndroidManifest.xml
+          flutter build apk --release --target-platform android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk preview/Streak-Plus-dev-arm64.apk
+      - name: Linux x86_64 - separate desktop identity
+        if: matrix.target == 'Linux'
+        run: |
+          sed -i 's/set(APPLICATION_ID "com.streak.app")/set(APPLICATION_ID "com.kerlinson.streakplus.dev")/' linux/CMakeLists.txt
+          grep -Fq 'set(APPLICATION_ID "com.kerlinson.streakplus.dev")' linux/CMakeLists.txt
+          sed -i 's/"streak", "window.ini"/"streak-plus-dev", "window.ini"/g; s/"Streak"/"Streak Plus Dev"/g' linux/runner/my_application.cc
+          sed -i 's/^Name=Streak$/Name=Streak Plus Dev/; s/^StartupWMClass=.*/StartupWMClass=com.kerlinson.streakplus.dev/' linux/com.streak.app.desktop
+          flutter build linux --release
+          bash linux/package.sh
+          cp Streak-x86_64.AppImage preview/Streak-Plus-dev-x86_64.AppImage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Streak-Plus-dev-${{ matrix.target }}
+          path: preview/
+          retention-days: 7
+          if-no-files-found: error
