@@ -28,16 +28,33 @@ class ArchivedHabitsPage extends StatelessWidget {
   Future<void> _deleteForever(BuildContext context, Habit habit) async {
     final confirmed = await showAppConfirmDialog(
       context,
-      title: context.l10n.delete_forever,
-      message: context.l10n.delete_forever_body(habit.name),
+      title: habit.name,
+      message: context.l10n.plus_confirm,
       confirmLabel: context.l10n.delete,
     );
     if (confirmed != true || !context.mounted) return;
-    context.read<HabitsController>().remove(habit.id);
-    context.read<NotesController>().reload();
-    context.read<FocusController>().reload();
-    if (context.mounted) {
-      AppSnackbar.success(context, context.l10n.deleted_forever);
+    final habits = context.read<HabitsController>();
+    final notes = context.read<NotesController>();
+    final focus = context.read<FocusController>();
+    final t = context.l10n;
+    habits.pendingRemoval(habit.id, true);
+    try {
+      final reason = await ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${habit.name} • ${t.plus_removed}'),
+          duration: const Duration(seconds: 8),
+          persist: false,
+          action: SnackBarAction(label: t.undo, onPressed: () {}),
+        ),
+      ).closed;
+      if (reason != SnackBarClosedReason.timeout && reason != SnackBarClosedReason.swipe) return;
+      final current = habits.byId(habit.id);
+      if (current == null || current.archivedAt != habit.archivedAt) return;
+      await habits.remove(habit.id);
+      notes.reload();
+      focus.reload();
+    } finally {
+      habits.pendingRemoval(habit.id, false);
     }
   }
 

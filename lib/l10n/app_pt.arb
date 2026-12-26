@@ -2005,7 +2005,7 @@
   "support_thanks_title": "Obrigado por estar aqui 🤍",
   "support_thanks_body": "O Streak é gratuito e sempre vai ser, sem anúncios e nada escondido.\n\nSe ele te ajuda a construir seus hábitos, me comprar um café faz o meu dia ☕\nE se você não consegue, não se preocupe: uma estrela no GitHub também faz ⭐",
   "at_most": "No máximo",
-  "at_most_sub": "A meta é um limite. Um dia é concluído quando você registra algo e fica acima ou abaixo dele.",
+  "at_most_sub": "Registre um valor entre zero e o limite, inclusive, para concluir o dia.",
   "avoid_since": "Desde",
   "todo_remind_before": "Me lembre antes",
   "todo_remind_at_time": "Apenas na hora",
@@ -2527,5 +2527,12 @@
       }
     }
   },
-  "room_photo": "Foto"
+  "room_photo": "Foto",
+  "plus_presets": "Predefinições de hábitos",
+  "plus_follow": "Usar cor da categoria",
+  "plus_auto": "Registrar zero automaticamente",
+  "plus_auto_hint": "Ao terminar o dia, contar como zero os dias programados sem registro.",
+  "plus_log_zero": "Registrar zero",
+  "plus_removed": "Removido do arquivo",
+  "plus_confirm": "Excluir este hábito e seu histórico? Você terá 8 segundos para desfazer."
 }

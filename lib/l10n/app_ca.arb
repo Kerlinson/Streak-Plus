@@ -2327,5 +2327,12 @@
       }
     }
   },
-  "room_no_space": "No queda espai; s'ha guardat per a més tard."
+  "room_no_space": "No queda espai; s'ha guardat per a més tard.",
+  "plus_presets": "Predefinicions dels hàbits",
+  "plus_follow": "Usa el color de la categoria",
+  "plus_auto": "Registra zero automàticament",
+  "plus_auto_hint": "Registra zero al final dels dies programats sense dades.",
+  "plus_log_zero": "Registra zero",
+  "plus_removed": "Eliminat de l’arxiu",
+  "plus_confirm": "Vols eliminar l’hàbit i l’historial? Tens 8 segons per desfer-ho."
 }

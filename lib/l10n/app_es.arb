@@ -1713,5 +1713,12 @@
   "room_tip_undo": "¿Te has equivocado? Deshazlo arriba",
   "room_need": "Te faltan {count} monedas",
   "room_photo": "Foto",
-  "todo_days_left": "{count, plural, =1{Falta 1 día} other{Faltan {count} días}}"
+  "todo_days_left": "{count, plural, =1{Falta 1 día} other{Faltan {count} días}}",
+  "plus_presets": "Preajustes de hábitos",
+  "plus_follow": "Usar el color de la categoría",
+  "plus_auto": "Registrar cero automáticamente",
+  "plus_auto_hint": "Al terminar un día programado sin registros, se anotará cero.",
+  "plus_log_zero": "Registrar cero",
+  "plus_removed": "Eliminado del archivo",
+  "plus_confirm": "¿Eliminar el hábito y su historial? Tendrás 8 segundos para deshacerlo."
 }

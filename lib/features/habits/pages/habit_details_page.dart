@@ -129,7 +129,7 @@ class _HabitDetailsPageState extends State<HabitDetailsPage> {
             clock: habit.isTimeAmount,
             accent: habit.color.shownIn(context),
           );
-          if (value != null && value != current) {
+          if (value != null && (value != current || (habit.capsAmount && value == 0))) {
             await controller.setProgress(habit.id, date, value);
           }
         }

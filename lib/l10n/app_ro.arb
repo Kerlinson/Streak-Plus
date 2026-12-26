@@ -1286,5 +1286,12 @@
   "difficulty_option_sub": "Permite ca obiceiurile mai dificile să conteze mai mult în progresul zilei",
   "todo_save_another": "Salvează și adaugă alta",
   "todo_add_subtask": "Adaugă subsarcină",
-  "pin_paste": "Lipește codul"
+  "pin_paste": "Lipește codul",
+  "plus_presets": "Șabloane de obiceiuri",
+  "plus_follow": "Folosește culoarea categoriei",
+  "plus_auto": "Înregistrează automat zero",
+  "plus_auto_hint": "La finalul unei zile planificate fără date, înregistrează zero.",
+  "plus_log_zero": "Înregistrează zero",
+  "plus_removed": "Eliminat din arhivă",
+  "plus_confirm": "Ștergi obiceiul și istoricul? Ai 8 secunde să anulezi."
 }

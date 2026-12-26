@@ -651,7 +651,7 @@
   "any_amount": "Qualquer valor conta",
   "any_amount_sub": "Registrar qualquer valor marca o dia como concluído, mesmo abaixo da meta.",
   "at_most": "No máximo",
-  "at_most_sub": "A meta é um limite. Um dia é concluído quando você registra algo e fica acima ou abaixo dele.",
+  "at_most_sub": "Registre um valor entre zero e o limite, inclusive, para concluir o dia.",
   "any_step": "Concluído com alguns passos",
   "any_step_sub": "Marcar um passo marca o dia como concluído, mesmo sem fazer todos eles.",
   "steps_needed_sub": "O dia conta como concluído com {needed} de {total} passos.",
@@ -1207,7 +1207,7 @@
   "focus_personalize": "Personalizar",
   "focus_track_brown": "Ruído marrom",
   "focus_track_fire": "Fogueira",
-  "focus_track_ticking": "Ticking clock",
+  "focus_track_ticking": "Tique-taque",
   "focus_track_pad": "Almofada quente",
   "focus_add_track": "Adicionar música",
   "focus_resources": "Recursos",
@@ -1558,5 +1558,12 @@
   "week_start_sub": "A primeira coluna de cada grade",
   "celebration_sub": "O que você vê quando marca um hábito",
   "check_sound": "Som ao concluir",
-  "check_sound_sub": "Um toque suave quando você termina um hábito ou uma tarefa. Silencioso quando seu telefone está no modo silencioso."
+  "check_sound_sub": "Um toque suave quando você termina um hábito ou uma tarefa. Silencioso quando seu telefone está no modo silencioso.",
+  "plus_presets": "Predefinições de hábitos",
+  "plus_follow": "Usar cor da categoria",
+  "plus_auto": "Registrar zero automaticamente",
+  "plus_auto_hint": "Ao terminar o dia, contar como zero os dias programados sem registro.",
+  "plus_log_zero": "Registrar zero",
+  "plus_removed": "Removido do arquivo",
+  "plus_confirm": "Excluir este hábito e seu histórico? Você terá 8 segundos para desfazer."
 }

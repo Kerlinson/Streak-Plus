@@ -4,6 +4,7 @@ class Completion {
   const Completion({
     required this.date,
     this.count = 1,
+    this.recordedZero = false,
     this.hour,
     this.minute,
     this.marks = const [],
@@ -13,6 +14,7 @@ class Completion {
 
   final String date;
   final double count;
+  final bool recordedZero;
 
   final int? hour;
 
@@ -35,6 +37,7 @@ class Completion {
       Completion(
         date: date,
         count: count ?? this.count,
+        recordedZero: recordedZero && (count ?? this.count) == 0,
         hour: hour ?? this.hour,
         minute: minute ?? this.minute,
         marks: marks ?? this.marks,
@@ -63,6 +66,7 @@ class Completion {
 
   Map<String, dynamic> toMap() => {
         'date': date,
+        if (recordedZero) 'recordedZero': true,
         'numberOfCompletions': count,
         if (hour != null) 'hour': hour,
         if (minute != null) 'minute': minute,
@@ -73,6 +77,7 @@ class Completion {
 
   factory Completion.fromMap(Map<String, dynamic> map) => Completion(
         date: map['date'] as String,
+        recordedZero: map['recordedZero'] == true,
         count: ((map['numberOfCompletions'] ?? map['count'] ?? 1) as num)
             .toDouble(),
         hour: map['hour'] as int?,

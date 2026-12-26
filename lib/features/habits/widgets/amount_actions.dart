@@ -45,7 +45,7 @@ Future<void> addCustomAmount(BuildContext context, Habit habit) async {
   replacing.dispose();
   if (amount == null || !context.mounted) return;
   final controller = context.read<HabitsController>();
-  if (replace) {
+  if (replace || (amount == 0 && habit.capsAmount && !habit.completions.containsKey(today.dayKey))) {
     await controller.setProgress(habit.id, today, amount);
   } else if (amount > 0) {
     await controller.addProgress(habit.id, today, amount);

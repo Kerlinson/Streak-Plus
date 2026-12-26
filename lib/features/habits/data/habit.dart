@@ -87,6 +87,8 @@ class Habit {
     this.keepReminding = false,
     this.anyAmount = false,
     this.atMost = false,
+    this.autoZeroDay = 0,
+    this.followCategory = false,
     this.anySteps = false,
     this.stepsNeeded = 1,
     this.difficulty = 0,
@@ -330,6 +332,23 @@ class Habit {
   final bool anyAmount;
 
   final bool atMost;
+  final int autoZeroDay;
+  final bool followCategory;
+
+  // Only close days since opt-in. Maintain a cursor so edits stay effective.
+  Habit closeLimitDays(DateTime today) {
+    if (!capsAmount || isArchived || autoZeroDay <= 0 ||
+        autoZeroDay >= today.epochDay) return this;
+    final entries = {...completions};
+    var check = this;
+    for (var i = math.max(autoZeroDay, createdAt.epochDay); i < today.epochDay; i++) {
+      final day = epochDayDate(i);
+      if (entries.containsKey(day.dayKey) || check.isOffDay(day)) continue;
+      entries[day.dayKey] = Completion(date: day.dayKey, count: 0, recordedZero: true);
+      if (fromLastDone) check = copyWith(completions: {...entries});
+    }
+    return copyWith(completions: entries, autoZeroDay: today.epochDay);
+  }
 
   final bool anySteps;
 
@@ -593,6 +612,7 @@ class Habit {
   }
 
   bool isDoneEntry(Completion entry) {
+    if (capsAmount && entry.count == 0 && entry.recordedZero) return true;
     if (!hasSubsteps) {
       final past = pastGoals.isEmpty ? null : _pastGoalAt(dayKeyEpoch(entry.date));
       return reaches(entry.count, goal: past);
@@ -619,6 +639,9 @@ class Habit {
   }
 
   QuantProgress progressFor(double count, {double? goal}) {
+    if (capsAmount && count == 0 && goal == null && isCompletedOn(AppClock.today())) {
+      return const QuantProgress(laps: 1, fraction: 0);
+    }
     if (capsAmount) return _capped(count, goal ?? perDayTarget);
     if (goal != null) {
       return goal <= 0
@@ -632,6 +655,9 @@ class Habit {
 
   QuantProgress progressOn(DateTime date, double count) {
     final past = pastGoalOn(date);
+    if (capsAmount && count == 0 && isCompletedOn(date)) {
+      return const QuantProgress(laps: 1, fraction: 0);
+    }
     if (capsAmount) return _capped(count, past ?? effectiveTarget);
     if (past != null) return progressFor(count, goal: past);
     return hasGoal
@@ -1188,6 +1214,8 @@ class Habit {
     bool? keepReminding,
     bool? anyAmount,
     bool? atMost,
+    int? autoZeroDay,
+    bool? followCategory,
     bool? anySteps,
     int? stepsNeeded,
     int? difficulty,
@@ -1251,6 +1279,8 @@ class Habit {
       keepReminding: keepReminding ?? this.keepReminding,
       anyAmount: anyAmount ?? this.anyAmount,
       atMost: atMost ?? this.atMost,
+      autoZeroDay: autoZeroDay ?? this.autoZeroDay,
+      followCategory: followCategory ?? this.followCategory,
       anySteps: anySteps ?? this.anySteps,
       stepsNeeded: stepsNeeded ?? this.stepsNeeded,
       difficulty: difficulty ?? this.difficulty,
@@ -1330,6 +1360,8 @@ class Habit {
         if (keepReminding) 'keepReminding': true,
         'anyAmount': anyAmount,
         if (atMost) 'atMost': true,
+        if (autoZeroDay > 0) 'autoZeroDay': autoZeroDay,
+        if (followCategory) 'followCategory': true,
         'anySteps': anySteps,
         'stepsNeeded': stepsNeeded,
         'difficulty': difficulty,
@@ -1421,6 +1453,8 @@ class Habit {
         keepReminding: map['keepReminding'] == true,
         anyAmount: (map['anyAmount'] ?? false) as bool,
         atMost: map['atMost'] == true,
+        autoZeroDay: map['autoZeroDay'] as int? ?? 0,
+        followCategory: map['followCategory'] == true,
         anySteps: (map['anySteps'] ?? false) as bool,
         stepsNeeded: (map['stepsNeeded'] as num?)?.toInt() ?? 1,
         difficulty: ((map['difficulty'] ?? 0) as num).toInt().clamp(0, 3),

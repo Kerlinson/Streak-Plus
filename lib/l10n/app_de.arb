@@ -1315,5 +1315,12 @@
       }
     }
   },
-  "end_of_day": "Ende des Tages"
+  "end_of_day": "Ende des Tages",
+  "plus_presets": "Gewohnheitsvorlagen",
+  "plus_follow": "Kategoriefarbe verwenden",
+  "plus_auto": "Automatisch null eintragen",
+  "plus_auto_hint": "Am Ende eines geplanten Tages ohne Eintrag null erfassen.",
+  "plus_log_zero": "Null eintragen",
+  "plus_removed": "Aus dem Archiv entfernt",
+  "plus_confirm": "Gewohnheit und Verlauf löschen? Du hast 8 Sekunden zum Rückgängigmachen."
 }

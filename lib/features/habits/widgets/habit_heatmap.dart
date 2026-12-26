@@ -63,6 +63,7 @@ Color heatmapCellColor(
 
   final logged = habit.completions[date.dayKey]?.count ?? 0;
   final count = date.isAfter(today) ? 0.0 : logged;
+  if (habit.capsAmount && count == 0 && habit.isCompletedOn(date)) return habit.color.shownIn(context);
   if (count <= 0) {
     final base = scheme.surfaceContainerHighest;
     final untouched = date.isAfter(today) || habit.isOffDay(date);

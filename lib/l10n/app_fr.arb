@@ -1410,5 +1410,12 @@
     }
   },
   "shortcuts_sub": "Tous les raccourcis en un coup d'oeil",
-  "tray_quit": "Quitter"
+  "tray_quit": "Quitter",
+  "plus_presets": "Préréglages des habitudes",
+  "plus_follow": "Utiliser la couleur de la catégorie",
+  "plus_auto": "Enregistrer zéro automatiquement",
+  "plus_auto_hint": "À la fin de chaque jour prévu sans saisie, enregistrer zéro.",
+  "plus_log_zero": "Enregistrer zéro",
+  "plus_removed": "Retiré des archives",
+  "plus_confirm": "Supprimer cette habitude et son historique ? Vous aurez 8 secondes pour annuler."
 }

@@ -1627,5 +1627,12 @@
   "export_habit": "Bu alışkanlığı dışarı aktar",
   "habit_links": "Otomasyonlar için bağlantılar",
   "habit_links_off": "Tasker, bir kısayol veya NFC etiketi gibi uygulamalar, bir bağlantı açarak alışkanlıklarınızı işaretlesin. Açana kadar kapalı kalır.",
-  "todo_sort_name": "A dan Z kadar"
+  "todo_sort_name": "A dan Z kadar",
+  "plus_presets": "Alışkanlık şablonları",
+  "plus_follow": "Kategori rengini kullan",
+  "plus_auto": "Otomatik sıfır kaydet",
+  "plus_auto_hint": "Planlanan günün sonunda kayıt yoksa sıfır kaydet.",
+  "plus_log_zero": "Sıfır kaydet",
+  "plus_removed": "Arşivden kaldırıldı",
+  "plus_confirm": "Alışkanlık ve geçmişi silinsin mi? 8 saniye içinde geri alabilirsin."
 }

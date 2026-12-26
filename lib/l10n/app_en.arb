@@ -2014,5 +2014,12 @@
   "todo_days_left": "{count, plural, =1{1 day left} other{{count} days left}}",
   "@todo_days_left": {
     "placeholders": { "count": { "type": "int" } }
-  }
+  },
+  "plus_presets": "Habit presets",
+  "plus_follow": "Use category color",
+  "plus_auto": "Log zero automatically",
+  "plus_auto_hint": "After the day ends, count an empty scheduled day as zero.",
+  "plus_log_zero": "Log zero",
+  "plus_removed": "Removed from archive",
+  "plus_confirm": "Delete this habit and its history? You can undo for 8 seconds."
 }

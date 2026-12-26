@@ -2527,5 +2527,12 @@
   "font_device": "خط الجهاز",
   "font_own": "خطك الخاص (.ttf، .otf)",
   "font_own_short": "ملفك",
-  "room_show_buttons": "إظهار الأزرار"
+  "room_show_buttons": "إظهار الأزرار",
+  "plus_presets": "قوالب العادات",
+  "plus_follow": "استخدام لون الفئة",
+  "plus_auto": "تسجيل صفر تلقائيًا",
+  "plus_auto_hint": "في نهاية اليوم المحدد، يُسجّل صفر إذا لم توجد سجلات.",
+  "plus_log_zero": "تسجيل صفر",
+  "plus_removed": "تمت الإزالة من الأرشيف",
+  "plus_confirm": "حذف العادة وسجلها؟ يمكنك التراجع خلال 8 ثوانٍ."
 }

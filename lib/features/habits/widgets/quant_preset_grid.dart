@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:streak/core/database/local_store.dart';
 import 'package:streak/app/theme/app_tokens.dart';
 import 'package:streak/core/i18n/l10n.dart';
 import 'package:streak/core/utils/app_snackbar.dart';
@@ -93,6 +94,7 @@ class _QuantPresetGridState extends State<QuantPresetGrid> {
 
   @override
   Widget build(BuildContext context) {
+    final hidden = _hiddenPresets();
     final presets = [
       _Preset.water,
       _Preset.reading,
@@ -100,7 +102,7 @@ class _QuantPresetGridState extends State<QuantPresetGrid> {
       if (_access != HealthAccess.unsupported || widget.steps) _Preset.steps,
       _Preset.generic,
       _Preset.scale,
-    ];
+    ].where((p) => p == _Preset.generic || p == _current || !hidden.contains(p.name)).toList();
     final gap = widget.plain ? 7.0 : 8.0;
     Widget tile(_Preset preset) => _PresetTile(
           preset: preset,
@@ -319,4 +321,69 @@ class _FacePainter extends CustomPainter {
   @override
   bool shouldRepaint(_FacePainter old) =>
       old.fill != fill || old.color != color;
+}
+
+const _hiddenKey = 'plusHiddenPresets';
+
+Set<String> _hiddenPresets() =>
+    LocalStore.setting(_hiddenKey, '').split(',').where((s) => s.isNotEmpty).toSet();
+
+class PresetPreferences extends StatelessWidget {
+  const PresetPreferences({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.l10n;
+    return ListTile(
+      leading: const Icon(Icons.tune),
+      title: Text(t.plus_presets),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () async {
+        final hidden = _hiddenPresets();
+        final labels = {
+          _Preset.water: t.quant_preset_water,
+          _Preset.reading: t.quant_preset_reading,
+          _Preset.time: t.quant_preset_time,
+          _Preset.steps: t.quant_preset_steps,
+          _Preset.scale: t.quant_preset_scale,
+        };
+        final save = await showDialog<bool>(
+          context: context,
+          builder: (dialog) => StatefulBuilder(
+            builder: (context, change) => AlertDialog(
+              scrollable: true,
+              title: Text(t.plus_presets),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final item in labels.entries)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(item.value),
+                      value: !hidden.contains(item.key.name),
+                      onChanged: (visible) => change(() {
+                        if (visible) {
+                          hidden.remove(item.key.name);
+                        } else {
+                          hidden.add(item.key.name);
+                        }
+                      }),
+                    ),
+                  TextButton(
+                    onPressed: () => change(hidden.clear),
+                    child: Text(t.widget_cfg_reset),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(dialog), child: Text(t.cancel)),
+                FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(t.save)),
+              ],
+            ),
+          ),
+        );
+        if (save == true) await LocalStore.writeSetting(_hiddenKey, hidden.join(','));
+      },
+    );
+  }
 }

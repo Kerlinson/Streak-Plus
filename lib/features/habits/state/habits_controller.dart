@@ -27,6 +27,16 @@ import 'package:uuid/uuid.dart';
 class HabitsController extends ChangeNotifier {
   HabitsController() {
     _habits = LocalStore.readHabits();
+    _closeDays();
+  }
+
+  void _closeDays() {
+    for (final habit in _habits.values.toList()) {
+      final next = habit.closeLimitDays(AppClock.today());
+      if (identical(next, habit)) continue;
+      _habits[habit.id] = next;
+      LocalStore.writeHabit(next);
+    }
   }
 
   final _uuid = const Uuid();
@@ -58,8 +68,19 @@ class HabitsController extends ChangeNotifier {
 
   List<Habit> get withArchived => _every ??= _habits.values.toList();
 
+  final _pendingRemoval = <String>{};
+
+  void pendingRemoval(String id, bool pending) {
+    if (pending) {
+      _pendingRemoval.add(id);
+    } else {
+      _pendingRemoval.remove(id);
+    }
+    notifyListeners();
+  }
+
   List<Habit> get archived {
-    final list = _habits.values.where((h) => h.isArchived).toList()
+    final list = _habits.values.where((h) => h.isArchived && !_pendingRemoval.contains(h.id)).toList()
       ..sort((a, b) => b.archivedAt!.compareTo(a.archivedAt!));
     return list;
   }
@@ -95,6 +116,7 @@ class HabitsController extends ChangeNotifier {
     final before = _habits;
     await LocalStore.reloadHabits();
     _habits = LocalStore.readHabits();
+    _closeDays();
     _countedOn = AppClock.today().epochDay;
     notifyListeners();
     tellMilestones();
@@ -129,6 +151,7 @@ class HabitsController extends ChangeNotifier {
 
   void recount() {
     _habits = {for (final entry in _habits.entries) entry.key: entry.value.copyWith()};
+    _closeDays();
     _countedOn = AppClock.today().epochDay;
     notifyListeners();
   }
@@ -188,6 +211,8 @@ class HabitsController extends ChangeNotifier {
     bool keepReminding = false,
     bool anyAmount = false,
     bool atMost = false,
+    int autoZeroDay = 0,
+    bool followCategory = false,
     bool anySteps = false,
     int stepsNeeded = 1,
     int difficulty = 0,
@@ -240,6 +265,8 @@ class HabitsController extends ChangeNotifier {
       keepReminding: keepReminding,
       anyAmount: anyAmount,
       atMost: atMost,
+      autoZeroDay: autoZeroDay,
+      followCategory: followCategory,
       anySteps: anySteps,
       stepsNeeded: stepsNeeded,
       difficulty: difficulty,
@@ -369,10 +396,9 @@ class HabitsController extends ChangeNotifier {
   Future<void> setProgress(String id, DateTime date, double value) async {
     final habit = _habits[id];
     if (habit == null) return;
-    final current = habit.completions[date.dayKey]?.count ?? 0;
     await _apply(
       habit,
-      CompletionOps.addProgress(habit, date, value - current),
+      CompletionOps.setProgress(habit, date, value),
       chime: true,
     );
   }
@@ -587,7 +613,8 @@ class HabitsController extends ChangeNotifier {
     final habit = _habits[id];
     if (habit == null) return;
     final restored =
-        habit.copyWith(clearArchived: true, order: habits.length);
+        habit.copyWith(clearArchived: true, order: habits.length,
+            autoZeroDay: habit.autoZeroDay > 0 ? AppClock.today().epochDay : 0);
     _habits[id] = restored;
     await LocalStore.writeHabit(restored);
     notifyListeners();

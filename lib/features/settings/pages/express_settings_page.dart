@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:streak/features/habits/widgets/quant_preset_grid.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -859,6 +860,7 @@ List<Widget> _preferenceTiles(BuildContext context) {
           value: settings.difficultyOption,
           onChanged: settings.setDifficultyOption,
         ),
+        const PresetPreferences(),
         _Toggle(
           icon: LucideIcons.heartHandshake,
           title: context.l10n.second_chances,

@@ -190,7 +190,7 @@ class _DayStatus extends StatelessWidget {
       clock: habit.isTimeAmount,
       accent: habit.color.shownIn(context),
     );
-    if (value == null || value == current || !context.mounted) return;
+    if (value == null || (value == current && !(habit.capsAmount && value == 0)) || !context.mounted) return;
     await _set(context, habit, value);
   }
 

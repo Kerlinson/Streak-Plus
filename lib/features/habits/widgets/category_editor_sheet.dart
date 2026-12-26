@@ -225,10 +225,14 @@ Future<void> saveCategory(
 ) async {
   final habits = context.read<HabitsController>();
   await context.read<CategoriesController>().replace(before, after);
-  if (before.name == after.name) return;
+  if (before.name == after.name && before.color == after.color) return;
   for (final habit in habits.withArchived) {
     if (habit.category != before.name) continue;
-    await habits.update(habit.copyWith(category: after.name));
+    if (!habit.followCategory && before.name == after.name) continue;
+    await habits.update(habit.copyWith(
+      category: after.name,
+      color: habit.followCategory ? after.color : null,
+    ));
   }
 }
 

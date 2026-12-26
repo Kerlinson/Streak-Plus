@@ -21,6 +21,7 @@ import 'package:streak/core/widgets/app_confirm_dialog.dart';
 import 'package:streak/core/widgets/app_text_field.dart';
 import 'package:streak/core/widgets/section_label.dart';
 import 'package:streak/features/habits/data/habit.dart';
+import 'package:streak/features/habits/state/categories_controller.dart';
 import 'package:streak/features/habits/data/reminder.dart';
 import 'package:streak/features/habits/data/substep.dart';
 import 'package:streak/features/habits/state/habits_controller.dart';
@@ -110,6 +111,32 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
   bool _tracking = false;
   bool _anyAmount = false;
   bool _atMost = false;
+  bool _autoZero = false;
+  bool _follow = false;
+
+  void _chooseCategory(String name) {
+    setState(() {
+      _category = name;
+      if (name.isEmpty) _follow = false;
+      if (_follow) _color = context.read<CategoriesController>().byName(name)?.color ?? _color;
+    });
+  }
+
+  Widget _categorySwitch() => SwitchListTile(
+        title: Text(context.l10n.plus_follow),
+        value: _follow,
+        onChanged: (on) {
+          _follow = on;
+          _chooseCategory(_category);
+        },
+      );
+
+  Widget _autoSwitch() => SwitchListTile(
+        title: Text(context.l10n.plus_auto),
+        subtitle: Text(context.l10n.plus_auto_hint),
+        value: _autoZero,
+        onChanged: (value) => setState(() => _autoZero = value),
+      );
   bool _healthSteps = false;
   String _todoLink = '';
   bool _keepReminding = false;
@@ -239,6 +266,8 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
       _tracking = habit.tracking;
       _anyAmount = habit.anyAmount;
       _atMost = habit.atMost;
+      _autoZero = habit.autoZeroDay > 0;
+      _follow = habit.followCategory && _category.isNotEmpty;
       _healthSteps = habit.readsSteps;
       _todoLink = habit.todoLink;
       _keepReminding = habit.keepReminding;
@@ -294,6 +323,8 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         _tracking,
         _anyAmount,
         _atMost,
+        _autoZero,
+        _follow,
         _healthSteps,
         _todoLink,
         _keepReminding,
@@ -468,7 +499,10 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
           todoLink: _linksTodos ? _todoLink : '',
           keepReminding: _keepsReminding && _keepReminding,
           anyAmount: quantitative && _anyAmount && !_atMost,
-          atMost: quantitative && _atMost,
+          atMost: quantitative && !_noGoal && _atMost,
+        autoZeroDay: quantitative && !_noGoal && _atMost && _autoZero
+            ? AppClock.today().epochDay : 0,
+        followCategory: _follow,
           anySteps: substeps.isNotEmpty && _anySteps,
           stepsNeeded: _stepsNeeded.clamp(1, substeps.isEmpty ? 1 : substeps.length),
           difficulty: _difficulty,
@@ -529,7 +563,10 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         todoLink: _linksTodos ? _todoLink : '',
         keepReminding: _keepsReminding && _keepReminding,
         anyAmount: quantitative && _anyAmount && !_atMost,
-        atMost: quantitative && _atMost,
+        atMost: quantitative && !_noGoal && _atMost,
+        autoZeroDay: quantitative && !_noGoal && _atMost && _autoZero
+            ? AppClock.today().epochDay : 0,
+        followCategory: _follow,
         anySteps: substeps.isNotEmpty && _anySteps,
         stepsNeeded: _stepsNeeded.clamp(1, substeps.isEmpty ? 1 : substeps.length),
         difficulty: _difficulty,
@@ -792,6 +829,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
           color: _color,
           onChanged: (v) => setState(() => _atMost = v),
         ),
+        if (!_noGoal && _atMost) _autoSwitch(),
         if (!_noGoal && !_atMost) AnyAmountToggle(
           value: _anyAmount,
           color: _color,
@@ -969,8 +1007,9 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
       SectionLabel(context.l10n.category),
       CategoryPicker(
         selected: _category,
-        onSelected: (c) => setState(() => _category = c),
+        onSelected: _chooseCategory,
       ),
+      if (_category.isNotEmpty) _categorySwitch(),
       const SizedBox(height: 26),
       SectionLabel(context.l10n.icon, key: _lookAnchor),
       IconPicker(
@@ -984,7 +1023,10 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         padding: const EdgeInsets.all(16),
         child: ColorPicker(
           selected: _color,
-          onSelected: (c) => setState(() => _color = c),
+          onSelected: (c) => setState(() {
+            _follow = false;
+            _color = c;
+          }),
         ),
       ),
       const SizedBox(height: 26),
@@ -1145,6 +1187,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
           compact: true,
           onChanged: (v) => setState(() => _atMost = v),
         ),
+        if (!_noGoal && _atMost) _autoSwitch(),
         if (!_noGoal && !_atMost) AnyAmountToggle(
           value: _anyAmount,
           color: _color,
@@ -1364,8 +1407,9 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
       SectionLabel(context.l10n.category),
       CompactCategoryPicker(
         selected: _category,
-        onSelected: (c) => setState(() => _category = c),
+        onSelected: _chooseCategory,
       ),
+      if (_category.isNotEmpty) _categorySwitch(),
       const SizedBox(height: 16),
       SectionLabel(context.l10n.icon),
       CompactIconPicker(
@@ -1377,7 +1421,10 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
       SectionLabel(context.l10n.color),
       CompactColorPicker(
         selected: _color,
-        onSelected: (c) => setState(() => _color = c),
+        onSelected: (c) => setState(() {
+            _follow = false;
+            _color = c;
+          }),
       ),
       const SizedBox(height: 16),
       SectionLabel(context.l10n.cover_image),
@@ -1589,7 +1636,8 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
                 color: _color,
                 onChanged: (v) => setState(() => _atMost = v),
               ),
-              if (!_noGoal && !_atMost) AnyAmountToggle(
+              if (!_noGoal && _atMost) _autoSwitch(),
+        if (!_noGoal && !_atMost) AnyAmountToggle(
                 value: _anyAmount,
                 color: _color,
                 onChanged: (v) => setState(() => _anyAmount = v),
@@ -1771,8 +1819,9 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
             SectionLabel(context.l10n.category),
             CategoryPicker(
               selected: _category,
-              onSelected: (c) => setState(() => _category = c),
+              onSelected: _chooseCategory,
             ),
+            if (_category.isNotEmpty) _categorySwitch(),
             const SizedBox(height: 20),
             SectionLabel(context.l10n.icon),
             IconPicker(
@@ -1787,7 +1836,10 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
                 padding: const EdgeInsets.all(16),
                 child: ColorPicker(
                   selected: _color,
-                  onSelected: (c) => setState(() => _color = c),
+                  onSelected: (c) => setState(() {
+            _follow = false;
+            _color = c;
+          }),
                 ),
               ),
             ),
