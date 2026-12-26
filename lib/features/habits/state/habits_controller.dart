@@ -63,18 +63,18 @@ class HabitsController extends ChangeNotifier {
   }
 
   List<Habit> get habits => _active ??=
-      _habits.values.where((h) => !h.isArchived).toList()
+      _habits.values.where((h) => !h.isArchived && !_pendingRemoval.contains(h.id)).toList()
         ..sort((a, b) => a.order.compareTo(b.order));
 
   List<Habit> get withArchived => _every ??= _habits.values.toList();
 
   final _pendingRemoval = <String>{};
 
-  void pendingRemoval(String id, bool pending) {
+  void pendingRemoval(Set<String> ids, bool pending) {
     if (pending) {
-      _pendingRemoval.add(id);
+      _pendingRemoval.addAll(ids);
     } else {
-      _pendingRemoval.remove(id);
+      _pendingRemoval.removeAll(ids);
     }
     notifyListeners();
   }

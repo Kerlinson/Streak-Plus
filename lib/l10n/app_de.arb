@@ -1322,5 +1322,11 @@
   "plus_auto_hint": "Am Ende eines geplanten Tages ohne Eintrag null erfassen.",
   "plus_log_zero": "Null eintragen",
   "plus_removed": "Aus dem Archiv entfernt",
-  "plus_confirm": "Gewohnheit und Verlauf löschen? Du hast 8 Sekunden zum Rückgängigmachen."
+  "plus_confirm": "Gewohnheit und Verlauf löschen? Du hast 8 Sekunden zum Rückgängigmachen.",
+  "plus_visibility": "Sichtbarkeit der Verknüpfungen",
+  "plus_based": "Basierend auf Streak von InlitX",
+  "plus_story": "Unabhängige, kostenlose Version von Streak, betreut von @Kerlinson für individuelle Gewohnheiten, Aufgaben und Fokuszeiten. Ohne Werbung, Abos oder Gewinnabsicht.",
+  "plus_ai": "KI (ChatGPT von OpenAI) half bei Entwicklung, Übersetzung und Tests dieser Version.",
+  "plus_changes": "Änderungsverlauf",
+  "plus_batch": "Ausgewählte Gewohnheiten samt Verlauf löschen? 8 Sekunden zum Rückgängigmachen."
 }

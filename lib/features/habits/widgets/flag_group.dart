@@ -125,8 +125,6 @@ class HabitFlagToggle extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       hint,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
                       style: sheetBodyStyle(context, size: compact ? 11.5 : 12.5),
                     ),
                   ],

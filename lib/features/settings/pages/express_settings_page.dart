@@ -86,6 +86,7 @@ class ExpressSettingsPage extends StatelessWidget {
               subtitle: context.l10n.data_sub,
               onTap: () => AppNavigator.push(const _DataPage()),
             ),
+            if (settings.showSupport)
             ExpressTile(
               icon: LucideIcons.heartHandshake,
               title: context.l10n.support,
@@ -131,7 +132,9 @@ class ExpressSettingsPage extends StatelessWidget {
                 onTap: () => AppNavigator.push(const _DataPage()),
               ),
             ),
+            if (settings.showSupport)
             const SizedBox(width: Express.groupGap),
+            if (settings.showSupport)
             Expanded(
               child: _SectionTile(
                 icon: LucideIcons.heartHandshake,
@@ -144,17 +147,19 @@ class ExpressSettingsPage extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 22),
+      if (settings.showAbout)
       ExpressGroup(
         children: [
           ExpressTile(
             icon: LucideIcons.info,
-            title: context.l10n.about_app,
+            title: 'Streak Plus',
             subtitle: context.l10n.about_app_sub,
             onTap: () => AppNavigator.push(const AboutPage()),
           ),
         ],
       ),
-      const SizedBox(height: 44),
+      const PlusLinks(),
+      const SizedBox(height: 24),
       const _Footer(),
     ];
 
@@ -1036,14 +1041,14 @@ List<Widget> _supportTiles(BuildContext context) {
         ExpressTile(
           icon: LucideIcons.star,
           title: context.l10n.github_star_row,
-          subtitle: context.l10n.github_star_sub,
-          onTap: () => SettingsActions.openUrl(context, kGitHubUrl),
+          subtitle: 'Kerlinson/Streak-Plus',
+          onTap: () => SettingsActions.openUrl(context, '$kGitHubUrl/tree/dev'),
         ),
         ExpressTile(
-          icon: LucideIcons.coffee,
-          title: context.l10n.buy_coffee,
-          subtitle: context.l10n.buy_coffee_sub,
-          onTap: () => SettingsActions.openUrl(context, kCoffeeUrl),
+          icon: LucideIcons.info,
+          title: 'Streak',
+          subtitle: '@InlitX',
+          onTap: () => SettingsActions.openUrl(context, kOriginalUrl),
         ),
         ExpressTile(
           icon: LucideIcons.messageSquare,
@@ -1097,7 +1102,7 @@ class _FooterState extends State<_Footer> {
         ),
         const SizedBox(height: 14),
         Text(
-          'STREAK $_version'.trim(),
+          'STREAK PLUS $_version'.trim(),
           style: ExpressType.body.at(
             12,
             weight: 800,

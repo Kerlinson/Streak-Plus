@@ -1417,5 +1417,11 @@
   "plus_auto_hint": "À la fin de chaque jour prévu sans saisie, enregistrer zéro.",
   "plus_log_zero": "Enregistrer zéro",
   "plus_removed": "Retiré des archives",
-  "plus_confirm": "Supprimer cette habitude et son historique ? Vous aurez 8 secondes pour annuler."
+  "plus_confirm": "Supprimer cette habitude et son historique ? Vous aurez 8 secondes pour annuler.",
+  "plus_visibility": "Visibilité des raccourcis",
+  "plus_based": "Basé sur Streak par InlitX",
+  "plus_story": "Version indépendante et gratuite de Streak maintenue par @Kerlinson pour personnaliser les habitudes, les tâches et les sessions de concentration. Sans publicité ni abonnement, à but non lucratif.",
+  "plus_ai": "L’IA (ChatGPT d’OpenAI) a aidé au développement, aux traductions et aux tests de cette version.",
+  "plus_changes": "Historique des modifications",
+  "plus_batch": "Supprimer les habitudes sélectionnées et leur historique ? Vous avez 8 secondes pour annuler."
 }

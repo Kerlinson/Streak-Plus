@@ -2021,5 +2021,11 @@
   "plus_auto_hint": "After the day ends, count an empty scheduled day as zero.",
   "plus_log_zero": "Log zero",
   "plus_removed": "Removed from archive",
-  "plus_confirm": "Delete this habit and its history? You can undo for 8 seconds."
+  "plus_confirm": "Delete this habit and its history? You can undo for 8 seconds.",
+  "plus_visibility": "Shortcut visibility",
+  "plus_based": "Based on Streak by InlitX",
+  "plus_story": "An independent, free fork of Streak maintained by @Kerlinson to customize habits, tasks and focus sessions. No ads, subscriptions or profit motive.",
+  "plus_ai": "AI (ChatGPT by OpenAI) assisted with development, translations and testing of this fork.",
+  "plus_changes": "Change history",
+  "plus_batch": "Delete the selected habits and their history? You have 8 seconds to undo."
 }

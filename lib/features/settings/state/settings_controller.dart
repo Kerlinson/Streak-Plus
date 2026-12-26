@@ -64,6 +64,8 @@ class SettingsController extends ChangeNotifier {
         List<String>.from(LocalStore.setting('vacationAllIds', const <String>[]));
     _profilePhoto = LocalStore.setting('profilePhoto', '');
     _appIcon = LocalStore.setting('appIcon', 0);
+    showSupport = LocalStore.setting('plusShowSupport', true);
+    showAbout = LocalStore.setting('plusShowAbout', true);
     _accentColor = LocalStore.setting('accentColor', AppPalette.brand.toARGB32());
     _colorTheme = LocalStore.setting('colorTheme', '');
     _customTheme = ColorTheme.custom(LocalStore.settingMap('customTheme'));
@@ -188,6 +190,17 @@ class SettingsController extends ChangeNotifier {
   late List<String> _vacationAllIds;
   late String _profilePhoto;
   late int _appIcon;
+  late bool showSupport;
+  late bool showAbout;
+
+  Future<void> setPlusLinks({bool? support, bool? about}) async {
+    if (support != null) showSupport = support;
+    if (about != null) showAbout = about;
+    notifyListeners();
+    if (support != null) await LocalStore.writeSetting('plusShowSupport', support);
+    if (about != null) await LocalStore.writeSetting('plusShowAbout', about);
+  }
+
   late int _accentColor;
   late String _colorTheme;
   ColorTheme? _customTheme;

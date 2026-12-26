@@ -110,6 +110,7 @@ class ClassicSettingsPage extends StatelessWidget {
                     subtitle: context.l10n.data_sub,
                     onTap: () => AppNavigator.push(const _ClassicDataPage()),
                   ),
+                  if (settings.showSupport) ...[
                   settingsDivider(context),
                   NavRow(
                     icon: LucideIcons.heartHandshake,
@@ -118,22 +119,25 @@ class ClassicSettingsPage extends StatelessWidget {
                     onTap: () =>
                         AppNavigator.push(const _ClassicSupportPage()),
                   ),
+                  ],
                 ],
               ),
             ),
           ),
           const SizedBox(height: 24),
+          if (settings.showAbout)
           Entrance(
             index: 3,
             child: Card(
               child: NavRow(
                 icon: LucideIcons.info,
-                title: context.l10n.about_app,
+                title: 'Streak Plus',
                 subtitle: context.l10n.about_app_sub,
                 onTap: () => AppNavigator.push(const AboutPage()),
               ),
             ),
           ),
+          const PlusLinks(),
         ],
       )),
     );
@@ -1033,15 +1037,15 @@ class _ClassicSupportPage extends StatelessWidget {
         LinkRow(
           icon: LucideIcons.star,
           title: context.l10n.github_star_row,
-          subtitle: context.l10n.github_star_sub,
-          onTap: () => SettingsActions.openUrl(context, kGitHubUrl),
+          subtitle: 'Kerlinson/Streak-Plus',
+          onTap: () => SettingsActions.openUrl(context, '$kGitHubUrl/tree/dev'),
         ),
         settingsDivider(context),
         LinkRow(
-          icon: LucideIcons.coffee,
-          title: context.l10n.buy_coffee,
-          subtitle: context.l10n.buy_coffee_sub,
-          onTap: () => SettingsActions.openUrl(context, kCoffeeUrl),
+          icon: LucideIcons.info,
+          title: 'Streak',
+          subtitle: '@InlitX',
+          onTap: () => SettingsActions.openUrl(context, kOriginalUrl),
         ),
         settingsDivider(context),
         LinkRow(

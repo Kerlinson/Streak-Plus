@@ -73,6 +73,7 @@ class AppTheme {
       );
 
   static Color adaptAccent(Color accent, bool isDark) {
+    if (!isDark && accent == AppPalette.brand) return AppPalette.brandDark;
     final luminance = accent.computeLuminance();
     if (isDark && luminance < 0.06) return const Color(0xFFF2F2F2);
     if (!isDark && luminance > 0.82) return const Color(0xFF1C1C1E);

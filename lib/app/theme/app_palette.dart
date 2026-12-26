@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 class AppPalette {
   const AppPalette._();
 
-  static const brand = Color(0xFF7C3AED);
-  static const brandDark = Color(0xFF5B21B6);
-  static const brandSoft = Color(0xFFA78BFA);
+  static const brand = Color(0xFF10B981);
+  static const brandDark = Color(0xFF047857);
+  static const brandSoft = Color(0xFF34D399);
 
   static const success = Color(0xFF22C55E);
   static const warning = Color(0xFFF59E0B);
@@ -47,6 +47,7 @@ class AppPalette {
     Color(0xFF00C853),
     Color(0xFF2ECC71),
     Color(0xFF1ABC9C),
+    brand,
 
     Color(0xFF4ECDC4),
     Color(0xFF006689),

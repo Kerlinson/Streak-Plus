@@ -1293,5 +1293,11 @@
   "plus_auto_hint": "La finalul unei zile planificate fără date, înregistrează zero.",
   "plus_log_zero": "Înregistrează zero",
   "plus_removed": "Eliminat din arhivă",
-  "plus_confirm": "Ștergi obiceiul și istoricul? Ai 8 secunde să anulezi."
+  "plus_confirm": "Ștergi obiceiul și istoricul? Ai 8 secunde să anulezi.",
+  "plus_visibility": "Vizibilitatea comenzilor rapide",
+  "plus_based": "Bazat pe Streak de InlitX",
+  "plus_story": "Versiune independentă și gratuită a Streak, întreținută de @Kerlinson pentru personalizarea obiceiurilor, sarcinilor și sesiunilor de concentrare. Fără reclame, abonamente sau scop lucrativ.",
+  "plus_ai": "Inteligența artificială (ChatGPT de la OpenAI) a ajutat la dezvoltarea, traducerea și testarea acestei versiuni.",
+  "plus_changes": "Istoricul modificărilor",
+  "plus_batch": "Ștergi obiceiurile selectate și istoricul lor? Ai 8 secunde pentru anulare."
 }

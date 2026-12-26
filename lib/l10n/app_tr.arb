@@ -1634,5 +1634,11 @@
   "plus_auto_hint": "Planlanan günün sonunda kayıt yoksa sıfır kaydet.",
   "plus_log_zero": "Sıfır kaydet",
   "plus_removed": "Arşivden kaldırıldı",
-  "plus_confirm": "Alışkanlık ve geçmişi silinsin mi? 8 saniye içinde geri alabilirsin."
+  "plus_confirm": "Alışkanlık ve geçmişi silinsin mi? 8 saniye içinde geri alabilirsin.",
+  "plus_visibility": "Kısayol görünürlüğü",
+  "plus_based": "InlitX tarafından geliştirilen Streak temel alınmıştır",
+  "plus_story": "Alışkanlıkları, görevleri ve odak oturumlarını özelleştirmek için @Kerlinson tarafından sürdürülen bağımsız ve ücretsiz Streak sürümü. Reklamsız, aboneliksiz ve kâr amacı gütmez.",
+  "plus_ai": "Bu sürümün geliştirme, çeviri ve test süreçlerinde yapay zekâdan (OpenAI ChatGPT) yardım alındı.",
+  "plus_changes": "Değişiklik geçmişi",
+  "plus_batch": "Seçilen alışkanlıklar ve geçmişleri silinsin mi? Geri almak için 8 saniyeniz var."
 }

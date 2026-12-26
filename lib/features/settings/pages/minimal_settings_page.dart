@@ -82,6 +82,7 @@ class MinimalSettingsPage extends StatelessWidget {
                 subtitle: context.l10n.data_sub,
                 onTap: () => AppNavigator.push(const _DataPage()),
               ),
+              if (settings.showSupport)
               SoftRow(
                 icon: LucideIcons.heartHandshake,
                 title: context.l10n.support,
@@ -91,17 +92,19 @@ class MinimalSettingsPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
+          if (settings.showAbout)
           SoftCard(
             children: [
               SoftRow(
                 icon: LucideIcons.info,
-                title: context.l10n.about_app,
+                title: 'Streak Plus',
                 subtitle: context.l10n.about_app_sub,
                 onTap: () => AppNavigator.push(const AboutPage()),
               ),
             ],
           ),
-          const SizedBox(height: 64),
+          const PlusLinks(),
+          const SizedBox(height: 32),
           const _Footer(),
         ],
       ),
@@ -133,7 +136,7 @@ class _FooterState extends State<_Footer> {
     return Column(
       children: [
         Text(
-          'STREAK',
+          'STREAK PLUS',
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w800,
@@ -143,7 +146,7 @@ class _FooterState extends State<_Footer> {
         ),
         const SizedBox(height: 10),
         Text(
-          context.l10n.about_footer,
+          context.l10n.plus_based,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 12.5,
@@ -962,14 +965,14 @@ class _SupportPage extends StatelessWidget {
             SoftRow(
               icon: LucideIcons.star,
               title: context.l10n.github_star_row,
-              subtitle: context.l10n.github_star_sub,
-              onTap: () => SettingsActions.openUrl(context, kGitHubUrl),
+              subtitle: 'Kerlinson/Streak-Plus',
+              onTap: () => SettingsActions.openUrl(context, '$kGitHubUrl/tree/dev'),
             ),
             SoftRow(
-              icon: LucideIcons.coffee,
-              title: context.l10n.buy_coffee,
-              subtitle: context.l10n.buy_coffee_sub,
-              onTap: () => SettingsActions.openUrl(context, kCoffeeUrl),
+              icon: LucideIcons.info,
+              title: 'Streak',
+              subtitle: '@InlitX',
+              onTap: () => SettingsActions.openUrl(context, kOriginalUrl),
             ),
             SoftRow(
               icon: LucideIcons.messageSquare,

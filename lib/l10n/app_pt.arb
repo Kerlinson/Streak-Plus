@@ -2534,5 +2534,11 @@
   "plus_auto_hint": "Ao terminar o dia, contar como zero os dias programados sem registro.",
   "plus_log_zero": "Registrar zero",
   "plus_removed": "Removido do arquivo",
-  "plus_confirm": "Excluir este hábito e seu histórico? Você terá 8 segundos para desfazer."
+  "plus_confirm": "Excluir este hábito e seu histórico? Você terá 8 segundos para desfazer.",
+  "plus_visibility": "Visibilidade dos atalhos",
+  "plus_based": "Baseado no Streak de InlitX",
+  "plus_story": "Versão independente e gratuita do Streak, mantida por @Kerlinson para personalizar hábitos, tarefas e sessões de foco. Sem anúncios, assinaturas ou fins lucrativos.",
+  "plus_ai": "O desenvolvimento, as traduções e os testes desta versão tiveram o auxílio de inteligência artificial (ChatGPT, da OpenAI).",
+  "plus_changes": "Histórico de alterações",
+  "plus_batch": "Excluir os hábitos selecionados e seus históricos? Você terá 8 segundos para desfazer."
 }

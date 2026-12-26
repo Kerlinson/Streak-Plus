@@ -1416,5 +1416,11 @@
   "plus_auto_hint": "计划日结束时若无记录，则自动记为零。",
   "plus_log_zero": "记录零",
   "plus_removed": "已从归档中移除",
-  "plus_confirm": "删除此习惯及历史记录？可在 8 秒内撤销。"
+  "plus_confirm": "删除此习惯及历史记录？可在 8 秒内撤销。",
+  "plus_visibility": "快捷入口显示设置",
+  "plus_based": "基于 InlitX 开发的 Streak",
+  "plus_story": "由 @Kerlinson 维护的独立免费 Streak 分支，可自定义习惯、任务和专注时段。非营利，无广告，无订阅。",
+  "plus_ai": "此版本在开发、翻译和测试过程中使用了人工智能（OpenAI 的 ChatGPT）辅助。",
+  "plus_changes": "更新记录",
+  "plus_batch": "删除所选习惯及其历史记录？可以在 8 秒内撤销。"
 }

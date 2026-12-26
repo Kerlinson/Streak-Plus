@@ -1,3 +1,4 @@
+import 'package:streak/features/settings/pages/archived_habits_page.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -122,8 +123,11 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
     });
   }
 
-  Widget _categorySwitch() => SwitchListTile(
-        title: Text(context.l10n.plus_follow),
+  Widget _categorySwitch() => HabitFlagToggle(
+        icon: LucideIcons.palette,
+        title: context.l10n.plus_follow,
+        hint: _category,
+        color: _color,
         value: _follow,
         onChanged: (on) {
           _follow = on;
@@ -131,9 +135,12 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         },
       );
 
-  Widget _autoSwitch() => SwitchListTile(
-        title: Text(context.l10n.plus_auto),
-        subtitle: Text(context.l10n.plus_auto_hint),
+  Widget _autoSwitch() => HabitFlagToggle(
+        icon: LucideIcons.clock,
+        title: context.l10n.plus_auto,
+        hint: context.l10n.plus_auto_hint,
+        color: _color,
+        compact: context.read<SettingsController>().isMinimalStyle,
         value: _autoZero,
         onChanged: (value) => setState(() => _autoZero = value),
       );
@@ -595,6 +602,26 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
   }
 
   Future<void> _confirmDelete() async {
+    final t = context.l10n;
+    final archive = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (sheet) => SafeArea(child: SingleChildScrollView(child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(leading: const Icon(LucideIcons.archive), title: Text(t.archive_habit),
+            onTap: () => Navigator.pop(sheet, true)),
+          ListTile(leading: const Icon(LucideIcons.trash2), title: Text(t.delete_forever),
+            textColor: sheet.colors.error, iconColor: sheet.colors.error,
+            onTap: () => Navigator.pop(sheet, false)),
+          ListTile(title: Text(t.cancel), onTap: () => Navigator.pop(sheet)),
+        ],
+      ))),
+    );
+    if (!mounted || archive == null) return;
+    if (!archive) {
+      await confirmHabitRemoval(context, [widget.habit!], onConfirmed: () => AppNavigator.pop(true));
+      return;
+    }
     final confirmed = await showAppConfirmDialog(
       context,
       title: context.l10n.archive_habit,
@@ -1553,7 +1580,8 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         widget.isEditing ? context.l10n.edit_habit : context.l10n.new_habit;
     return Scaffold(
         appBar: AppBar(
-          title: Text(title),
+          titleSpacing: 0,
+          title: FittedBox(fit: BoxFit.scaleDown, child: Text(title)),
           leading: IconButton(
             icon: const Icon(LucideIcons.x),
             onPressed: _close,

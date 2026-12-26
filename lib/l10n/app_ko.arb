@@ -2554,5 +2554,11 @@
   "plus_auto_hint": "예정된 날에 기록이 없으면 하루가 끝날 때 0으로 기록합니다.",
   "plus_log_zero": "0 기록",
   "plus_removed": "보관함에서 삭제됨",
-  "plus_confirm": "습관과 기록을 삭제할까요? 8초 안에 취소할 수 있습니다."
+  "plus_confirm": "습관과 기록을 삭제할까요? 8초 안에 취소할 수 있습니다.",
+  "plus_visibility": "바로가기 표시",
+  "plus_based": "InlitX의 Streak 기반",
+  "plus_story": "@Kerlinson이 습관, 할 일, 집중 세션을 맞춤 설정할 수 있도록 관리하는 독립적인 무료 Streak 버전입니다. 광고나 구독이 없는 비영리 프로젝트입니다.",
+  "plus_ai": "이 버전의 개발, 번역 및 테스트에 AI(OpenAI의 ChatGPT)의 도움을 받았습니다.",
+  "plus_changes": "변경 내역",
+  "plus_batch": "선택한 습관과 기록을 삭제할까요? 8초 동안 취소할 수 있습니다."
 }

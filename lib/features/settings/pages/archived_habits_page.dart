@@ -8,7 +8,6 @@ import 'package:streak/core/i18n/l10n.dart';
 import 'package:streak/core/icons/habit_glyph.dart';
 import 'package:streak/core/routing/app_navigator.dart';
 import 'package:streak/core/utils/app_snackbar.dart';
-import 'package:streak/core/widgets/app_confirm_dialog.dart';
 import 'package:streak/core/widgets/app_empty_state.dart';
 import 'package:streak/features/focus/state/focus_controller.dart';
 import 'package:streak/features/habits/data/habit.dart';
@@ -22,51 +21,99 @@ import 'package:streak/core/express/express_type.dart';
 import 'package:streak/features/settings/state/settings_controller.dart';
 import 'package:streak/core/extensions/color_extensions.dart';
 
-class ArchivedHabitsPage extends StatelessWidget {
+Future<void> confirmHabitRemoval(BuildContext context, List<Habit> items,
+    {VoidCallback? onConfirmed}) async {
+  if (items.isEmpty) return;
+  final t = context.l10n;
+  final count = items.length;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      scrollable: true,
+      title: Text('${t.delete_forever} ($count)'),
+      content: Text([
+        ...items.take(4).map((h) => h.name),
+        if (count > 4) '+ ${count - 4}',
+        '',
+        count == 1 ? t.plus_confirm : t.plus_batch,
+      ].join('\n')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(t.cancel)),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: dialog.colors.error,
+            foregroundColor: dialog.colors.onError),
+          onPressed: () => Navigator.pop(dialog, true),
+          child: Text('${t.delete} ($count)'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+  final habits = context.read<HabitsController>();
+  final notes = context.read<NotesController>();
+  final focus = context.read<FocusController>();
+  final messenger = ScaffoldMessenger.of(context);
+  final ids = items.map((h) => h.id).toSet();
+  habits.pendingRemoval(ids, true);
+  try {
+    final bar = messenger.showSnackBar(SnackBar(
+      content: Text('${t.delete} · $count'),
+      duration: const Duration(seconds: 8),
+      persist: false,
+      action: SnackBarAction(label: t.undo, onPressed: () {}),
+    ));
+    onConfirmed?.call();
+    final reason = await bar.closed;
+    if (reason != SnackBarClosedReason.timeout && reason != SnackBarClosedReason.swipe) return;
+    for (final habit in items) {
+      final current = habits.byId(habit.id);
+      if (current == null || current.archivedAt != habit.archivedAt) continue;
+      await habits.remove(habit.id);
+    }
+    notes.reload();
+    focus.reload();
+  } finally {
+    habits.pendingRemoval(ids, false);
+  }
+}
+
+class ArchivedHabitsPage extends StatefulWidget {
   const ArchivedHabitsPage({super.key});
 
-  Future<void> _deleteForever(BuildContext context, Habit habit) async {
-    final confirmed = await showAppConfirmDialog(
-      context,
-      title: habit.name,
-      message: context.l10n.plus_confirm,
-      confirmLabel: context.l10n.delete,
-    );
-    if (confirmed != true || !context.mounted) return;
-    final habits = context.read<HabitsController>();
-    final notes = context.read<NotesController>();
-    final focus = context.read<FocusController>();
-    final t = context.l10n;
-    habits.pendingRemoval(habit.id, true);
-    try {
-      final reason = await ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('${habit.name} • ${t.plus_removed}'),
-          duration: const Duration(seconds: 8),
-          persist: false,
-          action: SnackBarAction(label: t.undo, onPressed: () {}),
-        ),
-      ).closed;
-      if (reason != SnackBarClosedReason.timeout && reason != SnackBarClosedReason.swipe) return;
-      final current = habits.byId(habit.id);
-      if (current == null || current.archivedAt != habit.archivedAt) return;
-      await habits.remove(habit.id);
-      notes.reload();
-      focus.reload();
-    } finally {
-      habits.pendingRemoval(habit.id, false);
-    }
-  }
+  @override
+  State<ArchivedHabitsPage> createState() => _ArchivedHabitsPageState();
+}
+
+class _ArchivedHabitsPageState extends State<ArchivedHabitsPage> {
+  final selected = <String>{};
+  bool selecting = false;
+  String query = '';
+
+  void toggle(String id) => setState(() {
+    selecting = true;
+    if (!selected.add(id)) selected.remove(id);
+  });
+
+  void resetSelection() => setState(() {
+    selected.clear();
+    selecting = false;
+  });
 
   @override
   Widget build(BuildContext context) {
-    final archived = context.watch<HabitsController>().archived;
+    final controller = context.watch<HabitsController>();
+    final t = context.l10n;
+    final all = controller.archived;
+    final archived = all.where((h) => h.name.toLowerCase().contains(query)).toList();
+    final picked = archived.where((h) => selected.contains(h.id)).toList();
+    final n = picked.length;
     final locale = Localizations.localeOf(context).toString();
-
     final style = context.watch<SettingsController>();
     final express = style.isExpressStyle;
     final minimal = style.isMinimalStyle;
-    final body = archived.isEmpty
+    final list = archived.isEmpty && all.isNotEmpty
+          ? Center(child: Text(t.todo_search_empty))
+          : archived.isEmpty
           ? AppEmptyState(
               icon: LucideIcons.archive,
               title: context.l10n.archived_empty,
@@ -78,7 +125,11 @@ class ArchivedHabitsPage extends StatelessWidget {
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (_, index) {
                 final habit = archived[index];
-                return Container(
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onLongPress: () => toggle(habit.id),
+                  onTap: selecting ? () => toggle(habit.id) : null,
+                  child: Container(
                   padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
                   decoration: BoxDecoration(
                     color: express
@@ -88,9 +139,11 @@ class ArchivedHabitsPage extends StatelessWidget {
                     borderRadius: BorderRadius.circular(express ? 24 : 18),
                     border: express ? expressHairline(context) : null,
                   ),
-                  child: Row(
+                  child: Column(children: [Row(
                     children: [
-                      if (express)
+                      if (selecting)
+                        Checkbox(value: selected.contains(habit.id), onChanged: (_) => toggle(habit.id))
+                      else if (express)
                         ExpressBlob(
                           size: 42,
                           color: habit.color.shownIn(context).withValues(alpha: 0.16),
@@ -153,33 +206,75 @@ class ArchivedHabitsPage extends StatelessWidget {
                           ],
                         ),
                       ),
-                      IconButton(
-                        tooltip: context.l10n.restore,
-                        icon: Icon(
-                          LucideIcons.rotateCcw,
-                          size: 19,
-                          color: context.colors.primary,
-                        ),
-                        onPressed: () {
-                          context.read<HabitsController>().restore(habit.id);
-                          AppSnackbar.success(context, context.l10n.restored);
-                        },
-                      ),
-                      IconButton(
-                        tooltip: context.l10n.delete_forever,
-                        icon: Icon(
-                          LucideIcons.trash2,
-                          size: 19,
-                          color: context.tokens.danger,
-                        ),
-                        onPressed: () => _deleteForever(context, habit),
-                      ),
                     ],
                   ),
-                );
+                  if (!selecting)
+                    Wrap(alignment: WrapAlignment.end, children: [
+                      TextButton.icon(
+                        icon: const Icon(LucideIcons.rotateCcw, size: 17),
+                        label: Text(t.restore),
+                        onPressed: () => controller.restore(habit.id),
+                      ),
+                      TextButton.icon(
+                        style: TextButton.styleFrom(foregroundColor: context.tokens.danger),
+                        icon: const Icon(LucideIcons.trash2, size: 17),
+                        label: Text(t.delete),
+                        onPressed: () => confirmHabitRemoval(context, [habit]),
+                      ),
+                    ]),
+                  ]),
+                ));
               },
             );
 
+    final body = Column(children: [
+      if (all.isNotEmpty || query.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: TextField(
+            decoration: InputDecoration(hintText: t.habits_search, prefixIcon: const Icon(Icons.search)),
+            onChanged: (v) => setState(() {
+              query = v.trim().toLowerCase();
+              selected.clear();
+            }),
+          ),
+        ),
+      if (selecting)
+        CheckboxListTile(
+          controlAffinity: ListTileControlAffinity.leading,
+          tristate: true,
+          value: n == 0 ? false : n == archived.length ? true : null,
+          title: Text(t.select_all),
+          subtitle: Text(t.selected_count(n)),
+          secondary: IconButton(icon: const Icon(Icons.close), tooltip: t.cancel, onPressed: resetSelection),
+          onChanged: archived.isEmpty ? null : (_) => setState(() {
+            selected.clear();
+            if (n != archived.length) selected.addAll(archived.map((h) => h.id));
+          }),
+        )
+      else if (archived.isNotEmpty)
+        Align(alignment: AlignmentDirectional.centerEnd,
+          child: TextButton.icon(onPressed: () => setState(() => selecting = true),
+            icon: const Icon(Icons.checklist), label: Text(t.todo_select))),
+      Expanded(child: list),
+      if (selecting && n > 0) SafeArea(top: false, child: Wrap(spacing: 12, children: [
+        FilledButton.tonal(
+          onPressed: () async {
+            resetSelection();
+            for (final habit in picked) {
+              await controller.restore(habit.id);
+            }
+            if (context.mounted) AppSnackbar.success(context, t.restored);
+          },
+          child: Text('${t.restore} ($n)'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: context.colors.error, foregroundColor: context.colors.onError),
+          onPressed: () => confirmHabitRemoval(context, picked, onConfirmed: resetSelection),
+          child: Text('${t.delete} ($n)'),
+        ),
+      ])),
+    ]);
     return Scaffold(
       appBar: express
           ? expressBar()

@@ -35,9 +35,9 @@ import 'package:streak/services/import_service.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const kGitHubUrl = 'https://github.com/InlitX/streak';
-const kIssuesUrl = 'https://github.com/InlitX/streak/issues';
-const kCoffeeUrl = 'https://ko-fi.com/inlitx';
+const kOriginalUrl = 'https://github.com/InlitX/streak';
+const kGitHubUrl = 'https://github.com/Kerlinson/Streak-Plus';
+const kIssuesUrl = '$kGitHubUrl/issues';
 const kSiteUrl = 'https://inlitx.github.io/streak';
 
 class SettingsActions {
@@ -492,7 +492,7 @@ class SettingsActions {
   static Future<void> shareWithFriend(BuildContext context) async {
     try {
       await Share.share(
-        context.l10n.share_friends_message,
+        'Streak Plus • ${context.l10n.plus_story}\n$kGitHubUrl/tree/dev',
         sharePositionOrigin: shareOrigin(context),
       );
     } catch (_) {
