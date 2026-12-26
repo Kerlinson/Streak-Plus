@@ -153,6 +153,12 @@ class HabitsController extends ChangeNotifier {
     _habits = {for (final entry in _habits.entries) entry.key: entry.value.copyWith()};
     _closeDays();
     _countedOn = AppClock.today().epochDay;
+    for (final habit in habits) {
+      if (habit.reminders.isNotEmpty && habit.vacations.any((p) => p.mute &&
+          (p.end == null || p.end!.epochDay >= _countedOn - 1))) {
+        _refreshReminders(habit.id);
+      }
+    }
     notifyListeners();
   }
 
@@ -426,6 +432,15 @@ class HabitsController extends ChangeNotifier {
     );
   }
 
+  Future<void> replacePause(String id, VacationPeriod? previous, VacationPeriod? next) async {
+    final habit = _habits[id];
+    if (habit == null) return;
+    final periods = [...habit.vacations];
+    if (previous != null && !periods.remove(previous)) return;
+    if (next != null) periods.add(next);
+    await update(habit.copyWith(vacations: periods));
+  }
+
   Future<void> setVacation(
     String id,
     bool on, {
@@ -439,7 +454,7 @@ class HabitsController extends ChangeNotifier {
       final today = AppClock.today();
       periods.add(VacationPeriod(start: today, end: today.addDays(days - 1)));
     } else if (on) {
-      if (!periods.any((p) => p.isOngoing)) {
+      if (!periods.any((p) => p.isOngoing && p.contains(AppClock.today()))) {
         periods.add(VacationPeriod(start: AppClock.now(), bulk: bulk));
       }
     } else {
@@ -447,10 +462,10 @@ class HabitsController extends ChangeNotifier {
       final yesterday = today.addDays(-1);
       final next = <VacationPeriod>[];
       for (final p in periods) {
-        if (!p.isOngoing && !p.contains(today)) {
+        if (!p.contains(today)) {
           next.add(p);
         } else if (!yesterday.isBefore(p.start)) {
-          next.add(VacationPeriod(start: p.start, end: yesterday, bulk: p.bulk));
+          next.add(VacationPeriod(start: p.start, end: yesterday, bulk: p.bulk, mute: p.mute));
         }
       }
       periods
@@ -508,12 +523,12 @@ class HabitsController extends ChangeNotifier {
         continue;
       }
       if (period.start.isBefore(day)) {
-        periods.add(VacationPeriod(start: period.start, end: previous));
+        periods.add(period.copyWith(end: previous));
       }
       if (period.end == null) {
-        if (!next.isAfter(AppClock.today())) periods.add(VacationPeriod(start: next));
+        if (!next.isAfter(AppClock.today())) periods.add(VacationPeriod(start: next, mute: period.mute, bulk: period.bulk));
       } else if (period.end!.isAfter(day)) {
-        periods.add(VacationPeriod(start: next, end: period.end));
+        periods.add(VacationPeriod(start: next, end: period.end, mute: period.mute, bulk: period.bulk));
       }
     }
     await update(habit.copyWith(vacations: periods));

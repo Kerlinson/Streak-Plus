@@ -2027,5 +2027,9 @@
   "plus_story": "An independent, free fork of Streak maintained by @Kerlinson to customize habits, tasks and focus sessions. No ads, subscriptions or profit motive.",
   "plus_ai": "AI (ChatGPT by OpenAI) assisted with development, translations and testing of this fork.",
   "plus_changes": "Change history",
-  "plus_batch": "Delete the selected habits and their history? You have 8 seconds to undo."
+  "plus_batch": "Delete the selected habits and their history? You have 8 seconds to undo.",
+  "plus_resume": "Resume automatically",
+  "plus_mute": "Mute reminders",
+  "plus_overlap": "These dates overlap another pause. Edit it or choose different dates.",
+  "plus_deleted": "Habits deleted"
 }

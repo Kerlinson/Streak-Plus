@@ -64,6 +64,7 @@ class SettingsController extends ChangeNotifier {
         List<String>.from(LocalStore.setting('vacationAllIds', const <String>[]));
     _profilePhoto = LocalStore.setting('profilePhoto', '');
     _appIcon = LocalStore.setting('appIcon', 0);
+    _hiddenTabs = Set<String>.from(LocalStore.setting('plusHiddenTabs', const <String>[]));
     showSupport = LocalStore.setting('plusShowSupport', true);
     showAbout = LocalStore.setting('plusShowAbout', true);
     _accentColor = LocalStore.setting('accentColor', AppPalette.brand.toARGB32());
@@ -190,6 +191,19 @@ class SettingsController extends ChangeNotifier {
   late List<String> _vacationAllIds;
   late String _profilePhoto;
   late int _appIcon;
+  late Set<String> _hiddenTabs;
+  bool tabVisible(String tab) => !_hiddenTabs.contains(tab);
+
+  Future<void> setTabVisible(String tab, bool visible) async {
+    if (visible) {
+      _hiddenTabs.remove(tab);
+    } else {
+      _hiddenTabs.add(tab);
+    }
+    notifyListeners();
+    await LocalStore.writeSetting('plusHiddenTabs', _hiddenTabs.toList());
+  }
+
   late bool showSupport;
   late bool showAbout;
 

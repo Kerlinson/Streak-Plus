@@ -37,8 +37,10 @@ void main() {
     expect(find.text('Delete (2)'), findsOneWidget);
     await tester.tap(find.text('Delete (2)'));
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Delete (2)')));
-    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(Dialog), matching: find.text('Delete (2)')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Book A'), findsNothing);
     await tester.tap(find.byType(SnackBarAction));
     await tester.pumpAndSettle();

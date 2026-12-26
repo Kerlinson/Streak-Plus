@@ -1,13 +1,17 @@
 import 'package:streak/core/extensions/date_extensions.dart';
 
 class VacationPeriod {
-  VacationPeriod({required DateTime start, DateTime? end, this.bulk = false})
+  VacationPeriod({required DateTime start, DateTime? end, this.bulk = false, this.mute = true})
       : start = start.atMidnight,
         end = end?.atMidnight;
 
   final DateTime start;
   final DateTime? end;
   final bool bulk;
+  final bool mute;
+
+  bool silences(DateTime date) => mute && !date.atMidnight.isBefore(start) &&
+      (end == null || !date.atMidnight.isAfter(end!));
 
   bool get isOngoing => end == null;
 
@@ -19,17 +23,19 @@ class VacationPeriod {
   }
 
   VacationPeriod copyWith({DateTime? end}) =>
-      VacationPeriod(start: start, end: end ?? this.end, bulk: bulk);
+      VacationPeriod(start: start, end: end ?? this.end, bulk: bulk, mute: mute);
 
   Map<String, dynamic> toMap() => {
         'start': start.toIso8601String(),
         if (end != null) 'end': end!.toIso8601String(),
         if (bulk) 'bulk': true,
+        if (!mute) 'mute': false,
       };
 
   factory VacationPeriod.fromMap(Map<String, dynamic> map) => VacationPeriod(
         start: DateTime.parse(map['start'] as String),
         end: map['end'] != null ? DateTime.tryParse(map['end'] as String) : null,
         bulk: map['bulk'] == true,
+        mute: map['mute'] != false,
       );
 }

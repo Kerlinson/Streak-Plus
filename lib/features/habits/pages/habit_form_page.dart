@@ -604,16 +604,19 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
   Future<void> _confirmDelete() async {
     final t = context.l10n;
     final archive = await showModalBottomSheet<bool>(
+      showDragHandle: true,
+      isScrollControlled: true,
       context: context,
       builder: (sheet) => SafeArea(child: SingleChildScrollView(child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ListTile(leading: const Icon(LucideIcons.archive), title: Text(t.archive_habit),
+          Text(widget.habit!.name, textAlign: TextAlign.center, style: sheetTitleStyle(sheet)),
+          ListTile(leading: const Icon(LucideIcons.archive), title: Text(t.archive_habit, style: sheetHeadingStyle(sheet)),
             onTap: () => Navigator.pop(sheet, true)),
-          ListTile(leading: const Icon(LucideIcons.trash2), title: Text(t.delete_forever),
-            textColor: sheet.colors.error, iconColor: sheet.colors.error,
+          ListTile(leading: const Icon(LucideIcons.trash2), title: Text(t.delete_forever, style: sheetHeadingStyle(sheet, color: sheet.tokens.danger)),
+            iconColor: sheet.tokens.danger,
             onTap: () => Navigator.pop(sheet, false)),
-          ListTile(title: Text(t.cancel), onTap: () => Navigator.pop(sheet)),
+          TextButton(onPressed: () => Navigator.pop(sheet), child: Text(t.cancel, style: sheetActionStyle(sheet))),
         ],
       ))),
     );
@@ -628,6 +631,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
       message: context.l10n.archive_habit_body(widget.habit!.name),
       confirmLabel: context.l10n.archive,
       icon: LucideIcons.archive,
+      danger: false,
     );
     if (confirmed == true && mounted) {
       await context.read<HabitsController>().archive(widget.habit!.id);
@@ -1085,7 +1089,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         actions: [
           if (widget.isEditing)
             IconButton(
-              icon: Icon(LucideIcons.archive, color: context.tokens.danger),
+              icon: Icon(LucideIcons.archive, color: context.colors.onSurface),
               onPressed: _confirmDelete,
             ),
           TextButton(
@@ -1589,7 +1593,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
           actions: [
             if (widget.isEditing)
               IconButton(
-                icon: Icon(LucideIcons.archive, color: context.tokens.danger),
+                icon: Icon(LucideIcons.archive, color: context.colors.onSurface),
                 onPressed: _confirmDelete,
               ),
             TextButton(

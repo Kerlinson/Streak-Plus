@@ -1299,5 +1299,11 @@
   "plus_story": "Versiune independentă și gratuită a Streak, întreținută de @Kerlinson pentru personalizarea obiceiurilor, sarcinilor și sesiunilor de concentrare. Fără reclame, abonamente sau scop lucrativ.",
   "plus_ai": "Inteligența artificială (ChatGPT de la OpenAI) a ajutat la dezvoltarea, traducerea și testarea acestei versiuni.",
   "plus_changes": "Istoricul modificărilor",
-  "plus_batch": "Ștergi obiceiurile selectate și istoricul lor? Ai 8 secunde pentru anulare."
+  "plus_batch": "Ștergi obiceiurile selectate și istoricul lor? Ai 8 secunde pentru anulare.",
+  "vacation_for": "Durata pauzei",
+  "vacation_until": "Până la {date}",
+  "plus_resume": "Reluare automată",
+  "plus_mute": "Dezactivează mementourile",
+  "plus_overlap": "Perioada se suprapune cu altă pauză. Editeaz-o sau alege alte date.",
+  "plus_deleted": "Obiceiuri șterse"
 }

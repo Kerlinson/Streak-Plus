@@ -6,18 +6,35 @@ import 'package:streak/core/routing/app_navigator.dart';
 import 'package:streak/features/settings/settings_actions.dart';
 import 'package:streak/features/settings/state/settings_controller.dart';
 
-class PlusLinks extends StatelessWidget {
-  const PlusLinks({super.key});
+class ShortcutVisibility extends StatelessWidget {
+  const ShortcutVisibility({super.key});
 
   @override
   Widget build(BuildContext context) {
     final t = context.l10n;
-    return Column(children: [
+    return Material(type: MaterialType.transparency, child:
       ExpansionTile(
         leading: const Icon(Icons.visibility_outlined),
         title: Text(t.plus_visibility),
         children: [
           Consumer<SettingsController>(builder: (_, settings, _) => Column(children: [
+            for (final (id, label) in [
+              ('today', t.prefs_habits),
+              ('todos', t.todos),
+              ('plan', t.plan_tab),
+              ('stats', t.statistics),
+            ])
+              SwitchListTile(
+                title: Text(label),
+                value: settings.tabVisible(id) &&
+                  (id != 'todos' || settings.todosEnabled) &&
+                  (id != 'plan' || settings.planningEnabled),
+                onChanged: (v) async {
+                  if (id == 'todos' && v && !settings.todosEnabled) await settings.setTodosEnabled(true);
+                  if (id == 'plan' && v && !settings.planningEnabled) await settings.setPlanningEnabled(true);
+                  await settings.setTabVisible(id, v);
+                },
+              ),
             SwitchListTile(
               title: Text(t.support),
               value: settings.showSupport,
@@ -30,7 +47,17 @@ class PlusLinks extends StatelessWidget {
             ),
           ])),
         ],
-      ),
+      ));
+  }
+}
+
+class PlusLinks extends StatelessWidget {
+  const PlusLinks({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.l10n;
+    return Column(children: [
       TextButton.icon(
         icon: const Icon(Icons.gavel_outlined),
         label: Text('GPLv3 · ${t.about_credits}'),
@@ -70,7 +97,7 @@ class _AboutPageState extends State<AboutPage> {
         constraints: const BoxConstraints(maxWidth: 640),
         child: ListView(padding: const EdgeInsets.all(24), children: [
           if (!widget.legalOnly) ...[
-            Icon(Icons.grid_view_rounded, size: 68, color: theme.colorScheme.primary),
+            Image.asset('assets/icon.png', height: 76, width: 76),
             const SizedBox(height: 24),
             Text('Streak Plus', style: theme.textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800)),
             FutureBuilder<PackageInfo>(future: _info, builder: (_, info) =>

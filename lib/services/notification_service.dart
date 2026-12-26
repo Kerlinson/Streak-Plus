@@ -314,7 +314,7 @@ class NotificationService {
 
   Future<void> scheduleFor(Habit habit) async {
     if (!_ready) await initialize();
-    if (habit.isOnVacation || habit.isArchived) {
+    if (habit.isArchived || habit.vacations.any((p) => p.isOngoing && p.silences(AppClock.today()))) {
       await cancelFor(habit.id);
       return;
     }
@@ -423,6 +423,7 @@ class NotificationService {
       }
     }
     for (final (slot, day) in days.indexed) {
+      if (habit.silencesReminder(day)) continue;
       if (!followsHabit && !reminder.days.contains(day.weekday)) continue;
       final tone = habit.comebackOn(day);
       if (tone == null) continue;
@@ -623,6 +624,23 @@ class NotificationService {
     Reminder? reminder,
   }) async {
     final when = tz.TZDateTime.from(next, tz.local);
+    // Native repeating alarms cannot skip an arbitrary vacation window.
+    final today = AppClock.today();
+    if (habit.vacations.any((p) => p.mute && (p.end == null || !p.end!.isBefore(today)))) {
+      final ids = <int>{};
+      final details = await _details(habit, body, strings, reminder: reminder);
+      final step = daily ? 1 : 7;
+      for (var offset = 0; offset < ReminderSchedule.habitDaysHorizon &&
+          ids.length < ReminderSchedule.quietWeeks; offset += step) {
+        final at = tz.TZDateTime(tz.local, next.year, next.month, next.day + offset,
+            next.hour, next.minute);
+        if (at.isBefore(from) || habit.silencesReminder(at)) continue;
+        final slot = ReminderSchedule.quietId(id, ids.length + 1);
+        ids.add(slot);
+        await _zonedSchedule(slot, habit.name, body, at, details, payload: habit.id);
+      }
+      return ids;
+    }
     if (Platform.isWindows && !isPortable && !when.isBefore(from)) {
       final details = await _details(habit, body, strings, reminder: reminder);
       final ids = <int>{};
@@ -704,7 +722,7 @@ class NotificationService {
         : [reminder.hour * 60 + reminder.minute];
     final moments = ReminderSchedule.onHabitDays(
       from: _firstMoment(habit),
-      due: (day) => !habit.isOffDay(day),
+      due: (day) => habit.isScheduledOn(day) && !habit.isRestDay(day) && !habit.silencesReminder(day),
       slots: slots,
       limit: _darwin ? 8 : ReminderSchedule.slotsPerReminder,
     );
@@ -751,7 +769,7 @@ class NotificationService {
     for (var i = 0; i < _intervalWindow; i++) {
       final when = first.add(Duration(days: every * i));
       if (when.isBefore(from)) continue;
-      if (!habit.ringsOnWeekday(when.weekday)) continue;
+      if (!habit.ringsOnWeekday(when.weekday) || habit.silencesReminder(when)) continue;
       final id = _notificationId(habit.id, reminder.id, i);
       ids.add(id);
       await _zonedSchedule(

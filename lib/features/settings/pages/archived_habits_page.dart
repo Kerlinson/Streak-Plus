@@ -1,3 +1,4 @@
+import 'package:streak/core/widgets/app_confirm_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -26,41 +27,46 @@ Future<void> confirmHabitRemoval(BuildContext context, List<Habit> items,
   if (items.isEmpty) return;
   final t = context.l10n;
   final count = items.length;
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (dialog) => AlertDialog(
-      scrollable: true,
-      title: Text('${t.delete_forever} ($count)'),
-      content: Text([
-        ...items.take(4).map((h) => h.name),
-        if (count > 4) '+ ${count - 4}',
-        '',
-        count == 1 ? t.plus_confirm : t.plus_batch,
-      ].join('\n')),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(t.cancel)),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: dialog.colors.error,
-            foregroundColor: dialog.colors.onError),
-          onPressed: () => Navigator.pop(dialog, true),
-          child: Text('${t.delete} ($count)'),
-        ),
-      ],
-    ),
+  final confirmed = await showAppConfirmDialog(
+    context,
+    title: t.delete_forever,
+    message: [
+      ...items.take(3).map((h) => h.name),
+      if (count > 3) '+ ${count - 3}',
+      '',
+      count == 1 ? t.plus_confirm : t.plus_batch,
+    ].join('\n'),
+    confirmLabel: '${t.delete} ($count)',
   );
+
   if (confirmed != true || !context.mounted) return;
   final habits = context.read<HabitsController>();
   final notes = context.read<NotesController>();
   final focus = context.read<FocusController>();
   final messenger = ScaffoldMessenger.of(context);
+  final colors = context.colors;
+  final text = Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurface);
   final ids = items.map((h) => h.id).toSet();
   habits.pendingRemoval(ids, true);
   try {
     final bar = messenger.showSnackBar(SnackBar(
-      content: Text('${t.delete} · $count'),
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: colors.surfaceContainerHighest,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(count == 1 ? '${t.deleted_forever} · ${items.first.name}' : '${t.plus_deleted} · $count',
+          maxLines: 2, overflow: TextOverflow.ellipsis, style: text),
+        const SizedBox(height: 6),
+        TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: 1.0, end: 0.0),
+          duration: const Duration(seconds: 8),
+          builder: (_, value, _) => LinearProgressIndicator(value: value,
+            color: colors.primary, minHeight: 3),
+        ),
+      ]),
       duration: const Duration(seconds: 8),
       persist: false,
-      action: SnackBarAction(label: t.undo, onPressed: () {}),
+      action: SnackBarAction(textColor: colors.primary, label: t.undo, onPressed: () {}),
     ));
     onConfirmed?.call();
     final reason = await bar.closed;

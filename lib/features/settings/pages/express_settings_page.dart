@@ -444,6 +444,7 @@ List<Widget> _appearanceTiles(BuildContext context) {
   return [
     ExpressGroup(
       children: [
+        const ShortcutVisibility(),
         ExpressTile(
           icon: LucideIcons.sunMoon,
           title: context.l10n.theme,

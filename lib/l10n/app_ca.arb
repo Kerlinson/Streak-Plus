@@ -2340,5 +2340,11 @@
   "plus_story": "Versió independent i gratuïta de Streak mantinguda per @Kerlinson per personalitzar hàbits, tasques i sessions de concentració. Sense anuncis, subscripcions ni ànim de lucre.",
   "plus_ai": "La IA (ChatGPT d’OpenAI) ha ajudat en el desenvolupament, les traduccions i les proves d’aquesta versió.",
   "plus_changes": "Historial de canvis",
-  "plus_batch": "Vols eliminar els hàbits seleccionats i el seu historial? Tens 8 segons per desfer-ho."
+  "plus_batch": "Vols eliminar els hàbits seleccionats i el seu historial? Tens 8 segons per desfer-ho.",
+  "vacation_for": "Durada de la pausa",
+  "vacation_until": "Fins al {date}",
+  "plus_resume": "Reprèn automàticament",
+  "plus_mute": "Silencia els recordatoris",
+  "plus_overlap": "Les dates coincideixen amb una altra pausa. Edita-la o tria altres dates.",
+  "plus_deleted": "Hàbits eliminats"
 }

@@ -105,9 +105,19 @@ class _HabitDetailsPageState extends State<HabitDetailsPage> {
         final habit = controller.byId(widget.habitId);
         if (habit == null) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            AppNavigator.pop();
+            if (context.mounted && ModalRoute.isCurrentOf(context) == true) Navigator.of(context).pop();
           });
           return const SizedBox.shrink();
+        }
+
+        Future<void> editHabit() async {
+          final removed = await AppNavigator.push<bool>(
+            HabitFormPage(habit: habit),
+            fullscreenDialog: true,
+          );
+          if (removed == true && context.mounted && ModalRoute.isCurrentOf(context) == true) {
+            Navigator.of(context).pop();
+          }
         }
 
         Future<void> editAmount(DateTime date) async {
@@ -223,10 +233,7 @@ class _HabitDetailsPageState extends State<HabitDetailsPage> {
                     ),
                     IconButton(
                       icon: const Icon(LucideIcons.pencil),
-                      onPressed: () => AppNavigator.push(
-                        HabitFormPage(habit: habit),
-                        fullscreenDialog: true,
-                      ),
+                      onPressed: () => editHabit(),
                     ),
                     const SizedBox(width: 8),
                   ]
@@ -242,10 +249,7 @@ class _HabitDetailsPageState extends State<HabitDetailsPage> {
                       icon: LucideIcons.pencil,
                       size: 38,
                       tooltip: context.l10n.edit,
-                      onTap: () => AppNavigator.push(
-                        HabitFormPage(habit: habit),
-                        fullscreenDialog: true,
-                      ),
+                      onTap: () => editHabit(),
                     ),
                     const SizedBox(width: 16),
                   ],

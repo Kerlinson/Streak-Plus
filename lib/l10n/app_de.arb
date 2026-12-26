@@ -1328,5 +1328,11 @@
   "plus_story": "Unabhängige, kostenlose Version von Streak, betreut von @Kerlinson für individuelle Gewohnheiten, Aufgaben und Fokuszeiten. Ohne Werbung, Abos oder Gewinnabsicht.",
   "plus_ai": "KI (ChatGPT von OpenAI) half bei Entwicklung, Übersetzung und Tests dieser Version.",
   "plus_changes": "Änderungsverlauf",
-  "plus_batch": "Ausgewählte Gewohnheiten samt Verlauf löschen? 8 Sekunden zum Rückgängigmachen."
+  "plus_batch": "Ausgewählte Gewohnheiten samt Verlauf löschen? 8 Sekunden zum Rückgängigmachen.",
+  "vacation_for": "Dauer der Pause",
+  "vacation_until": "Bis {date}",
+  "plus_resume": "Automatisch fortsetzen",
+  "plus_mute": "Erinnerungen stummschalten",
+  "plus_overlap": "Eine andere Pause überschneidet sich mit diesem Zeitraum. Bearbeite sie oder wähle andere Daten.",
+  "plus_deleted": "Gewohnheiten gelöscht"
 }

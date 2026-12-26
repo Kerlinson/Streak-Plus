@@ -1,3 +1,4 @@
+import 'package:streak/features/settings/pages/archived_habits_page.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -273,6 +274,12 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
             LucideIcons.archive,
             context.l10n.archive_habit,
             () => run(() => _confirmDelete(controller, habit)),
+            false,
+          ),
+          (
+            LucideIcons.trash2,
+            context.l10n.delete_forever,
+            () => run(() => confirmHabitRemoval(context, [habit])),
             true,
           ),
         ];
@@ -369,6 +376,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
       message: context.l10n.archive_habit_body(habit.name),
       confirmLabel: context.l10n.archive,
       icon: LucideIcons.archive,
+      danger: false,
     );
     if (confirmed == true) {
       await controller.archive(habit.id);
@@ -400,7 +408,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
           label: context.l10n.focus,
           onTap: () => openFocus(context),
         ),
-      if (settings.planningEnabled)
+      if (settings.planningEnabled && settings.tabVisible('plan'))
         'plan': (
           icon: LucideIcons.calendarClock,
           label: context.l10n.day_timeline,
@@ -412,13 +420,13 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
           label: context.l10n.notes_all,
           onTap: () => AppNavigator.push(const AllNotesPage()),
         ),
-      if (settings.todosEnabled)
+      if (settings.todosEnabled && settings.tabVisible('todos'))
         'todos': (
           icon: LucideIcons.listChecks,
           label: context.l10n.todos,
           onTap: () => AppNavigator.push(const TodosPage()),
         ),
-      'stats': (
+      if (settings.tabVisible('stats')) 'stats': (
         icon: LucideIcons.chartColumn,
         label: context.l10n.stats,
         onTap: () => AppNavigator.push(const StatisticsPage()),
@@ -577,7 +585,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                 const SizedBox(width: 16),
               ]
             : [
-          if (minimal && !railed && !_reordering && settings.planningEnabled)
+          if (minimal && !railed && !_reordering && settings.planningEnabled && settings.tabVisible('plan'))
             IconButton(
               tooltip: context.l10n.day_timeline,
               icon: const Icon(LucideIcons.calendarClock, size: 22),
@@ -607,13 +615,13 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
             ),
           if (!_reordering)
             FocusPill(compact: minimal || express),
-          if (minimal && !railed && !_reordering && settings.todosEnabled)
+          if (minimal && !railed && !_reordering && settings.todosEnabled && settings.tabVisible('todos'))
             IconButton(
               tooltip: context.l10n.todos,
               icon: const Icon(LucideIcons.listChecks, size: 22),
               onPressed: () => AppNavigator.push(const TodosPage()),
             ),
-          if (minimal && !railed && !_reordering)
+          if (minimal && !railed && !_reordering && settings.tabVisible('stats'))
             IconButton(
               icon: const Icon(LucideIcons.chartColumn),
               onPressed: () => AppNavigator.push(const StatisticsPage()),

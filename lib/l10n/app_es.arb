@@ -1726,5 +1726,9 @@
   "plus_story": "Versión independiente y gratuita de Streak mantenida por @Kerlinson para personalizar hábitos, tareas y sesiones de concentración. Sin anuncios, suscripciones ni fines de lucro.",
   "plus_ai": "La IA (ChatGPT de OpenAI) ayudó con el desarrollo, las traducciones y las pruebas de esta versión.",
   "plus_changes": "Historial de cambios",
-  "plus_batch": "¿Eliminar los hábitos seleccionados y su historial? Tienes 8 segundos para deshacerlo."
+  "plus_batch": "¿Eliminar los hábitos seleccionados y su historial? Tienes 8 segundos para deshacerlo.",
+  "plus_resume": "Reanudar automáticamente",
+  "plus_mute": "Silenciar recordatorios",
+  "plus_overlap": "Estas fechas coinciden con otra pausa. Edítala o elige otras fechas.",
+  "plus_deleted": "Hábitos eliminados"
 }

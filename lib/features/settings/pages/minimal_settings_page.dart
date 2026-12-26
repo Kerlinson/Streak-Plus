@@ -256,6 +256,7 @@ class _AppearancePage extends StatelessWidget {
       children: [
         SoftCard(
           children: [
+        const ShortcutVisibility(),
             SoftRow(
               icon: LucideIcons.sunMoon,
               title: context.l10n.theme,

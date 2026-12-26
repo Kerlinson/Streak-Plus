@@ -193,6 +193,7 @@ class _ClassicAppearancePage extends StatelessWidget {
       title: context.l10n.appearance,
       label: context.l10n.appearance_sub,
       children: [
+        const ShortcutVisibility(),
         SettingRow(
           icon: LucideIcons.sunMoon,
           title: context.l10n.theme,

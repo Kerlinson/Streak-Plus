@@ -198,7 +198,7 @@ class _HomeShellState extends State<HomeShell>
   }
 
   void _select(List<_Tab> tabs, _Tab tab) {
-    if (tab == _tab) return;
+    if (!tabs.contains(tab) || tab == _tab) return;
     if (tab == _Tab.today && _replayDue) {
       _replayDue = false;
       TodayIntro.replay();
@@ -285,8 +285,8 @@ class _HomeShellState extends State<HomeShell>
       pane.pop();
       return;
     }
-    if (current != _Tab.today) {
-      _select(tabs, _Tab.today);
+    if (current != tabs.first) {
+      _select(tabs, tabs.first);
       return;
     }
     SystemNavigator.pop();
@@ -349,7 +349,7 @@ class _HomeShellState extends State<HomeShell>
     final wide = isWideLayout(context);
     final railed = hasSideRail(context);
     final minimal = settings.isMinimalStyle;
-    if (minimal && !railed) {
+    if (minimal && !railed && settings.tabVisible('today')) {
       return _guard(
         const [_Tab.today],
         _Tab.today,
@@ -358,13 +358,20 @@ class _HomeShellState extends State<HomeShell>
     }
     final express = settings.isExpressStyle;
     final tabs = [
-      _Tab.today,
-      if (settings.todosEnabled) _Tab.todos,
-      if (settings.planningEnabled) _Tab.plan,
-      _Tab.stats,
+      if (settings.tabVisible('today')) _Tab.today,
+      if (settings.todosEnabled && settings.tabVisible('todos')) _Tab.todos,
+      if (settings.planningEnabled && settings.tabVisible('plan')) _Tab.plan,
+      if (settings.tabVisible('stats')) _Tab.stats,
       _Tab.settings,
     ];
-    final current = tabs.contains(_tab) ? _tab : _Tab.today;
+    if (!tabs.contains(_tab)) {
+      _tab = tabs.first;
+      _visited.add(_tab);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _paneTab.value = _tab;
+      });
+    }
+    final current = _tab;
     _tabsNow = tabs;
 
     if (railed) {
@@ -432,7 +439,7 @@ class _HomeShellState extends State<HomeShell>
                 shade: 0.6,
               ),
             ),
-          Positioned(
+          if (tabs.length > 1) Positioned(
             left: 0,
             right: 0,
             bottom: MediaQuery.viewPaddingOf(context).bottom + 12,

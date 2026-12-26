@@ -1571,5 +1571,16 @@
   "plus_story": "Versão independente e gratuita do Streak, mantida por @Kerlinson para personalizar hábitos, tarefas e sessões de foco. Sem anúncios, assinaturas ou fins lucrativos.",
   "plus_ai": "O desenvolvimento, as traduções e os testes desta versão tiveram o auxílio de inteligência artificial (ChatGPT, da OpenAI).",
   "plus_changes": "Histórico de alterações",
-  "plus_batch": "Excluir os hábitos selecionados e seus históricos? Você terá 8 segundos para desfazer."
+  "plus_batch": "Excluir os hábitos selecionados e seus históricos? Você terá 8 segundos para desfazer.",
+  "vacation_for": "Duração da pausa",
+  "vacation_until": "Até {date}",
+  "plus_resume": "Retomar automaticamente",
+  "plus_mute": "Silenciar lembretes",
+  "plus_overlap": "Já existe uma pausa nesse período. Edite a pausa existente ou escolha outras datas.",
+  "plus_deleted": "Hábitos excluídos",
+  "focus_log_habit": "Em que você se concentrou?",
+  "widget_cfg_todos_date": "Mostrar data",
+  "widget_cfg_todos_card": "Fundo das tarefas",
+  "notif_action_milestones_off": "Desativar estes alertas",
+  "todo_days_left": "{count, plural, =1{Falta 1 dia} other{Faltam {count} dias}}"
 }

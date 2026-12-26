@@ -1640,5 +1640,11 @@
   "plus_story": "Alışkanlıkları, görevleri ve odak oturumlarını özelleştirmek için @Kerlinson tarafından sürdürülen bağımsız ve ücretsiz Streak sürümü. Reklamsız, aboneliksiz ve kâr amacı gütmez.",
   "plus_ai": "Bu sürümün geliştirme, çeviri ve test süreçlerinde yapay zekâdan (OpenAI ChatGPT) yardım alındı.",
   "plus_changes": "Değişiklik geçmişi",
-  "plus_batch": "Seçilen alışkanlıklar ve geçmişleri silinsin mi? Geri almak için 8 saniyeniz var."
+  "plus_batch": "Seçilen alışkanlıklar ve geçmişleri silinsin mi? Geri almak için 8 saniyeniz var.",
+  "vacation_for": "Mola süresi",
+  "vacation_until": "{date} tarihine kadar",
+  "plus_resume": "Otomatik devam et",
+  "plus_mute": "Hatırlatıcıları sessize al",
+  "plus_overlap": "Bu tarihler başka bir molayla çakışıyor. Molayı düzenleyin veya başka tarihler seçin.",
+  "plus_deleted": "Alışkanlıklar silindi"
 }
