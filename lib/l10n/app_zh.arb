@@ -1428,5 +1428,10 @@
   "plus_resume": "自动恢复",
   "plus_mute": "静音提醒",
   "plus_overlap": "日期与其他暂停时段重叠。请修改已有时段或选择其他日期。",
-  "plus_deleted": "已删除习惯"
+  "plus_deleted": "已删除习惯",
+  "plus_manual": "自定义排序",
+  "plus_unlimited": "不限次数",
+  "plus_unlimited_hint": "一天内可完成多次，每次都会记录。",
+  "plus_cleanup": "自动删除已完成的任务",
+  "plus_cleanup_hint": "开启后立即永久删除所有项目中完成时间已达到设定天数的任务，包括重复任务的完成记录。"
 }

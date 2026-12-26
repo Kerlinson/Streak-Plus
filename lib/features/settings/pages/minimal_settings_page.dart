@@ -1,3 +1,4 @@
+import 'package:streak/features/todos/widgets/todo_cleanup.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -684,6 +685,7 @@ class _PreferencesPage extends StatelessWidget {
                 onChanged: settings.setTodosEnabled,
               ),
             ),
+            if (settings.todosEnabled) const TodoCleanupTile(),
             if (settings.todosEnabled)
               SoftRow(
                 icon: LucideIcons.stickyNote,

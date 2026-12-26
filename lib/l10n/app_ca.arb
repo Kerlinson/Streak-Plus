@@ -2346,5 +2346,10 @@
   "plus_resume": "Reprèn automàticament",
   "plus_mute": "Silencia els recordatoris",
   "plus_overlap": "Les dates coincideixen amb una altra pausa. Edita-la o tria altres dates.",
-  "plus_deleted": "Hàbits eliminats"
+  "plus_deleted": "Hàbits eliminats",
+  "plus_manual": "Ordre personalitzat",
+  "plus_unlimited": "Il·limitada",
+  "plus_unlimited_hint": "Completa-la diverses vegades al dia. Cada vegada queda registrada.",
+  "plus_cleanup": "Suprimeix automàticament les tasques completades",
+  "plus_cleanup_hint": "En activar-ho se suprimeixen immediatament i definitivament les tasques completades fa almenys aquest temps de tots els projectes, inclòs l’historial de repeticions."
 }

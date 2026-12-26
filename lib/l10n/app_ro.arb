@@ -1305,5 +1305,10 @@
   "plus_resume": "Reluare automată",
   "plus_mute": "Dezactivează mementourile",
   "plus_overlap": "Perioada se suprapune cu altă pauză. Editeaz-o sau alege alte date.",
-  "plus_deleted": "Obiceiuri șterse"
+  "plus_deleted": "Obiceiuri șterse",
+  "plus_manual": "Ordine personalizată",
+  "plus_unlimited": "Nelimitată",
+  "plus_unlimited_hint": "Finalizează de mai multe ori pe zi. Fiecare finalizare este înregistrată.",
+  "plus_cleanup": "Șterge automat sarcinile finalizate",
+  "plus_cleanup_hint": "La activare se șterg imediat și definitiv sarcinile finalizate de cel puțin acest interval din toate proiectele, inclusiv istoricul repetărilor."
 }

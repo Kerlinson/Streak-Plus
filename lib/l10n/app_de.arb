@@ -1334,5 +1334,10 @@
   "plus_resume": "Automatisch fortsetzen",
   "plus_mute": "Erinnerungen stummschalten",
   "plus_overlap": "Eine andere Pause überschneidet sich mit diesem Zeitraum. Bearbeite sie oder wähle andere Daten.",
-  "plus_deleted": "Gewohnheiten gelöscht"
+  "plus_deleted": "Gewohnheiten gelöscht",
+  "plus_manual": "Eigene Reihenfolge",
+  "plus_unlimited": "Unbegrenzt",
+  "plus_unlimited_hint": "Mehrmals täglich abschließen. Jeder Abschluss wird gespeichert.",
+  "plus_cleanup": "Erledigte Aufgaben automatisch löschen",
+  "plus_cleanup_hint": "Ab Aktivierung werden Aufgaben aller Projekte, die seit mindestens dieser Zeit erledigt sind, sofort und dauerhaft gelöscht, einschließlich des Wiederholungsverlaufs."
 }

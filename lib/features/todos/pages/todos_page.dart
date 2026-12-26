@@ -449,10 +449,11 @@ class _TodosPageState extends State<TodosPage>
   Widget _papers(List<TodoSection> sections, List<Todo> completed) {
     final minimal = context.read<SettingsController>().isMinimalStyle;
     final open = <(Todo, bool)>[
-      for (final pinned in [true, false])
+      for (final pinned in (context.read<TodosController>().sort == TodoSort.manual
+          ? const <bool?>[null] : const <bool?>[true, false]))
         for (final section in sections)
           for (final todo in section.todos)
-            if (todo.pinned == pinned)
+            if (pinned == null || todo.pinned == pinned)
               (todo, isTodoLate(todo, AppClock.today())),
     ];
     final showDone = _showCompleted || _query.isNotEmpty;
@@ -810,6 +811,54 @@ class _TodosPageState extends State<TodosPage>
   Future<void> _compose() =>
       openTodoEditor(context, project: _projectFilter ?? '');
 
+  Future<void> _reorder(TodosController todos) async {
+    final rows = [
+      for (final section in _visibleSections(todos.sections)) ...section.todos,
+    ];
+    final ids = await showModalBottomSheet<List<String>>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheet) => StatefulBuilder(
+        builder: (_, change) => SafeArea(
+          child: SizedBox(
+            height: MediaQuery.sizeOf(sheet).height * .68,
+            child: Column(children: [
+              Text(context.l10n.plus_manual, style: Theme.of(sheet).textTheme.titleLarge),
+              Expanded(child: ReorderableListView.builder(
+                buildDefaultDragHandles: false,
+                itemCount: rows.length,
+                onReorder: (from, to) => change(() {
+                  if (to > from) to--;
+                  rows.insert(to, rows.removeAt(from));
+                }),
+                itemBuilder: (_, index) => ListTile(
+                  key: ValueKey(rows[index].id),
+                  title: Text(rows[index].text, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  leading: ReorderableDragStartListener(
+                    index: index,
+                    child: SizedBox.square(dimension: 48,
+                      child: Icon(Icons.drag_handle, semanticLabel: context.l10n.reorder)),
+                  ),
+                ),
+              )),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(sheet, [for (final row in rows) row.id]),
+                  child: Text(context.l10n.save),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+    if (ids == null || !mounted) return;
+    setState(() => _folded.remove(TodoGroup.manual));
+    await todos.orderVisible(ids);
+  }
+
   Future<void> _pickOrder(TodosController todos) => showOptionSheet(
         context,
         title: context.l10n.todo_sort,
@@ -818,19 +867,22 @@ class _TodosPageState extends State<TodosPage>
           context.l10n.todo_sort_low_first,
           context.l10n.todo_sort_time,
           context.l10n.todo_sort_name,
+          context.l10n.plus_manual,
         ],
         icons: const [
           LucideIcons.arrowUpNarrowWide,
           LucideIcons.arrowDownWideNarrow,
           LucideIcons.clock,
           LucideIcons.arrowDownAZ,
+          Icons.drag_handle,
         ],
         index: switch (todos.sort) {
           TodoSort.urgency => todos.lowFirst ? 1 : 0,
           TodoSort.time => 2,
           TodoSort.name => 3,
+          TodoSort.manual => 4,
         },
-        onSelected: (index) => todos.setOrder(
+        onSelected: (index) => index == 4 ? _reorder(todos) : todos.setOrder(
           switch (index) {
             2 => TodoSort.time,
             3 => TodoSort.name,
@@ -865,16 +917,16 @@ class _TodosPageState extends State<TodosPage>
 
   Future<void> _delete(Todo todo) => _confirmTrash([todo]);
 
-  Future<void> _clearCompleted(int count) async {
+  Future<void> _clearCompleted(List<Todo> completed) async {
     final confirmed = await showAppConfirmDialog(
       context,
       title: context.l10n.todo_clear_completed,
-      message: context.l10n.todo_clear_completed_body(count),
+      message: context.l10n.todo_clear_completed_body(completed.length),
       confirmLabel: context.l10n.delete,
       icon: LucideIcons.eraser,
     );
     if (confirmed == true && mounted) {
-      await context.read<TodosController>().clearCompleted();
+      await context.read<TodosController>().clearCompleted(ids: completed.map((t) => t.id).toSet());
     }
   }
 
@@ -906,6 +958,16 @@ class _TodosPageState extends State<TodosPage>
     final all = todos.sections;
     final sections = _visibleSections(all);
     final completed = todos.completed.where(_matches).toList();
+    final visible = <String>{
+      if (!_folders && _selected.isNotEmpty) ...[
+        for (final section in sections)
+          if (papers || !_folded.contains(section.group))
+            for (final todo in section.todos) if (!_hidden(todo.id)) todo.id,
+        if ((_showCompleted && !_collapsing) || _query.isNotEmpty)
+          for (final todo in completed) if (!_hidden(todo.id)) todo.id,
+      ],
+    };
+    _selected.retainAll(visible);
     final searchable = all.isNotEmpty || todos.completed.isNotEmpty;
 
     final pushed = ModalRoute.of(context)?.canPop ?? false;
@@ -966,7 +1028,7 @@ class _TodosPageState extends State<TodosPage>
             glass: classic,
               tooltip: context.l10n.todo_clear_completed,
               icon: const Icon(LucideIcons.eraser, size: 20),
-              onTap: () => _clearCompleted(completed.length),
+              onTap: () => _clearCompleted(completed),
             ),
           const SizedBox(width: 4),
         ],
@@ -977,6 +1039,20 @@ class _TodosPageState extends State<TodosPage>
           _ghostLayer(tags, FolderLayer.back),
           Column(
             children: [
+              if (_selected.isNotEmpty)
+                CheckboxListTile(
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(context.l10n.select_all),
+                  tristate: true,
+                  value: _selected.length == visible.length ? true : null,
+                  onChanged: (_) => setState(() {
+                    if (_selected.length == visible.length) {
+                      _selected.clear();
+                    } else {
+                      _selected.addAll(visible);
+                    }
+                  }),
+                ),
               if (_searching && !_folders)
                 Padding(
                   padding: EdgeInsets.fromLTRB(minimal ? 22 : 16, 0,
@@ -1076,7 +1152,7 @@ class _TodosPageState extends State<TodosPage>
                     : papers
                     ? _papers(sections, completed)
                     : LayoutBuilder(
-                        builder: (context, box) => box.maxWidth >= 700 &&
+                        builder: (context, box) => todos.sort != TodoSort.manual && box.maxWidth >= 700 &&
                                 hasRoom(context)
                             ? _board(
                                 todos,

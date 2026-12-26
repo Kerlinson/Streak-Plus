@@ -1,3 +1,4 @@
+import 'package:streak/features/todos/widgets/todo_cleanup.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -814,6 +815,7 @@ List<Widget> _preferenceTiles(BuildContext context) {
           value: settings.todosEnabled,
           onChanged: settings.setTodosEnabled,
         ),
+        if (settings.todosEnabled) const TodoCleanupTile(),
         if (settings.todosEnabled)
           ExpressTile(
             icon: LucideIcons.stickyNote,

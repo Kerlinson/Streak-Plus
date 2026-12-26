@@ -13,6 +13,7 @@ import 'package:streak/features/todos/data/todo_repeat.dart';
 import 'package:streak/features/todos/widgets/todo_labels.dart';
 
 String todoRepeatLabel(BuildContext context, TodoRepeat repeat) {
+  if (repeat.unlimited) return context.l10n.plus_unlimited;
   if (repeat.spaced) return context.l10n.todo_repeat_spaced;
   if (repeat.isWorkdays) return context.l10n.todo_repeat_workdays;
   final every = repeat.every;
@@ -156,6 +157,21 @@ class _RepeatSheetState extends State<_RepeatSheet> {
             children: [
               Text(context.l10n.todo_repeat, style: sheetTitleStyle(context)),
               const SizedBox(height: 10),
+              _OptionRow(
+                label: context.l10n.plus_unlimited,
+                icon: Icons.all_inclusive,
+                selected: repeat?.unlimited ?? false,
+                onTap: () => _set(const TodoRepeat(unit: RepeatUnit.days, unlimited: true)),
+              ),
+              if (repeat != null && repeat.unlimited) ...[
+                Text(context.l10n.plus_unlimited_hint, style: sheetBodyStyle(context)),
+                SheetAction(
+                  icon: LucideIcons.calendarDays,
+                  label: context.l10n.todo_repeat_starts,
+                  badge: todoDateLabel(context, _due),
+                  onTap: _pickStart,
+                ),
+              ],
               for (final (label, icon, preset) in presets)
                 _OptionRow(
                   label: label,
@@ -200,7 +216,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
                   onTap: _pickStart,
                 ),
               ],
-              if (repeat != null && !repeat.spaced) ...[
+              if (repeat != null && !repeat.spaced && !repeat.unlimited) ...[
                 const SizedBox(height: 8),
                 SheetAction(
                   icon: LucideIcons.calendarDays,

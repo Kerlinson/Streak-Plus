@@ -1429,5 +1429,10 @@
   "plus_resume": "Reprendre automatiquement",
   "plus_mute": "Désactiver les rappels",
   "plus_overlap": "Ces dates chevauchent une autre pause. Modifiez-la ou choisissez d’autres dates.",
-  "plus_deleted": "Habitudes supprimées"
+  "plus_deleted": "Habitudes supprimées",
+  "plus_manual": "Ordre personnalisé",
+  "plus_unlimited": "Illimitée",
+  "plus_unlimited_hint": "Terminez la tâche plusieurs fois par jour. Chaque fois est enregistrée.",
+  "plus_cleanup": "Supprimer automatiquement les tâches terminées",
+  "plus_cleanup_hint": "Dès l’activation, les tâches terminées depuis au moins ce délai sont définitivement supprimées de tous les projets, y compris l’historique des répétitions."
 }

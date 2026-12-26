@@ -10,6 +10,7 @@ class Todo {
     required this.id,
     required this.text,
     required this.createdAt,
+    this.manualRank,
     this.done = false,
     this.date = '',
     this.minutes,
@@ -28,6 +29,7 @@ class Todo {
     this.remindBefore,
   });
 
+  final int? manualRank;
   final String id;
   final String text;
   final bool done;
@@ -84,7 +86,8 @@ class Todo {
         id: id,
         text: text,
         done: true,
-        date: date,
+        date: repeat?.unlimited == true
+            ? at.subtract(Duration(hours: AppClock.cutoffHour)).dayKey : date,
         minutes: minutes,
         estimate: estimate,
         priority: priority,
@@ -97,6 +100,7 @@ class Todo {
       );
 
   Todo copyWith({
+    int? manualRank,
     String? text,
     bool? done,
     String? date,
@@ -122,6 +126,7 @@ class Todo {
   }) =>
       Todo(
         id: id,
+        manualRank: manualRank ?? this.manualRank,
         text: text ?? this.text,
         done: done ?? this.done,
         date: date ?? this.date,
@@ -145,6 +150,7 @@ class Todo {
 
   Map<String, dynamic> toMap() => {
         'id': id,
+        if (manualRank != null) 'manualRank': manualRank,
         'text': text,
         'done': done,
         'date': date,
@@ -166,6 +172,7 @@ class Todo {
       };
 
   factory Todo.fromMap(Map<String, dynamic> map) => Todo(
+        manualRank: (map['manualRank'] as num?)?.toInt(),
         id: map['id'] as String,
         text: (map['text'] ?? '') as String,
         done: (map['done'] ?? false) as bool,

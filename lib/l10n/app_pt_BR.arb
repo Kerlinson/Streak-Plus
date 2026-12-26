@@ -983,7 +983,7 @@
   "todo_list_item": "Item da lista",
   "todo_title_hint": "Título",
   "todo_body_hint": "Nota",
-  "todo_sort": "Filtrar tarefas",
+  "todo_sort": "Ordenar tarefas",
   "todo_sort_high_first": "Alta prioridade primeiro",
   "todo_sort_low_first": "Baixa prioridade primeiro",
   "todo_project_empty": "Nada nessa pasta ainda",
@@ -1040,7 +1040,7 @@
   "todo_search": "Procurar tarefas",
   "habits_search": "Procurar hábitos",
   "todo_search_empty": "Nada encontrado",
-  "todo_clear_completed": "Limpeza concluída",
+  "todo_clear_completed": "Excluir tarefas concluídas",
   "todo_clear_completed_body": "{count, plural, =1{Isso exclui a tarefa concluída.} other{Isso exclui as {count} tarefas concluídas.}}",
   "@todo_clear_completed_body": {
     "placeholders": {
@@ -1582,5 +1582,10 @@
   "widget_cfg_todos_date": "Mostrar data",
   "widget_cfg_todos_card": "Fundo das tarefas",
   "notif_action_milestones_off": "Desativar estes alertas",
-  "todo_days_left": "{count, plural, =1{Falta 1 dia} other{Faltam {count} dias}}"
+  "todo_days_left": "{count, plural, =1{Falta 1 dia} other{Faltam {count} dias}}",
+  "plus_manual": "Ordem personalizada",
+  "plus_unlimited": "Ilimitada",
+  "plus_unlimited_hint": "Conclua várias vezes no mesmo dia. Cada conclusão fica no histórico.",
+  "plus_cleanup": "Excluir tarefas concluídas automaticamente",
+  "plus_cleanup_hint": "Ao ativar, a limpeza começa imediatamente. Tarefas concluídas há pelo menos esse prazo serão excluídas de todos os projetos, inclusive registros de repetições. Não é possível desfazer."
 }

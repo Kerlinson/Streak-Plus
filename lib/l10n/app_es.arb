@@ -1730,5 +1730,10 @@
   "plus_resume": "Reanudar automáticamente",
   "plus_mute": "Silenciar recordatorios",
   "plus_overlap": "Estas fechas coinciden con otra pausa. Edítala o elige otras fechas.",
-  "plus_deleted": "Hábitos eliminados"
+  "plus_deleted": "Hábitos eliminados",
+  "plus_manual": "Orden personalizado",
+  "plus_unlimited": "Ilimitada",
+  "plus_unlimited_hint": "Completa varias veces al día. Se registra cada vez.",
+  "plus_cleanup": "Borrar tareas completadas automáticamente",
+  "plus_cleanup_hint": "Al activarlo se eliminan de inmediato y para siempre las tareas completadas hace al menos este tiempo en todos los proyectos, incluido el historial de repeticiones."
 }

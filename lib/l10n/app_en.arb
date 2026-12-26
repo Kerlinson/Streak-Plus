@@ -2031,5 +2031,10 @@
   "plus_resume": "Resume automatically",
   "plus_mute": "Mute reminders",
   "plus_overlap": "These dates overlap another pause. Edit it or choose different dates.",
-  "plus_deleted": "Habits deleted"
+  "plus_deleted": "Habits deleted",
+  "plus_manual": "Custom order",
+  "plus_unlimited": "Unlimited",
+  "plus_unlimited_hint": "Complete multiple times a day. Each completion is recorded.",
+  "plus_cleanup": "Auto-delete completed tasks",
+  "plus_cleanup_hint": "Cleanup starts immediately when enabled. Completed tasks at least this old are permanently deleted across all projects, including repeat history."
 }

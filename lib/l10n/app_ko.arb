@@ -2564,5 +2564,10 @@
   "plus_resume": "자동으로 재개",
   "plus_mute": "알림 끄기",
   "plus_overlap": "다른 휴식 기간과 겹칩니다. 기존 기간을 수정하거나 다른 날짜를 선택하세요.",
-  "plus_deleted": "습관 삭제됨"
+  "plus_deleted": "습관 삭제됨",
+  "plus_manual": "사용자 지정 순서",
+  "plus_unlimited": "무제한",
+  "plus_unlimited_hint": "하루에 여러 번 완료할 수 있습니다. 매번 기록됩니다.",
+  "plus_cleanup": "완료된 작업 자동 삭제",
+  "plus_cleanup_hint": "활성화 즉시 모든 프로젝트에서 완료 후 설정 기간이 지난 작업과 반복 기록이 영구 삭제됩니다."
 }

@@ -1646,5 +1646,10 @@
   "plus_resume": "Otomatik devam et",
   "plus_mute": "Hatırlatıcıları sessize al",
   "plus_overlap": "Bu tarihler başka bir molayla çakışıyor. Molayı düzenleyin veya başka tarihler seçin.",
-  "plus_deleted": "Alışkanlıklar silindi"
+  "plus_deleted": "Alışkanlıklar silindi",
+  "plus_manual": "Özel sıralama",
+  "plus_unlimited": "Sınırsız",
+  "plus_unlimited_hint": "Günde birkaç kez tamamlayın. Her tamamlama kaydedilir.",
+  "plus_cleanup": "Tamamlanan görevleri otomatik sil",
+  "plus_cleanup_hint": "Etkinleştirildiğinde tüm projelerde en az bu süre önce tamamlanan görevler, tekrar geçmişi dahil, anında ve kalıcı olarak silinir."
 }

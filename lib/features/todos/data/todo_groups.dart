@@ -1,9 +1,9 @@
 import 'package:streak/core/extensions/date_extensions.dart';
 import 'package:streak/features/todos/data/todo.dart';
 
-enum TodoGroup { pinned, overdue, today, tomorrow, upcoming, someday }
+enum TodoGroup { pinned, overdue, today, tomorrow, upcoming, someday, manual }
 
-enum TodoSort { urgency, time, name }
+enum TodoSort { urgency, time, name, manual }
 
 TodoSort todoSortOf(int index) =>
     TodoSort.values[index.clamp(0, TodoSort.values.length - 1)];
@@ -25,7 +25,7 @@ List<TodoSection> groupPending(
   for (final todo in todos) {
     if (todo.done) continue;
     buckets
-        .putIfAbsent(todo.pinned ? TodoGroup.pinned : _groupOf(todo, today), () => [])
+        .putIfAbsent(sort == TodoSort.manual ? TodoGroup.manual : todo.pinned ? TodoGroup.pinned : _groupOf(todo, today), () => [])
         .add(todo);
   }
   for (final bucket in buckets.values) {
@@ -33,6 +33,12 @@ List<TodoSection> groupPending(
       TodoSort.urgency => (a, b) => _byUrgency(a, b, lowFirst),
       TodoSort.time => _byTime,
       TodoSort.name => _byName,
+      TodoSort.manual => (a, b) {
+        final diff = (a.manualRank ?? 0x7fffffff).compareTo(b.manualRank ?? 0x7fffffff);
+        if (diff != 0) return diff;
+        final age = a.createdAt.compareTo(b.createdAt);
+        return age == 0 ? a.id.compareTo(b.id) : age;
+      },
     });
   }
   return [

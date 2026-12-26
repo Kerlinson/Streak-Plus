@@ -1,3 +1,4 @@
+import 'package:streak/features/todos/widgets/todo_cleanup.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -826,6 +827,7 @@ class _ClassicPreferencesPage extends StatelessWidget {
                       onChanged: (i) => settings.setTodosEnabled(i == 1),
                     ),
                   ),
+                  if (settings.todosEnabled) const TodoCleanupTile(),
                   if (settings.todosEnabled) ...[
                     settingsDivider(context),
                     PickerRow(

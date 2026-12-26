@@ -13,6 +13,7 @@ class TodoRepeat {
     this.day = 0,
     this.fromDone = false,
     this.lastDay = false,
+    this.unlimited = false,
     this.spaced = false,
     this.stage = 0,
   });
@@ -24,6 +25,7 @@ class TodoRepeat {
   final int day;
   final bool fromDone;
   final bool lastDay;
+  final bool unlimited;
   final bool spaced;
   final int stage;
 
@@ -60,6 +62,7 @@ class TodoRepeat {
         day: day ?? this.day,
         fromDone: fromDone ?? this.fromDone,
         lastDay: lastDay ?? this.lastDay,
+        unlimited: unlimited,
         spaced: spaced ?? this.spaced,
         stage: stage ?? this.stage,
       );
@@ -73,6 +76,10 @@ class TodoRepeat {
       );
 
   DateTime after(DateTime due, {required DateTime today, bool skipping = false}) {
+    if (unlimited) {
+      final base = due.isBefore(today.atMidnight) ? today.atMidnight : due.atMidnight;
+      return skipping ? base.addDays(1) : base;
+    }
     if (spaced) {
       final base = skipping ? due.atMidnight : today.atMidnight;
       final next = base.addDays(spacedGaps[stage.clamp(0, spacedGaps.length - 1)]);
@@ -147,6 +154,7 @@ class TodoRepeat {
         if (day > 0) 'day': day,
         if (fromDone) 'fromDone': true,
         if (lastDay) 'lastDay': true,
+        if (unlimited) 'unlimited': true,
         if (spaced) 'spaced': true,
         if (stage > 0) 'stage': stage,
       };
@@ -165,6 +173,7 @@ class TodoRepeat {
         day: ((map['day'] ?? 0) as num).toInt().clamp(0, 31),
         fromDone: map['fromDone'] == true,
         lastDay: map['lastDay'] == true,
+        unlimited: map['unlimited'] == true,
         spaced: map['spaced'] == true,
         stage: ((map['stage'] ?? 0) as num).toInt().clamp(0, spacedGaps.length),
       );
@@ -178,6 +187,7 @@ class TodoRepeat {
       other.day == day &&
       other.fromDone == fromDone &&
       other.lastDay == lastDay &&
+      other.unlimited == unlimited &&
       other.spaced == spaced &&
       other.stage == stage &&
       other.weekdays.length == weekdays.length &&
@@ -191,6 +201,7 @@ class TodoRepeat {
         day,
         fromDone,
         lastDay,
+        unlimited,
         spaced,
         stage,
         Object.hashAllUnordered(weekdays),

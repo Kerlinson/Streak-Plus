@@ -15,6 +15,7 @@ import 'package:uuid/uuid.dart';
 class TodosController extends ChangeNotifier {
   TodosController() {
     _todos = LocalStore.readTodos();
+    _queueCleanup();
     if (!NotificationService.armedToday('todoRemindersArmedOn')) {
       unawaited(_notifications.rescheduleTodos(_todos));
     }
@@ -84,6 +85,7 @@ class TodosController extends ChangeNotifier {
   void reload() {
     final before = {for (final todo in _todos) todo.id: todo};
     _todos = LocalStore.readTodos();
+    _queueCleanup();
     _sort = todoSortOf(LocalStore.setting('todoSortBy', 0));
     notifyListeners();
     TodosWidgetService.syncSoon(_todos);
@@ -105,6 +107,7 @@ class TodosController extends ChangeNotifier {
 
   Future<void> refresh() async {
     if (!LocalStore.todosChangedElsewhere) {
+      await cleanExpired();
       if (_sectionsDay != AppClock.today().epochDay) {
         notifyListeners();
         TodosWidgetService.syncSoon(_todos);
@@ -306,7 +309,7 @@ class TodosController extends ChangeNotifier {
     if (!target.isAfter(today)) return exact;
     final ahead = <Todo>[];
     for (final todo in _todos) {
-      if (todo.done || !todo.repeats || !todo.due!.isBefore(target)) continue;
+      if (todo.done || !todo.repeats || todo.repeat!.unlimited || !todo.due!.isBefore(target)) continue;
       var shadow = todo;
       for (var guard = 0; guard < 400 && shadow.repeats; guard++) {
         final at = shadow.due!.isBefore(today) ? today : shadow.due!;
@@ -321,8 +324,64 @@ class TodosController extends ChangeNotifier {
     return ahead.isEmpty ? exact : [...exact, ...ahead];
   }
 
-  Future<void> clearCompleted() async {
-    final done = _todos.where((t) => t.done).toList();
+  Future<void> orderVisible(List<String> ids) async {
+    final pending = groupPending(_todos, AppClock.today(), sort: TodoSort.manual)
+        .expand((s) => s.todos).toList();
+    final byId = {for (final t in pending) t.id: t};
+    final visible = ids.where(byId.containsKey).toSet();
+    final queue = visible.iterator;
+    final changed = <Todo>[];
+    for (final (rank, original) in pending.indexed) {
+      final todo = visible.contains(original.id) && queue.moveNext()
+          ? byId[queue.current]! : original;
+      if (todo.manualRank == rank) continue;
+      final moved = todo.copyWith(manualRank: rank);
+      _todos[_counts.at[todo.id]!] = moved;
+      changed.add(moved);
+    }
+    if (changed.isNotEmpty) {
+      notifyListeners();
+      TodosWidgetService.syncSoon(_todos);
+      await LocalStore.writeTodos(changed);
+    }
+    await setOrder(TodoSort.manual);
+  }
+
+  int _retention = LocalStore.setting('plusTodoRetention', 0);
+  int get retention => _retention;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  void _queueCleanup() {
+    if (_retention > 0) scheduleMicrotask(() {
+      if (!_disposed) unawaited(cleanExpired());
+    });
+  }
+
+  Future<void> setRetention(int days) async {
+    if (days < 0 || days > 3650) return;
+    _retention = days;
+    notifyListeners();
+    await LocalStore.writeSetting('plusTodoRetention', days);
+    if (!_disposed) await cleanExpired();
+  }
+
+  Future<void> cleanExpired() async {
+    if (_retention <= 0 || _disposed) return;
+    final cutoff = DateTime.now().subtract(Duration(days: _retention));
+    await clearCompleted(ids: {
+      for (final todo in _todos)
+        if (todo.done && todo.doneAt != null && !todo.doneAt!.isAfter(cutoff)) todo.id,
+    });
+  }
+
+  Future<void> clearCompleted({Set<String>? ids}) async {
+    final done = _todos.where((t) => t.done && (ids == null || ids.contains(t.id))).toList();
     if (done.isEmpty) return;
     final photos = [
       for (final todo in done) ...[
@@ -330,7 +389,10 @@ class TodosController extends ChangeNotifier {
         if (todo.cover.isNotEmpty) todo.cover,
       ],
     ];
-    _todos.removeWhere((t) => t.done);
+    final removed = done.map((t) => t.id).toSet();
+    _todos.removeWhere((t) => removed.contains(t.id));
+    final kept = {for (final t in _todos) ...[t.cover, ...t.photos]};
+    photos.removeWhere(kept.contains);
     notifyListeners();
     TodosWidgetService.syncSoon(_todos);
     await LocalStore.removeTodos(done.map((t) => t.id));

@@ -2553,5 +2553,10 @@
   "widget_cfg_todos_date": "Mostrar data",
   "widget_cfg_todos_card": "Fundo das tarefas",
   "notif_action_milestones_off": "Desativar estes alertas",
-  "todo_days_left": "{count, plural, =1{Falta 1 dia} other{Faltam {count} dias}}"
+  "todo_days_left": "{count, plural, =1{Falta 1 dia} other{Faltam {count} dias}}",
+  "plus_manual": "Ordem personalizada",
+  "plus_unlimited": "Ilimitada",
+  "plus_unlimited_hint": "Conclua várias vezes no mesmo dia. Cada conclusão fica no histórico.",
+  "plus_cleanup": "Excluir tarefas concluídas automaticamente",
+  "plus_cleanup_hint": "Ao ativar, a limpeza começa imediatamente. Tarefas concluídas há pelo menos esse prazo serão excluídas de todos os projetos, inclusive registros de repetições. Não é possível desfazer."
 }
