@@ -1,3 +1,4 @@
+import 'package:streak/features/habits/pages/habit_presets_page.dart';
 import 'package:streak/features/rewards/rewards.dart';
 import 'package:streak/features/settings/pages/archived_habits_page.dart';
 import 'dart:async';
@@ -55,10 +56,11 @@ import 'package:streak/services/notification_service.dart';
 import 'package:streak/services/reminder_sounds.dart';
 
 class HabitFormPage extends StatefulWidget {
-  const HabitFormPage({super.key, this.habit, this.template});
+  const HabitFormPage({super.key, this.habit, this.template, this.onSavePreset});
 
   final Habit? habit;
   final Habit? template;
+  final Future<void> Function(Habit)? onSavePreset;
 
   bool get isEditing => habit != null;
 
@@ -277,6 +279,9 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
       _atMost = habit.atMost;
       _autoZero = habit.autoZeroDay > 0;
       _follow = habit.followCategory && _category.isNotEmpty;
+      if (_follow) {
+        _color = context.read<CategoriesController>().byName(_category)?.color ?? _color;
+      }
       _healthSteps = habit.readsSteps;
       _todoLink = habit.todoLink;
       _keepReminding = habit.keepReminding;
@@ -297,7 +302,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
       _reminders = [];
       _substeps = [];
     }
-    _gate.load(widget.habit?.id);
+    if (widget.onSavePreset == null) _gate.load(widget.habit?.id);
     _opened = _snapshot();
   }
 
@@ -471,9 +476,49 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         ? _substeps.where((s) => s.title.trim().isNotEmpty).toList()
         : <Substep>[];
 
+    if (widget.onSavePreset case final savePreset?) {
+      await savePreset(Habit(
+        id: widget.template?.id ?? '',
+        order: 0,
+        name: name, description: description, icon: _icon,
+        category: _category, color: _color, followCategory: _follow,
+        kind: _kind, interval: interval, targetFrequency: frequency,
+        scheduleWeekdays: negative ? const [] : _scheduleWeekdays,
+        scheduleEvery: _scheduleEvery, scheduleUnit: _scheduleUnit,
+        fromLastDone: fromLastDone, monthWeekday: monthWeekday,
+        reminders: _reminders, keepReminding: _keepsReminding && _keepReminding,
+        dailyCost: dailyCost, trackSpent: negative && _trackSpent,
+        cleanGoal: negative ? _cleanGoal : 0, totalGoal: negative ? 0 : _totalGoal,
+        perDayTarget: quantitative ? (_noGoal ? 0 : _quantTarget) : 1,
+        unitLabel: quantitative ? _quantUnit : '',
+        incrementAmount: quantitative ? _quantIncrement : 1,
+        quantKind: quantitative ? _quantKind : QuantKind.generic,
+        bookPages: _readsBook ? _bookPages : 0,
+        focusOnly: focusOnly, tracking: _tracking || _scale, healthSteps: healthSteps,
+        anyAmount: quantitative && _anyAmount && !_atMost,
+        atMost: quantitative && !_noGoal && _atMost,
+        autoZeroDay: quantitative && !_noGoal && _atMost && _autoZero
+            ? AppClock.today().epochDay : 0,
+        anySteps: substeps.isNotEmpty && _anySteps,
+        stepsNeeded: _stepsNeeded.clamp(1, substeps.isEmpty ? 1 : substeps.length),
+        difficulty: _difficulty, focusMinutes: _focusMinutes,
+        focusBreakMinutes: _pomodoro ? _breakMinutes : 0,
+        startMinute: negative ? -1 : _startMinute,
+        durationMinutes: negative ? 0 : _durationMinutes,
+        moreTimes: negative || _startMinute < 0 ? const [] : _moreTimes,
+        substeps: substeps,
+      ));
+      if (mounted) AppNavigator.pop();
+      return;
+    }
+
     if (widget.isEditing) {
+      final current = controller.byId(widget.habit!.id);
+      if (current == null) return;
+      final today = AppClock.today();
+      final latest = current.closeLimitDays(today);
       await controller.update(
-        widget.habit!.copyWith(
+        latest.copyWith(
           name: name,
           icon: _icon,
           category: _category,
@@ -512,8 +557,8 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
           anyAmount: quantitative && _anyAmount && !_atMost,
           atMost: quantitative && !_noGoal && _atMost,
         autoZeroDay: quantitative && !_noGoal && _atMost && _autoZero
-            ? AppClock.today().epochDay : 0,
-        followCategory: _follow,
+            ? (latest.autoZeroDay > 0 ? latest.autoZeroDay : today.epochDay) : 0,
+          followCategory: _follow,
           anySteps: substeps.isNotEmpty && _anySteps,
           stepsNeeded: _stepsNeeded.clamp(1, substeps.isEmpty ? 1 : substeps.length),
           difficulty: _difficulty,
@@ -528,7 +573,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
                   _avoidSince != widget.habit!.createdAt.atMidnight
               ? _avoidSince
               : null,
-        ).rememberGoal(widget.habit!).keepBook(widget.habit!),
+        ).rememberGoal(latest).keepBook(latest),
       );
     } else {
       final template = widget.template;
@@ -599,11 +644,13 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
   }
 
   Future<void> _pickCover() async {
+    if (widget.onSavePreset != null) return;
     final dest = await CoverStorage.pick();
     if (dest != null && mounted) setState(() => _cover = dest);
   }
 
   Future<void> _pickBookCover() async {
+    if (widget.onSavePreset != null) return;
     final dest = await CoverStorage.pick();
     if (dest != null && mounted) setState(() => _bookCover = dest);
   }
@@ -710,6 +757,39 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
     );
   }
 
+  Widget _presetEntry() {
+    if (widget.onSavePreset != null) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Text(context.l10n.plus_preset_hint),
+      );
+    }
+    if (widget.isEditing || widget.template != null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: OutlinedButton.icon(
+        icon: const Icon(LucideIcons.copy),
+        label: Text(context.l10n.plus_presets),
+        onPressed: _choosePreset,
+      ),
+    );
+  }
+
+  Future<void> _choosePreset() async {
+    final chosen = await AppNavigator.push<Habit>(const HabitPresetsPage(select: true));
+    if (!mounted || chosen == null) return;
+    if (_snapshot() != _opened) {
+      final discard = await showAppConfirmDialog(context,
+        title: context.l10n.discard_changes,
+        message: context.l10n.discard_changes_body,
+        confirmLabel: context.l10n.discard,
+        cancelLabel: context.l10n.keep_editing);
+      if (!mounted || discard != true) return;
+    }
+    Navigator.of(context).pushReplacement(AppNavigator.route<void>(
+      HabitFormPage(template: chosen), fullscreenDialog: true));
+  }
+
   void _revealLook() {
     final target = _lookAnchor.currentContext;
     if (target == null) return;
@@ -804,10 +884,12 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
 
   List<Widget> _expressFields(BuildContext context) {
     final title =
+        widget.onSavePreset != null ? context.l10n.plus_presets :
         widget.isEditing ? context.l10n.edit_habit : context.l10n.new_habit;
 
     return [
       ExpressHeadline(title: title),
+      _presetEntry(),
       const SizedBox(height: 20),
       ExpressFormHero(
         icon: _icon,
@@ -1117,10 +1199,11 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         padding: context.pagePadding(20, 0, 20, 32),
         children: [
           MinimalTitle(
-            title: widget.isEditing
+            title: widget.onSavePreset != null ? context.l10n.plus_presets : widget.isEditing
                 ? context.l10n.edit_habit
                 : context.l10n.new_habit,
           ),
+          _presetEntry(),
           ..._minimalFields(context),
         ],
       )),
@@ -1594,6 +1677,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
 
   Widget _buildClassic(BuildContext context) {
     final title =
+        widget.onSavePreset != null ? context.l10n.plus_presets :
         widget.isEditing ? context.l10n.edit_habit : context.l10n.new_habit;
     return Scaffold(
         appBar: AppBar(
@@ -1624,6 +1708,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
           controller: _scroll,
           padding: context.pagePadding(16, 16, 16, 16),
           children: [
+            _presetEntry(),
             HabitPreview(
               icon: _icon,
               color: _color,

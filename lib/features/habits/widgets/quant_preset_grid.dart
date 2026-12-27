@@ -1,3 +1,5 @@
+import 'package:streak/core/routing/app_navigator.dart';
+import 'package:streak/features/habits/pages/habit_presets_page.dart';
 import 'package:flutter/material.dart';
 import 'package:streak/core/database/local_store.dart';
 import 'package:streak/app/theme/app_tokens.dart';
@@ -369,6 +371,10 @@ class PresetPreferences extends StatelessWidget {
                         }
                       }),
                     ),
+                  TextButton(
+                    onPressed: () { Navigator.pop(dialog, false); AppNavigator.push(const HabitPresetsPage()); },
+                    child: Text(t.plus_preset_manage),
+                  ),
                   TextButton(
                     onPressed: () => change(hidden.clear),
                     child: Text(t.widget_cfg_reset),

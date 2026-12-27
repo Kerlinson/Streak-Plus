@@ -70,6 +70,8 @@ const backupSettingKeys = {
   'roomStyles',
   'roomSpent',
   'plusRewardsV1',
+  'plusHabitPresetsV1',
+  'plusHiddenPresets',
   'roomWall',
   'roomFloor',
   'roomWeather',
