@@ -14,7 +14,18 @@ class NotesController extends ChangeNotifier {
   Map<String, List<HabitNote>>? _days;
   Map<String, List<HabitNote>>? _habits;
 
-  List<HabitNote> get all => List.unmodifiable(_notes);
+  final _pending = <String>{};
+  List<HabitNote> get all => List.unmodifiable(
+      _notes.where((note) => !_pending.contains(note.id)));
+
+  void pendingRemoval(String id, bool pending) {
+    if (pending) {
+      _pending.add(id);
+    } else {
+      _pending.remove(id);
+    }
+    _changed();
+  }
 
   Map<String, List<HabitNote>> get _byDay => _days ??= _group(
         (note) => '${note.habitId}|${note.date}',
@@ -25,7 +36,7 @@ class NotesController extends ChangeNotifier {
 
   Map<String, List<HabitNote>> _group(String Function(HabitNote) key) {
     final groups = <String, List<HabitNote>>{};
-    for (final note in _notes) {
+    for (final note in all) {
       groups.putIfAbsent(key(note), () => []).add(note);
     }
     return groups;
@@ -52,7 +63,7 @@ class NotesController extends ChangeNotifier {
       [...?_byDay['$habitId|$dayKey']]..sort(_byTime);
 
   List<HabitNote> byDate({String? habitId}) {
-    final list = habitId == null ? _notes : _byHabit[habitId] ?? const [];
+    final list = habitId == null ? all : _byHabit[habitId] ?? const [];
     final days = {for (final note in list) note.date: parseDayKey(note.date)};
     return [...list]..sort((a, b) {
         final byDay = days[b.date]!.compareTo(days[a.date]!);

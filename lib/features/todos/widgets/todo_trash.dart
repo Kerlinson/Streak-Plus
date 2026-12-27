@@ -17,27 +17,29 @@ const _stagger = 0.07;
 
 typedef TrashCard = ({Rect from, Widget card});
 
-void discardTodos(BuildContext context, List<Todo> todos) {
+Future<void> discardTodos(BuildContext context, List<Todo> todos) async {
   if (todos.isEmpty) return;
   final controller = context.read<TodosController>();
   for (final todo in todos) {
-    controller.discard(todo.id);
+    await controller.discard(todo.id);
   }
+  if (!context.mounted) return;
   AppSnackbar.action(
     context,
     todos.length == 1
         ? context.l10n.todo_deleted
         : context.l10n.todo_deleted_many(todos.length),
     label: context.l10n.undo,
-    onPressed: () {
+    duration: const Duration(seconds: 8),
+    onPressed: () async {
       for (final todo in todos) {
-        controller.restore(todo);
+        await controller.restore(todo);
       }
     },
   );
 }
 
-void discardTodo(BuildContext context, Todo todo) =>
+Future<void> discardTodo(BuildContext context, Todo todo) =>
     discardTodos(context, [todo]);
 
 Future<bool> confirmTrash(BuildContext context, int count) async =>

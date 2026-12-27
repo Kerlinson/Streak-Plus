@@ -936,7 +936,7 @@ class _TodosPageState extends State<TodosPage>
       icon: LucideIcons.eraser,
     );
     if (confirmed == true && mounted) {
-      await context.read<TodosController>().clearCompleted(ids: completed.map((t) => t.id).toSet());
+      await discardTodos(context, completed);
     }
   }
 

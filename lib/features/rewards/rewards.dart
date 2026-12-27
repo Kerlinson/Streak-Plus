@@ -49,6 +49,14 @@ class Rewards {
     return true;
   }
 
+  /// Only undo if nothing has changed since the deletion. Never overwrite
+  /// a newer purchase, pass usage, achievement or settings update.
+  static Future<bool> undoDeletion(String before, String after) async {
+    if (raw != after) return false;
+    await LocalStore.writeSetting(key, before);
+    return true;
+  }
+
   void removeCategory(String name) {
     categories.remove(name);
     for (final e in [...items, ...goals]) {

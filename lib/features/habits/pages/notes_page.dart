@@ -274,7 +274,23 @@ class NoteCard extends StatelessWidget {
       confirmLabel: context.l10n.delete,
     );
     if (confirmed == true && context.mounted) {
-      await context.read<NotesController>().remove(note.id);
+      final controller = context.read<NotesController>();
+      final t = context.l10n;
+      final messenger = ScaffoldMessenger.of(context);
+      controller.pendingRemoval(note.id, true);
+      try {
+        final bar = messenger.showSnackBar(SnackBar(
+          content: Text(t.plus_item_deleted),
+          duration: const Duration(seconds: 8),
+          action: SnackBarAction(label: t.undo, onPressed: () {}),
+        ));
+        final reason = await bar.closed;
+        if (reason == SnackBarClosedReason.timeout || reason == SnackBarClosedReason.swipe) {
+          await controller.remove(note.id);
+        }
+      } finally {
+        controller.pendingRemoval(note.id, false);
+      }
     }
   }
 

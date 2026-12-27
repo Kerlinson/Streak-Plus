@@ -1,3 +1,4 @@
+import 'package:streak/core/i18n/l10n.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:streak/features/settings/state/settings_controller.dart';
@@ -188,13 +189,19 @@ class _RewardsPageState extends State<RewardsPage> {
             t('Os itens vão para Sem categoria. Seu inventário será mantido.',
               'Items will move to Uncategorized. Inventory will be kept.'));
           if (!yes || !d.mounted) return;
+          final before = book.source;
           for (final name in chosen) {
             book.removeCategory(name);
             if (filter == name) filter = null;
           }
           chosen.clear();
-          await commit();
-          if (d.mounted) refresh(() {});
+          final saved = await commit();
+          if (d.mounted) {
+            refresh(() {});
+            if (saved) offerUndo(d, before, onRestored: () {
+              if (d.mounted) refresh(() {});
+            });
+          }
         }
         void pick(String name) => refresh(() {
           mode = true;
@@ -277,12 +284,33 @@ class _RewardsPageState extends State<RewardsPage> {
       : goal ? t('O histórico será mantido.','History will be kept.')
       : t('Itens comprados ficam no inventário. O histórico será mantido.','Purchased passes remain in inventory. History will be kept.'));
     if (!yes || !mounted) return;
+    final before = book.source;
     for (final e in entries) {
       if (goal) { book.goals.remove(e); }
       else { book.removeItem(e,inventory: inventory); }
     }
     selected.clear();
-    await commit();
+    if (await commit() && mounted) offerUndo(context, before);
+  }
+
+  void offerUndo(BuildContext c, String before, {VoidCallback? onRestored}) {
+    final after = book.source;
+    final messenger = ScaffoldMessenger.of(c);
+    final labels = c.l10n;
+    messenger.showSnackBar(SnackBar(
+      content: Text(labels.plus_item_deleted),
+      duration: const Duration(seconds: 8),
+      action: SnackBarAction(label: labels.undo, onPressed: () async {
+        final restored = await Rewards.undoDeletion(before, after);
+        if (!mounted) return;
+        if (restored) {
+          setState(reload);
+          onRestored?.call();
+        } else {
+          messenger.showSnackBar(SnackBar(content: Text(labels.plus_undo_conflict)));
+        }
+      }),
+    ));
   }
 
   Future<void> moveMany() async {
@@ -319,7 +347,7 @@ class _RewardsPageState extends State<RewardsPage> {
     if (changed) commit();
   }
 
-  Future<void> commit() async {
+  Future<bool> commit() async {
     busy = true;
     var ok = false;
     try {
@@ -327,7 +355,7 @@ class _RewardsPageState extends State<RewardsPage> {
     } catch (e) {
       debugPrint('Rewards: $e');
     }
-    if (!mounted) return;
+    if (!mounted) return ok;
     busy = false;
     selected.clear();
     if (!ok) {
@@ -339,6 +367,7 @@ class _RewardsPageState extends State<RewardsPage> {
       book = Rewards.load();
       stats = RewardStats.read(book);
     });
+    return ok;
   }
 
   Map<String, String> get kinds => {

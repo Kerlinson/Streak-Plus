@@ -147,6 +147,17 @@ class CategoriesController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<bool> restore(Category category) async {
+    if (_categories.any((existing) => existing.id == category.id ||
+        LocalStore.categoryKey(existing.name) == LocalStore.categoryKey(category.name))) {
+      return false;
+    }
+    _categories.add(category);
+    await LocalStore.writeCategory(category);
+    notifyListeners();
+    return true;
+  }
+
   Future<void> remove(String id) async {
     _categories.removeWhere((c) => c.id == id);
     await LocalStore.removeCategory(id);
