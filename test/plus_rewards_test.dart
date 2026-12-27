@@ -1,3 +1,4 @@
+import 'package:streak/features/rewards/rewards_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -84,5 +85,20 @@ void main() {
     expect(saved.balance(120),80);
     expect(saved.redeem(saved.items.single,120,day.add(const Duration(days:1))),isTrue);
     expect(saved.stock(saved.items.single),0);
+  });
+
+  testWidgets('shop and inventory accessible with no habits', (tester) async {
+    await pumpScreen(tester, const RewardsPage(), settings: {
+      Rewards.key: '{"enabled":true,"items":[],"goals":[],"history":[]}',
+    });
+    expect(find.text('Create reward'), findsOneWidget);
+    await tester.tap(find.text('Create reward'));
+    await tester.pumpAndSettle();
+    expect(find.text('No link'), findsWidgets);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Inventory'));
+    await tester.pumpAndSettle();
+    expect(find.text('No passes available'), findsOneWidget);
   });
 }

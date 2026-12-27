@@ -106,9 +106,12 @@ class RewardStats {
         if (excluded.contains(s.id)) earned -= s.minutes;
       }
     }
+    final charged = <String>{};
     for (final e in book.history) {
       final h = byId[e['habit']];
-      if (h != null && !h.tracking && e['delta'] < 0 &&
+      if (h != null && !h.tracking &&
+          (e['delta'] < 0 || e['used'] == true || e['session'] != null) &&
+          charged.add('${h.id}:${e["day"]}') &&
           h.isCompletedOn(parseDayKey(e['day']))) {
         earned -= CoinLedger.perCheck;
       }
@@ -264,7 +267,16 @@ Future<int?> rewardFocus(BuildContext c, String id, int requested) async {
   final price = e['price'] as int;
   final seconds = paid ? b.allowance(e) : b.duration(e);
   final timed = b.duration(e) > 0;
-  final length = (seconds / 60).ceil();
+  final habit = LocalStore.readHabits()[id];
+  final cap = habit != null && habit.isTimeAmount && habit.capsAmount
+      ? (habit.goalOn(today) - (habit.completions[today.dayKey]?.count ?? 0)).floor()
+      : null;
+  final length = math.min((seconds / 60).ceil(), cap ?? 1000000);
+  if (cap != null && cap <= 0) {
+    ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(tr(c,
+        'Limite diário atingido. Seu passe foi mantido.', 'Daily limit reached. Your pass was kept.'))));
+    return null;
+  }
   final action = await showDialog<int>(context: c, builder: (d) => AlertDialog(
     scrollable: true,
     icon: Icon(paid ? Icons.lock_open : Icons.lock_outline),
@@ -278,6 +290,7 @@ Future<int?> rewardFocus(BuildContext c, String id, int requested) async {
         if (b.stock(e) == 0) tr(c, 'Esgotado', 'Sold out'),
       ],
       if (timed) '$length min',
+      if (cap != null) '${tr(c, "Restante hoje", "Remaining today")}: $cap min',
     ].join('\n')),
     actions: [
       TextButton(onPressed: () => Navigator.pop(d), child: Text(MaterialLocalizations.of(d).cancelButtonLabel)),
@@ -289,12 +302,15 @@ Future<int?> rewardFocus(BuildContext c, String id, int requested) async {
     ],
   ));
   if (action == null) return null;
-  if (action == 0) return requested;
+  if (action == 0) return cap == null ? requested : requested <= 0 ? cap : math.min(cap, requested);
   if (!paid && !b.redeem(e, earned, today)) {
     if (c.mounted) ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(tr(c,'Limite atingido','Limit reached'))));
     return null;
   }
-  if (!timed) return await spendPass(b, e, today) ? requested : null;
+  if (!timed) {
+    if (!await spendPass(b, e, today)) return null;
+    return cap == null ? requested : requested <= 0 ? cap : math.min(cap, requested);
+  }
   if (!paid && !await b.save()) return null;
   return requested <= 0 ? length : math.min(length, requested);
 }
@@ -307,6 +323,6 @@ Future<void> debitFocus(String id, int seconds, String session) async {
   final spent = b.duration(e) == 0 ? 0 : math.min(seconds, b.allowance(e));
   e['credit'] = b.allowance(e) - spent;
   b.history.insert(0, {'name': e['name'], 'delta': 0, 'day': AppClock.today().dayKey,
-    'habit': '', 'session': session, 'seconds': spent});
+    'habit': id, 'session': session, 'seconds': spent});
   await b.save();
 }

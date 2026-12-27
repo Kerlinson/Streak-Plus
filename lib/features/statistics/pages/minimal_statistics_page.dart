@@ -106,6 +106,7 @@ class _MinimalStatisticsPageState extends State<MinimalStatisticsPage> {
               icon: LucideIcons.chartColumn,
               title: context.l10n.no_data_yet,
               message: context.l10n.stats_empty,
+              action: const RewardLinks(),
             );
           }
 

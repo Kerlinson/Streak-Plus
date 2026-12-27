@@ -20,7 +20,7 @@ extension L10nExtension on BuildContext {
     if (CategoriesController.ownNames.contains(name)) return name;
     return switch (name) {
         'Health' => l10n.category_health,
-        'Fitness' => l10n.category_fitness,
+        'Fitness' => Localizations.localeOf(this).languageCode == 'pt' ? 'Exercícios' : l10n.category_fitness,
         'Mindfulness' => l10n.category_mindfulness,
         'Productivity' => l10n.category_productivity,
         'Learning' => l10n.category_learning,

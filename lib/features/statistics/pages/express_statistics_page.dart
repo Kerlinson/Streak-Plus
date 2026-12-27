@@ -94,6 +94,7 @@ class _ExpressStatisticsPageState extends State<ExpressStatisticsPage> {
               icon: LucideIcons.chartColumn,
               title: context.l10n.no_data_yet,
               message: context.l10n.stats_empty,
+              action: const RewardLinks(),
             );
           }
 

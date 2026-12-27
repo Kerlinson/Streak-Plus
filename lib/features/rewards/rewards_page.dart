@@ -247,8 +247,8 @@ class _RewardsPageState extends State<RewardsPage> {
                 validator: (v) => needs && v == '' ? t('Escolha um hábito', 'Choose a habit') : null,
               ),
             if (!goal) Text(t(
-              'Opcional. Vincular exige moedas para marcar o hábito manualmente, uma vez por data. Apenas hábitos positivos simples.',
-              'Optional. Linking requires coins for manual check-ins once per date. Simple positive habits only.',
+              'Opcional. Vincular exige moedas para marcar o hábito manualmente, uma vez por data. Hábitos positivos simples ou de tempo.',
+              'Optional. Linking requires coins for manual check-ins once per date. Simple positive or timed habits.',
             )),
             number(goal ? t('Bônus', 'Bonus') : t('Custo', 'Cost'), price, (v) => price = v),
           ]))),
@@ -276,6 +276,7 @@ class _RewardsPageState extends State<RewardsPage> {
     );
     if (!mounted || result == null) return;
     final list = goal ? book.goals : book.items;
+    if (!goal) filter = group;
     if (old == null) {
       list.add(result);
     } else {
@@ -286,6 +287,10 @@ class _RewardsPageState extends State<RewardsPage> {
   }
 
   Future<void> remove(Entry item, bool goal) async {
+    if (!goal && book.allowance(item) > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t('Use os passes antes de excluir.', 'Use remaining passes first.'))));
+      return;
+    }
     final yes = await showDialog<bool>(context: context, builder: (d) => AlertDialog(
       title: Text('${t("Excluir", "Delete")} ${item["name"]}?'),
       content: Text(t('O histórico será mantido.', 'History will be kept.')),
@@ -331,8 +336,9 @@ class _RewardsPageState extends State<RewardsPage> {
         title: Text(item['name']),
         subtitle: Text([
           if ((item['group'] ?? '') != '') item['group'] as String,
+          if (!goal && tab == 0 && book.stock(item) >= 0) '${t("Estoque","Stock")}: ${book.stock(item)}',
           if (!goal && timed) '${item["minutes"]} min',
-          if (tab == 3) timed ? '${(credit / 60).ceil()} min disponíveis' : '$credit ×',
+          if (tab == 3) timed ? '${(credit / 60).ceil()} min' : '$credit ×',
           if (goal) kinds[item['kind']]!,
           if (id.isNotEmpty) h?.name ?? t('Hábito indisponível', 'Habit unavailable'),
           if (goal) won ? t('Desbloqueada', 'Unlocked') : '$progress / $target',
