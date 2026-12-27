@@ -1,3 +1,4 @@
+import 'package:streak/features/focus/data/focus_intervals.dart';
 import 'package:streak/features/habits/pages/habit_presets_page.dart';
 import 'package:streak/features/rewards/rewards.dart';
 import 'package:streak/features/settings/pages/archived_habits_page.dart';
@@ -160,6 +161,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
   int _focusMinutes = 25;
   bool _pomodoro = false;
   int _breakMinutes = 5;
+  FocusIntervals _intervals = const FocusIntervals();
   int _startMinute = -1;
   int _durationMinutes = 0;
   List<(int, int)> _moreTimes = const [];
@@ -292,6 +294,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
       _stepsNeeded = habit.stepsNeeded;
       _difficulty = habit.difficulty;
       _focusMinutes = habit.focusMinutes;
+      _intervals = FocusIntervals(longBreak: habit.focusLongBreakMinutes, rounds: habit.focusCycleRounds);
       _pomodoro = habit.focusBreakMinutes > 0;
       if (_pomodoro) _breakMinutes = habit.focusBreakMinutes;
       _startMinute = habit.startMinute;
@@ -353,6 +356,8 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         _focusMinutes,
         _pomodoro,
         _breakMinutes,
+        _intervals.longBreak,
+        _intervals.rounds,
         _startMinute,
         _durationMinutes,
         [for (final (start, minutes) in _moreTimes) '$start-$minutes'],
@@ -503,6 +508,8 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         stepsNeeded: _stepsNeeded.clamp(1, substeps.isEmpty ? 1 : substeps.length),
         difficulty: _difficulty, focusMinutes: _focusMinutes,
         focusBreakMinutes: _pomodoro ? _breakMinutes : 0,
+        focusLongBreakMinutes: _intervals.longBreak,
+        focusCycleRounds: _intervals.rounds,
         startMinute: negative ? -1 : _startMinute,
         durationMinutes: negative ? 0 : _durationMinutes,
         moreTimes: negative || _startMinute < 0 ? const [] : _moreTimes,
@@ -564,6 +571,8 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
           difficulty: _difficulty,
           focusMinutes: _focusMinutes,
           focusBreakMinutes: _pomodoro ? _breakMinutes : 0,
+        focusLongBreakMinutes: _intervals.longBreak,
+        focusCycleRounds: _intervals.rounds,
           startMinute: negative ? -1 : _startMinute,
           durationMinutes: negative ? 0 : _durationMinutes,
           moreTimes: negative || _startMinute < 0 ? const [] : _moreTimes,
@@ -629,6 +638,8 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         difficulty: _difficulty,
         focusMinutes: _focusMinutes,
         focusBreakMinutes: _pomodoro ? _breakMinutes : 0,
+        focusLongBreakMinutes: _intervals.longBreak,
+        focusCycleRounds: _intervals.rounds,
         startMinute: negative ? -1 : _startMinute,
         durationMinutes: negative ? 0 : _durationMinutes,
         moreTimes: negative || _startMinute < 0 ? const [] : _moreTimes,
@@ -1010,6 +1021,8 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
               breakMinutes: _breakMinutes,
               onToggle: (v) => setState(() => _pomodoro = v),
               onBreakChanged: (v) => setState(() => _breakMinutes = v),
+              intervals: _intervals,
+              onIntervalsChanged: (v) => setState(() => _intervals = v),
             ),
           ],
         ],
@@ -1376,6 +1389,8 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
               breakMinutes: _breakMinutes,
               onToggle: (v) => setState(() => _pomodoro = v),
               onBreakChanged: (v) => setState(() => _breakMinutes = v),
+              intervals: _intervals,
+              onIntervalsChanged: (v) => setState(() => _intervals = v),
             ),
           ],
         ],
@@ -1589,6 +1604,8 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         breakMinutes: _breakMinutes,
         onToggle: (v) => setState(() => _pomodoro = v),
         onBreakChanged: (v) => setState(() => _breakMinutes = v),
+              intervals: _intervals,
+              onIntervalsChanged: (v) => setState(() => _intervals = v),
       ),
     ],
     const SizedBox(height: 8),
@@ -1829,6 +1846,8 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
                     breakMinutes: _breakMinutes,
                     onToggle: (v) => setState(() => _pomodoro = v),
                     onBreakChanged: (v) => setState(() => _breakMinutes = v),
+              intervals: _intervals,
+              onIntervalsChanged: (v) => setState(() => _intervals = v),
                   ),
                 ],
               ],

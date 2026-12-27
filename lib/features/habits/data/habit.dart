@@ -80,6 +80,8 @@ class Habit {
     this.soundName = '',
     this.focusMinutes = 25,
     this.focusBreakMinutes = 0,
+    this.focusLongBreakMinutes = -1,
+    this.focusCycleRounds = 0,
     this.focusOnly = false,
     this.tracking = false,
     this.healthSteps = false,
@@ -314,6 +316,8 @@ class Habit {
 
   final int focusMinutes;
   final int focusBreakMinutes;
+  final int focusLongBreakMinutes;
+  final int focusCycleRounds;
   final bool focusOnly;
 
   final bool tracking;
@@ -1209,6 +1213,8 @@ class Habit {
     String? soundName,
     int? focusMinutes,
     int? focusBreakMinutes,
+    int? focusLongBreakMinutes,
+    int? focusCycleRounds,
     bool? focusOnly,
     bool? tracking,
     bool? healthSteps,
@@ -1287,6 +1293,8 @@ class Habit {
       stepsNeeded: stepsNeeded ?? this.stepsNeeded,
       difficulty: difficulty ?? this.difficulty,
       focusBreakMinutes: focusBreakMinutes ?? this.focusBreakMinutes,
+      focusLongBreakMinutes: focusLongBreakMinutes ?? this.focusLongBreakMinutes,
+      focusCycleRounds: focusCycleRounds ?? this.focusCycleRounds,
       startMinute: startMinute ?? this.startMinute,
       durationMinutes: durationMinutes ?? this.durationMinutes,
       moreTimes: moreTimes ?? this.moreTimes,
@@ -1355,6 +1363,8 @@ class Habit {
         if (soundUri.isNotEmpty) 'soundName': soundName,
         'focusMinutes': focusMinutes,
         'focusBreakMinutes': focusBreakMinutes,
+        if (focusLongBreakMinutes >= 0) 'focusLongBreakMinutes': focusLongBreakMinutes,
+        if (focusCycleRounds > 0) 'focusCycleRounds': focusCycleRounds,
         'focusOnly': focusOnly,
         'tracking': tracking,
         if (healthSteps) 'healthSteps': true,
@@ -1448,6 +1458,8 @@ class Habit {
         focusMinutes: ((map['focusMinutes'] ?? 25) as num).toInt(),
         focusBreakMinutes:
             ((map['focusBreakMinutes'] ?? 0) as num).toInt(),
+        focusLongBreakMinutes: ((map['focusLongBreakMinutes'] ?? -1) as num).toInt(),
+        focusCycleRounds: ((map['focusCycleRounds'] ?? 0) as num).toInt(),
         focusOnly: (map['focusOnly'] ?? false) as bool,
         tracking: (map['tracking'] ?? false) as bool,
         healthSteps: map['healthSteps'] == true,

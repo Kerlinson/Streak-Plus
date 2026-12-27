@@ -1,3 +1,4 @@
+import 'package:streak/features/focus/data/focus_intervals.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:streak/core/i18n/l10n.dart';
@@ -28,6 +29,7 @@ class _FocusDefaults extends StatefulWidget {
 }
 
 class _FocusDefaultsState extends State<_FocusDefaults> {
+  late FocusIntervals _intervals = FocusIntervals(longBreak: widget.habit.focusLongBreakMinutes, rounds: widget.habit.focusCycleRounds);
   late int _minutes = widget.habit.focusMinutes;
   late bool _pomodoro = widget.habit.focusBreakMinutes > 0;
   late int _breakMinutes =
@@ -35,9 +37,11 @@ class _FocusDefaultsState extends State<_FocusDefaults> {
 
   Future<void> _save() async {
     final habits = context.read<HabitsController>();
-    final updated = widget.habit.copyWith(
+    final updated = (habits.byId(widget.habit.id) ?? widget.habit).copyWith(
       focusMinutes: _minutes,
       focusBreakMinutes: _pomodoro ? _breakMinutes : 0,
+      focusLongBreakMinutes: _intervals.longBreak,
+      focusCycleRounds: _intervals.rounds,
     );
     Navigator.of(context).pop();
     await habits.update(updated);
@@ -47,7 +51,7 @@ class _FocusDefaultsState extends State<_FocusDefaults> {
   Widget build(BuildContext context) {
     return SafeArea(
       top: false,
-      child: Padding(
+      child: SingleChildScrollView(child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -76,6 +80,8 @@ class _FocusDefaultsState extends State<_FocusDefaults> {
               enabled: _pomodoro,
               breakMinutes: _breakMinutes,
               onToggle: (value) => setState(() => _pomodoro = value),
+              intervals: _intervals,
+              onIntervalsChanged: (v) => setState(() => _intervals = v),
               onBreakChanged: (value) =>
                   setState(() => _breakMinutes = value),
             ),
@@ -97,7 +103,7 @@ class _FocusDefaultsState extends State<_FocusDefaults> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

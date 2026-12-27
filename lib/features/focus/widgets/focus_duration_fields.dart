@@ -1,3 +1,6 @@
+import 'package:streak/core/database/local_store.dart';
+import 'package:streak/features/focus/data/focus_intervals.dart';
+import 'package:streak/features/focus/widgets/focus_interval_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -80,12 +83,16 @@ class FocusPomodoroCard extends StatelessWidget {
     required this.breakMinutes,
     required this.onToggle,
     required this.onBreakChanged,
+    this.intervals,
+    this.onIntervalsChanged,
   });
 
   final bool enabled;
   final int breakMinutes;
   final ValueChanged<bool> onToggle;
   final ValueChanged<int> onBreakChanged;
+  final FocusIntervals? intervals;
+  final ValueChanged<FocusIntervals>? onIntervalsChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -163,13 +170,17 @@ class FocusPomodoroCard extends StatelessWidget {
                     onChanged: onBreakChanged,
                   ),
                   const SizedBox(height: 6),
-                  _PomodoroOption(
+                  if (intervals != null && onIntervalsChanged != null)
+                    FocusIntervalEditor(value: intervals!,
+                      defaults: FocusIntervals(longBreak: style.focusLongBreak, rounds: LocalStore.setting('plusFocusCycleRounds', 4)),
+                      onChanged: onIntervalsChanged!)
+                  else _PomodoroOption(
                     title: context.l10n.focus_long_break,
                     subtitle: context.l10n.focus_long_break_sub,
                     value: style.focusLongBreak > 0,
                     onChanged: (on) => style.setFocusLongBreak(on ? 15 : 0),
                   ),
-                  if (style.focusLongBreak > 0)
+                  if (intervals == null && style.focusLongBreak > 0)
                     _MinuteChoices(
                       title: context.l10n.focus_long_break,
                       heading: false,
