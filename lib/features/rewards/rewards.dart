@@ -13,8 +13,8 @@ typedef Entry = Map<String, dynamic>;
 String tr(BuildContext c, String pt, String en) =>
     Localizations.localeOf(c).languageCode == 'pt' ? pt : en;
 
-bool linkable(Habit h) => !h.isArchived && h.kind == HabitKind.positive &&
-    !h.hasSubsteps && h.todoLink.isEmpty && !h.needsFocusSession;
+bool linkable(Habit h) => !h.isArchived && (h.kind == HabitKind.positive || h.isTimeAmount) &&
+    !h.hasSubsteps && h.todoLink.isEmpty;
 
 class Rewards {
   static const key = 'plusRewardsV1';
@@ -22,6 +22,7 @@ class Rewards {
   static Rewards load() => Rewards(raw);
   final String source;
   bool enabled = false;
+  final categories = <String, int>{};
   final items = <Entry>[];
   final goals = <Entry>[];
   final history = <Entry>[];
@@ -29,6 +30,7 @@ class Rewards {
   Rewards(this.source) {
     if (source.isEmpty) return;
     final data = jsonDecode(source) as Entry;
+    categories.addAll(Map<String,int>.from(data['categories'] ?? {}));
     enabled = data['enabled'] == true;
     items.addAll((data['items'] as List).cast<Entry>());
     goals.addAll((data['goals'] as List).cast<Entry>());
@@ -38,25 +40,43 @@ class Rewards {
   Future<bool> save() async {
     if (raw != source) return false;
     await LocalStore.writeSetting(key, jsonEncode({
-      'enabled': enabled, 'items': items, 'goals': goals, 'history': history,
+      'enabled': enabled, 'categories': categories, 'items': items, 'goals': goals, 'history': history,
     }));
     return true;
   }
 
   Entry? linked(String id) => items.where((e) => e['habit'] == id).firstOrNull;
   bool unlocked(String id, String day) =>
-      history.any((e) => e['habit'] == id && e['day'] == day && e['delta'] < 0);
+      history.any((e) => e['habit'] == id && e['day'] == day && (e['delta'] < 0 || e['used'] == true));
 
   int balance(int earned) => math.max(0, earned +
       history.fold<int>(0, (n, e) => n + (e['delta'] as int)));
 
+  int allowance(Entry item) => item['credit'] as int? ?? 0;
+  int duration(Entry item) => (item['minutes'] as int? ?? 0) * 60;
+  int stock(Entry item) => item['stock'] as int? ?? -1;
   bool redeem(Entry item, int earned, DateTime day) {
+    final limit = item['limit'] as int? ?? 0;
+    if (limit > 0) {
+      final start = switch (item['period']) {
+        'week' => day.atMidnight.subtract(Duration(days: day.weekday - 1)),
+        'month' => DateTime(day.year,day.month),
+        _ => day.atMidnight,
+      };
+      if (history.where((e) => e['purchase'] == item['uid'] && e['delta'] < 0 &&
+          !parseDayKey(e['day']).isBefore(start)).length >= limit) return false;
+    }
     final price = item['price'] as int;
     final id = item['habit'] as String;
     if (!enabled || !items.contains(item) || price <= 0 || balance(earned) < price ||
-        (id.isNotEmpty && unlocked(id, day.dayKey))) return false;
+        stock(item) == 0 ||
+        (!item.containsKey('minutes') && id.isNotEmpty && unlocked(id, day.dayKey))) return false;
+    if (stock(item) > 0) item['stock'] = stock(item) - 1;
+    if (item.containsKey('minutes')) {
+      item['credit'] = allowance(item) + math.max(1, duration(item));
+    }
     history.insert(0, {'name': item['name'], 'delta': -price,
-      'day': day.dayKey, 'habit': id});
+      'day': day.dayKey, 'purchase': item['uid'], 'habit': item.containsKey('minutes') ? '' : id});
     return true;
   }
 
@@ -79,7 +99,13 @@ class RewardStats {
     final habits = LocalStore.readHabits().values.toList();
     final ledger = CoinLedger.of(habits, LocalStore.readFocusSessions(), LocalStore.readTodos());
     final byId = {for (final h in habits) h.id: h};
+    final excluded = book.history.map((e) => e['session']).whereType<String>().toSet();
     var earned = ledger.earned;
+    if (excluded.isNotEmpty) {
+      for (final s in LocalStore.readFocusSessions()) {
+        if (excluded.contains(s.id)) earned -= s.minutes;
+      }
+    }
     for (final e in book.history) {
       final h = byId[e['habit']];
       if (h != null && !h.tracking && e['delta'] < 0 &&
@@ -126,9 +152,161 @@ Future<bool> confirmReward(BuildContext c, Entry item, int balance) async {
 Future<bool> allowCheck(Habit h, DateTime date, Rewards book) async {
   final item = book.linked(h.id);
   if (item == null || book.unlocked(h.id, date.dayKey)) return true;
+  if (book.duration(item) > 0) {
+    final c = AppNavigator.key.currentState?.overlay?.context;
+    if (c == null) return false;
+    final n = await rewardFocus(c, h.id, 1);
+    if (n == null) return false;
+    final current = Rewards.load();
+    final pass = current.linked(h.id);
+    if (pass == null || current.allowance(pass) == 0) return true;
+    return spendPass(current, pass, date);
+  }
+  if (item.containsKey('minutes') && book.allowance(item) > 0) {
+    return spendPass(book, item, date);
+  }
   final c = AppNavigator.key.currentState?.overlay?.context;
   if (c == null) return false;
   final earned = RewardStats.read(book).earned;
   if (!await confirmReward(c, item, book.balance(earned))) return false;
-  return book.redeem(item, earned, date) && await book.save();
+  if (!book.redeem(item, earned, date)) return false;
+  return spendPass(book, item, date);
+}
+
+String rewardTitle(Habit h) {
+  if (Rewards.raw.isEmpty) return h.name;
+  final b = Rewards.load();
+  final e = b.linked(h.id);
+  if (!b.enabled || e == null || b.unlocked(h.id, AppClock.today().dayKey)) return h.name;
+  return b.allowance(e) > 0 ? '🎟 ${h.name}' : '🔒 ${h.name}';
+}
+
+Future<bool> spendPass(Rewards b, Entry item, DateTime date) {
+  if (b.duration(item) > 0) {
+    item['credit'] = math.max(0, b.allowance(item) - b.duration(item));
+    b.history.insert(0, {'name': item['name'], 'delta': 0, 'day': date.dayKey,
+      'habit': item['habit'], 'used': true});
+  } else if (item.containsKey('minutes')) {
+    item['credit'] = b.allowance(item) - 1;
+    b.history.insert(0, {'name': item['name'], 'delta': 0, 'day': date.dayKey,
+      'habit': item['habit'], 'used': true});
+  }
+  return b.save();
+}
+
+class RewardGate {
+  String? id;
+  bool enabled = false;
+  bool locked = false;
+  int price = 40;
+  int minutes = 30;
+  List<Object> get value => [locked, price, minutes];
+  void load(String? key) {
+    id = key;
+    final b = Rewards.load();
+    enabled = b.enabled;
+    final e = b.linked(key ?? '---');
+    if (e == null) return;
+    locked = true;
+    price = e['price'];
+    minutes = e['minutes'] ?? 0;
+  }
+
+  Future<void> persist(String name, String icon, bool supported) async {
+    if (!enabled || id == null) return;
+    final b = Rewards.load();
+    final old = b.linked(id!);
+    if (!locked || !supported) {
+      if (old == null) return;
+      old['habit'] = '';
+    } else {
+      final e = old ?? <String,dynamic>{'name': name, 'icon': icon, 'habit': id};
+      e['price'] = price;
+      if (b.allowance(e) == 0) e['minutes'] = minutes;
+      if (old == null) b.items.add(e);
+    }
+    await b.save();
+  }
+
+  Widget panel(BuildContext c, VoidCallback refresh) => Card(child: Column(children: [
+    SwitchListTile(
+      title: Text(tr(c, 'Bloquear hábito', 'Lock habit')),
+      subtitle: Text(tr(c, 'Gamificação · Vincular à Loja', 'Gamification · Link to shop')),
+      secondary: const Icon(Icons.lock_outline),
+      value: locked, onChanged: (v) { locked = v; refresh(); },
+    ),
+    if (locked) ...[
+      ListTile(title: Text(tr(c, 'Custo em moedas', 'Coin cost')),
+        trailing: SizedBox(width: 130, child: Row(children: [
+          IconButton(onPressed: price > 1 ? () { price--; refresh(); } : null, icon: const Icon(Icons.remove)),
+          Expanded(child: FittedBox(fit: BoxFit.scaleDown, child: Text('$price'))),
+          IconButton(onPressed: () { price++; refresh(); }, icon: const Icon(Icons.add)),
+        ]))),
+      ListTile(title: Text(tr(c, 'Tempo por passe', 'Time per pass')),
+        trailing: DropdownButton<int>(
+          value: minutes, items: [for (final n in {0, 5, 10, 15, 20, 30, 45, 60, minutes})
+            DropdownMenuItem(value: n, child: Text(n == 0 ? tr(c, 'Por dia', 'Daily') : '$n min'))],
+          onChanged: (v) { minutes = v!; refresh(); },
+        )),
+    ],
+  ]));
+}
+
+Future<int?> rewardFocus(BuildContext c, String id, int requested) async {
+  if (id.isEmpty || Rewards.raw.isEmpty) return requested;
+  final b = Rewards.load();
+  final e = id.startsWith('reward:') ? b.items.where((i) => i['uid'] == id.substring(7)).firstOrNull : b.linked(id);
+  final today = AppClock.today();
+  if (!b.enabled || e == null || b.unlocked(id, today.dayKey)) return requested;
+  final paid = b.allowance(e) > 0;
+  final earned = RewardStats.read(b).earned;
+  final balance = b.balance(earned);
+  final price = e['price'] as int;
+  final seconds = paid ? b.allowance(e) : b.duration(e);
+  final timed = b.duration(e) > 0;
+  final length = (seconds / 60).ceil();
+  final action = await showDialog<int>(context: c, builder: (d) => AlertDialog(
+    scrollable: true,
+    icon: Icon(paid ? Icons.lock_open : Icons.lock_outline),
+    title: Text(e['name']),
+    content: Text([
+      if (paid) tr(c, 'Passe disponível. Sem nova cobrança.', 'Pass available. No extra charge.')
+      else ...[
+        tr(c, 'Hábito bloqueado. Quer continuar mesmo assim?', 'Locked habit. Continue anyway?'),
+        '${tr(c, "Custo", "Cost")}: $price',
+        balance < price ? tr(c, 'Saldo insuficiente', 'Insufficient balance') : '$balance → ${balance-price}',
+        if (b.stock(e) == 0) tr(c, 'Esgotado', 'Sold out'),
+      ],
+      if (timed) '$length min',
+    ].join('\n')),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(d), child: Text(MaterialLocalizations.of(d).cancelButtonLabel)),
+      if (!paid) TextButton(onPressed: () => Navigator.pop(d, 0),
+        child: Text(tr(c, 'Continuar sem comprar', 'Continue without buying'))),
+      FilledButton(onPressed: paid || (balance >= price && b.stock(e) != 0)
+          ? () => Navigator.pop(d, 1) : null,
+        child: Text(paid ? tr(c, 'Usar e iniciar', 'Use and start') : tr(c, 'Comprar e iniciar', 'Buy and start'))),
+    ],
+  ));
+  if (action == null) return null;
+  if (action == 0) return requested;
+  if (!paid && !b.redeem(e, earned, today)) {
+    if (c.mounted) ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(tr(c,'Limite atingido','Limit reached'))));
+    return null;
+  }
+  if (!timed) return await spendPass(b, e, today) ? requested : null;
+  if (!paid && !await b.save()) return null;
+  return requested <= 0 ? length : math.min(length, requested);
+}
+
+Future<void> debitFocus(String id, int seconds, String session) async {
+  if (id.isEmpty || Rewards.raw.isEmpty) return;
+  final b = Rewards.load();
+  final e = id.startsWith('reward:') ? b.items.where((i) => i['uid'] == id.substring(7)).firstOrNull : b.linked(id);
+  if (!b.enabled || e == null || b.history.any((row) => row['session'] == session)) return;
+  final spent = b.duration(e) == 0 ? 0 : math.min(seconds, b.allowance(e));
+  e['credit'] = b.allowance(e) - spent;
+  b.history.insert(0, {'name': e['name'], 'delta': 0, 'day': AppClock.today().dayKey,
+    'habit': '', 'session': session, 'seconds': spent});
+  await b.save();
 }

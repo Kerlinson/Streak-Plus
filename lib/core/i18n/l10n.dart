@@ -7,6 +7,15 @@ export 'package:streak/l10n/app_localizations.dart';
 extension L10nExtension on BuildContext {
   AppLocalizations get l10n => AppLocalizations.of(this);
 
+  String iconGroup(String name) {
+    if (Localizations.localeOf(this).languageCode != 'pt') return name;
+    return const {
+      'Fitness': 'Exercícios', 'Study': 'Estudos', 'Home': 'Casa',
+      'Mind': 'Mente', 'Food': 'Alimentação', 'Work': 'Trabalho',
+      'Finance': 'Finanças', 'Nature': 'Natureza', 'Tech': 'Tecnologia', 'Art': 'Arte',
+    }[name] ?? name;
+  }
+
   String categoryLabel(String name) {
     if (CategoriesController.ownNames.contains(name)) return name;
     return switch (name) {

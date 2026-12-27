@@ -1,3 +1,4 @@
+import 'package:streak/features/rewards/rewards.dart';
 import 'package:streak/features/settings/pages/archived_habits_page.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -85,6 +86,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
   final _lookAnchor = GlobalKey();
 
   String _icon = HabitIcons.defaultIcon;
+  final _gate = RewardGate();
   String _category = '';
   Color _color = AppPalette.brand;
   HabitInterval _interval = HabitInterval.daily;
@@ -126,7 +128,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
   Widget _categorySwitch() => HabitFlagToggle(
         icon: LucideIcons.palette,
         title: context.l10n.plus_follow,
-        hint: _category,
+        hint: context.categoryLabel(_category),
         color: _color,
         value: _follow,
         onChanged: (on) {
@@ -295,10 +297,12 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
       _reminders = [];
       _substeps = [];
     }
+    _gate.load(widget.habit?.id);
     _opened = _snapshot();
   }
 
   String _snapshot() => jsonEncode([
+        _gate.value,
         _name.text,
         _description.text,
         _unitLabel.text,
@@ -535,6 +539,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
           ? await CoverStorage.clone(_bookCover)
           : _bookCover;
       await controller.create(
+        onCreated: (id) => _gate.id = id,
         name: name,
         icon: _icon,
         category: _category,
@@ -587,6 +592,8 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         createdAt: negative ? _avoidSince : null,
       );
     }
+    await _gate.persist(name, _icon, _kind == HabitKind.positive ||
+        (quantitative && _quantKind == QuantKind.time));
     if (healthSteps) unawaited(HealthSteps.sync(controller));
     AppNavigator.pop();
   }
@@ -1035,6 +1042,9 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         ]),
       ],
       const SizedBox(height: 26),
+      if (_gate.enabled && (_kind == HabitKind.positive ||
+          (_kind == HabitKind.quantitative && _quantKind == QuantKind.time)))
+        _gate.panel(context, () => setState(() {})),
       SectionLabel(context.l10n.category),
       CategoryPicker(
         selected: _category,
@@ -1435,6 +1445,9 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         ]),
       ],
       const SizedBox(height: 16),
+      if (_gate.enabled && (_kind == HabitKind.positive ||
+          (_kind == HabitKind.quantitative && _quantKind == QuantKind.time)))
+        _gate.panel(context, () => setState(() {})),
       SectionLabel(context.l10n.category),
       CompactCategoryPicker(
         selected: _category,
@@ -1848,7 +1861,10 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
               ]),
             ],
             const SizedBox(height: 20),
-            SectionLabel(context.l10n.category),
+            if (_gate.enabled && (_kind == HabitKind.positive ||
+          (_kind == HabitKind.quantitative && _quantKind == QuantKind.time)))
+        _gate.panel(context, () => setState(() {})),
+      SectionLabel(context.l10n.category),
             CategoryPicker(
               selected: _category,
               onSelected: _chooseCategory,

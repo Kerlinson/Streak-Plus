@@ -1,3 +1,4 @@
+import 'package:streak/features/rewards/rewards.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show listEquals;
@@ -292,7 +293,7 @@ class GridWeekCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: ScrollingText(
-                  habit.name,
+                  rewardTitle(habit),
                   style: TextStyle(
                     fontSize: 16.5,
                     fontWeight: FontWeight.w700,
@@ -455,7 +456,7 @@ class GridYearCard extends StatelessWidget {
                   const SizedBox(width: 14),
                   Expanded(
                     child: ScrollingText(
-                      habit.name,
+                      rewardTitle(habit),
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -539,7 +540,7 @@ class GridMonthCard extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         ScrollingText(
-                          habit.name,
+                          rewardTitle(habit),
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,

@@ -1,3 +1,4 @@
+import 'package:streak/features/rewards/rewards.dart';
 import 'dart:async';
 
 import 'dart:math' as math;
@@ -128,7 +129,7 @@ class HabitCard extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               ScrollingText(
-                                habit.name,
+                                rewardTitle(habit),
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,

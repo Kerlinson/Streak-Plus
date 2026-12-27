@@ -1,3 +1,4 @@
+import 'package:streak/features/rewards/rewards.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -170,6 +171,7 @@ class FocusController extends ChangeNotifier {
       _perDay = null;
       try {
         await LocalStore.writeFocusSession(piece);
+        await debitFocus(piece.habitId, piece.seconds, piece.id);
       } catch (e) {
         debugPrint('Could not save a focus session: $e');
       }

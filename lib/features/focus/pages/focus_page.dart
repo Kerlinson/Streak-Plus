@@ -1,3 +1,4 @@
+import 'package:streak/features/rewards/rewards.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -109,11 +110,18 @@ class _FocusPageState extends State<FocusPage> with ShortcutHost {
   Future<void> _begin() async {
     await NotificationService().requestNotifications();
     if (!mounted) return;
+    final requested = widget.startMinutes!;
+    final minutes = await rewardFocus(context, widget.startHabitId ?? '', requested);
+    if (!mounted) return;
+    if (minutes == null) {
+      Navigator.of(context).pop();
+      return;
+    }
     _tapsFrom = DateTime.now().add(const Duration(milliseconds: 800));
     _runLead(() {
       _focus.start(
         habitId: widget.startHabitId ?? '',
-        targetMinutes: widget.startMinutes!,
+        targetMinutes: minutes,
         breakMinutes: widget.breakMinutes ?? 0,
         label: widget.startLabel,
         todoId: widget.startTodoId,

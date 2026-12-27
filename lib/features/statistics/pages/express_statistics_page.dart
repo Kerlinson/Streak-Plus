@@ -1,3 +1,4 @@
+import 'package:streak/features/rewards/rewards_page.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -125,6 +126,7 @@ class _ExpressStatisticsPageState extends State<ExpressStatisticsPage> {
                   ),
                   const SizedBox(height: 16),
                   const RoomEntry(),
+              const RewardLinks(),
                   _HabitScope(
                     habits: all,
                     selected: _habitId,

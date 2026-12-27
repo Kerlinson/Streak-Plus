@@ -182,6 +182,7 @@ class HabitsController extends ChangeNotifier {
   }
 
   Future<void> create({
+    ValueChanged<String>? onCreated,
     required String name,
     required String icon,
     required String category,
@@ -287,6 +288,7 @@ class HabitsController extends ChangeNotifier {
       createdAt: createdAt,
     );
     _habits[id] = habit;
+    onCreated?.call(id);
     await LocalStore.writeHabit(habit);
     notifyListeners();
     if (reminders.isNotEmpty) {

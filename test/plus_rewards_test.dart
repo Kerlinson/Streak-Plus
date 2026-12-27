@@ -66,4 +66,23 @@ void main() {
     await tester.tap(find.byIcon(LucideIcons.x));
     expect(closed, isTrue);
   });
+
+  test('timed pass survives restart and charges a saved session once', () async {
+    final b = Rewards.load()..enabled = true;
+    final item = <String,dynamic>{'name':'Play','habit':'h','uid':'a','price':40,
+      'minutes':30,'stock':2,'limit':1,'period':'day'};
+    b.items.add(item);
+    expect(b.redeem(item,120,day),isTrue);
+    expect(b.redeem(item,120,day),isFalse);
+    expect(b.stock(item),1);
+    await b.save();
+    await debitFocus('h',300,'session');
+    await debitFocus('h',300,'session');
+    await coldStart();
+    final saved = Rewards.load();
+    expect(saved.allowance(saved.items.single),1500);
+    expect(saved.balance(120),80);
+    expect(saved.redeem(saved.items.single,120,day.add(const Duration(days:1))),isTrue);
+    expect(saved.stock(saved.items.single),0);
+  });
 }

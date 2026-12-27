@@ -322,7 +322,7 @@ class _IconPickerState extends State<IconPicker> {
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
-                              cat,
+                              context.iconGroup(cat),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,

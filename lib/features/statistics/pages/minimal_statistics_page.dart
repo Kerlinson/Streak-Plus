@@ -1,3 +1,4 @@
+import 'package:streak/features/rewards/rewards_page.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -129,6 +130,7 @@ class _MinimalStatisticsPageState extends State<MinimalStatisticsPage> {
                 children: spanned(context, [
                   MinimalTitle(title: context.l10n.statistics),
                   const RoomEntry(),
+              const RewardLinks(),
                   if (all.length > 1) ...[
                     MinimalChips(
                       children: [

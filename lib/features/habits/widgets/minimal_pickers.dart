@@ -104,7 +104,7 @@ class _CompactIconPickerState extends State<CompactIconPicker> {
                       child: Padding(
                         padding: const EdgeInsets.only(right: 14),
                         child: Text(
-                          cat,
+                          context.iconGroup(cat),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: _category == cat
