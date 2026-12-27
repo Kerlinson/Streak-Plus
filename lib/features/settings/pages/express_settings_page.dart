@@ -1,3 +1,4 @@
+import 'package:streak/features/rewards/rewards_page.dart';
 import 'package:streak/features/todos/widgets/todo_cleanup.dart';
 import 'dart:io';
 
@@ -66,6 +67,7 @@ class ExpressSettingsPage extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 22),
+      const RewardsTile(),
       if (listed)
         ExpressGroup(
           children: [

@@ -69,6 +69,7 @@ const backupSettingKeys = {
   'roomOwned',
   'roomStyles',
   'roomSpent',
+  'plusRewardsV1',
   'roomWall',
   'roomFloor',
   'roomWeather',

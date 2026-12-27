@@ -89,6 +89,13 @@ class _TodosPageState extends State<TodosPage>
   final _folded = <TodoGroup>{};
   final _cards = <String, GlobalKey>{};
   final _trashing = <String>{};
+  bool _selecting = false;
+
+  void _exitSelection() {
+    _selecting = false;
+    _selected.clear();
+  }
+
   final _selected = <String>{};
   final _shown = <String>{};
   final _spots = <String, Offset>{};
@@ -148,14 +155,14 @@ class _TodosPageState extends State<TodosPage>
   }
 
   bool get _holdsBack =>
-      _selected.isNotEmpty ||
+      _selecting ||
       _searching ||
       (!_folders && _projectFilter != null);
 
   bool _backOut() {
     if (!_holdsBack || !BackHandlers.isVisible(context)) return false;
-    if (_selected.isNotEmpty) {
-      setState(_selected.clear);
+    if (_selecting) {
+      setState(_exitSelection);
     } else {
       _searching ? _toggleSearch() : _closeFolder();
     }
@@ -316,7 +323,10 @@ class _TodosPageState extends State<TodosPage>
           HoldMenuAction(
             icon: LucideIcons.listChecks,
             label: context.l10n.todo_select,
-            onSelected: () => setState(() => _selected.add(todo.id)),
+            onSelected: () => setState(() {
+              _selecting = true;
+              _selected.add(todo.id);
+            }),
           ),
           HoldMenuAction(
             icon: LucideIcons.trash2,
@@ -327,7 +337,7 @@ class _TodosPageState extends State<TodosPage>
         ],
         child: RepaintBoundary(
           child: TodoSelectable(
-            selecting: _selected.isNotEmpty,
+            selecting: _selecting,
             selected: _selected.contains(todo.id),
             radius: paper ? 8 : 18,
             child: child,
@@ -336,7 +346,7 @@ class _TodosPageState extends State<TodosPage>
       );
 
   void _tap(Todo todo) {
-    if (_selected.isEmpty) {
+    if (!_selecting) {
       _open(todo);
       return;
     }
@@ -353,7 +363,7 @@ class _TodosPageState extends State<TodosPage>
   Future<void> _pin(List<Todo> todos) async {
     final controller = context.read<TodosController>();
     final pin = !todos.every((todo) => todo.pinned);
-    setState(_selected.clear);
+    setState(_exitSelection);
     for (final todo in todos) {
       await controller.update(todo.copyWith(pinned: pin));
     }
@@ -361,7 +371,7 @@ class _TodosPageState extends State<TodosPage>
 
   Future<void> _finish(List<Todo> todos) async {
     final controller = context.read<TodosController>();
-    setState(_selected.clear);
+    setState(_exitSelection);
     for (final todo in todos.where((todo) => !todo.done && !todo.blocksManualCheck)) {
       await controller.toggle(todo.id);
     }
@@ -400,7 +410,7 @@ class _TodosPageState extends State<TodosPage>
           (from: rect, card: _preview(todo.id, paper)),
     ];
     final ids = {for (final todo in todos) todo.id};
-    setState(_selected.clear);
+    setState(_exitSelection);
     if (cards.isEmpty) return discardTodos(context, todos);
     setState(() => _trashing.addAll(ids));
     await throwInTrash(
@@ -959,7 +969,7 @@ class _TodosPageState extends State<TodosPage>
     final sections = _visibleSections(all);
     final completed = todos.completed.where(_matches).toList();
     final visible = <String>{
-      if (!_folders && _selected.isNotEmpty) ...[
+      if (!_folders && _selecting) ...[
         for (final section in sections)
           if (papers || !_folded.contains(section.group))
             for (final todo in section.todos) if (!_hidden(todo.id)) todo.id,
@@ -1039,12 +1049,13 @@ class _TodosPageState extends State<TodosPage>
           _ghostLayer(tags, FolderLayer.back),
           Column(
             children: [
-              if (_selected.isNotEmpty)
+              if (_selecting)
                 CheckboxListTile(
                   controlAffinity: ListTileControlAffinity.leading,
                   title: Text(context.l10n.select_all),
                   tristate: true,
-                  value: _selected.length == visible.length ? true : null,
+                  value: _selected.isEmpty ? false :
+                      _selected.length == visible.length ? true : null,
                   onChanged: (_) => setState(() {
                     if (_selected.length == visible.length) {
                       _selected.clear();
@@ -1178,7 +1189,7 @@ class _TodosPageState extends State<TodosPage>
             right: (minimal ? 20 : 16) + context.safeInsets.right,
             bottom: (minimal ? 20 : 98) + context.bottomInset,
             child: AnimatedScale(
-              scale: _selected.isEmpty ? 1 : 0,
+              scale: !_selecting ? 1 : 0,
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOutBack,
               child: KeyedSubtree(
@@ -1213,12 +1224,12 @@ class _TodosPageState extends State<TodosPage>
                     child: child,
                   ),
                 ),
-                child: _selected.isEmpty
+                child: !_selecting
                     ? const SizedBox.shrink()
                     : TodoSelectBar(
                         count: _selected.length,
-                        pinned: _picked.every((todo) => todo.pinned),
-                        onClose: () => setState(_selected.clear),
+                        pinned: _selected.isNotEmpty && _picked.every((todo) => todo.pinned),
+                        onClose: () => setState(_exitSelection),
                         onPin: () => _pin(_picked),
                         onEdit: () => editTodos(context, _selected.toList()),
                         onDone: () => _finish(_picked),

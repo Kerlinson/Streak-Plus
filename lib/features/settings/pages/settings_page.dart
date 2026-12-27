@@ -1,3 +1,4 @@
+import 'package:streak/features/rewards/rewards_page.dart';
 import 'package:streak/features/todos/widgets/todo_cleanup.dart';
 import 'dart:io';
 
@@ -83,6 +84,7 @@ class ClassicSettingsPage extends StatelessWidget {
               ),
             ),
           ),
+      const RewardsTile(),
           const SizedBox(height: 24),
           Entrance(
             index: 2,

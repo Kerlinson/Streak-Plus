@@ -1,0 +1,69 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:streak/core/database/local_store.dart';
+import 'package:streak/features/rewards/rewards.dart';
+import 'package:streak/features/todos/widgets/todo_select_bar.dart';
+
+import 'support/app_harness.dart';
+
+void main() {
+  useEmptyStore();
+  final day = DateTime(2026, 12, 26);
+
+  test('independent reward persists without a habit or a room debit', () async {
+    await LocalStore.writeSetting('roomSpent', 17);
+    final book = Rewards.load();
+    final film = <String, dynamic>{'name': 'Film', 'price': 50, 'habit': ''};
+    book.items.add(film);
+    expect(book.redeem(film, 120, day), isFalse);
+    book.enabled = true;
+    expect(book.redeem(film, 120, day), isTrue);
+    expect(await book.save(), isTrue);
+    await coldStart();
+    final restored = Rewards.load();
+    expect(restored.balance(120), 70);
+    expect(LocalStore.setting('roomSpent', 0), 17);
+    expect(restored.redeem(restored.items.single, 65, day), isFalse);
+    expect(restored.history, hasLength(1));
+  });
+
+  test('one linked redemption per date and no stale overwrite', () async {
+    final book = Rewards.load()..enabled = true;
+    final item = <String, dynamic>{'name': 'Play', 'price': 40, 'habit': 'a'};
+    book.items.add(item);
+    final stale = Rewards.load();
+    expect(book.redeem(item, 120, day), isTrue);
+    expect(book.redeem(item, 120, day), isFalse);
+    expect(book.redeem(item, 120, day.add(const Duration(days: 1))), isTrue);
+    expect(await book.save(), isTrue);
+    expect(await stale.save(), isFalse);
+    expect(Rewards.load().balance(120), 40);
+  });
+
+  test('achievement bonus only once even after reload', () async {
+    final book = Rewards.load()..enabled = true;
+    final goal = <String, dynamic>{'name': 'Read', 'target': 3, 'price': 20};
+    book.goals.add(goal);
+    expect(book.award(goal, 2), isFalse);
+    expect(book.award(goal, 3), isTrue);
+    await book.save();
+    final next = Rewards.load();
+    expect(next.award(next.goals.single, 4), isFalse);
+    expect(next.balance(0), 20);
+  });
+
+  testWidgets('empty selection disables bulk actions but keeps close', (tester) async {
+    var closed = false;
+    void unexpected() => fail('empty bulk action');
+    await pumpScreen(tester, Scaffold(body: TodoSelectBar(
+      count: 0, pinned: false, onClose: () => closed = true,
+      onPin: unexpected, onEdit: unexpected, onDone: unexpected, onDelete: unexpected,
+    )));
+    for (final icon in [LucideIcons.pin, LucideIcons.pencil, LucideIcons.checkCheck, LucideIcons.trash2]) {
+      await tester.tap(find.byIcon(icon), warnIfMissed: false);
+    }
+    await tester.tap(find.byIcon(LucideIcons.x));
+    expect(closed, isTrue);
+  });
+}

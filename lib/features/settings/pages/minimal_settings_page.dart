@@ -1,3 +1,4 @@
+import 'package:streak/features/rewards/rewards_page.dart';
 import 'package:streak/features/todos/widgets/todo_cleanup.dart';
 import 'dart:io';
 
@@ -62,6 +63,7 @@ class MinimalSettingsPage extends StatelessWidget {
               ),
             ],
           ),
+      const RewardsTile(),
           const SizedBox(height: 14),
           SoftCard(
             children: [

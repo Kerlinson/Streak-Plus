@@ -76,6 +76,13 @@ class TodoSelectBar extends StatelessWidget {
             ),
             ),
           ),
+          Opacity(
+            opacity: count == 0 ? 0.35 : 1,
+            child: ExcludeFocus(
+              excluding: count == 0,
+              child: IgnorePointer(
+                ignoring: count == 0,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
           _Icon(
             icon: pinned ? LucideIcons.pinOff : LucideIcons.pin,
             label: pinned ? context.l10n.todo_unpin : context.l10n.todo_pin,
@@ -110,6 +117,10 @@ class TodoSelectBar extends StatelessWidget {
                     color: Colors.white,
                   ),
                 ),
+              ),
+            ),
+          ),
+                ]),
               ),
             ),
           ),

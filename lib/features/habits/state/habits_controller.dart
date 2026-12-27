@@ -1,3 +1,4 @@
+import 'package:streak/features/rewards/rewards.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -318,6 +319,13 @@ class HabitsController extends ChangeNotifier {
     final habit = _habits[id];
     if (habit == null) return;
     if (habit.blocksManualCheck(date, fromFocus: fromFocus)) return;
+    if (!fromFocus && linkable(habit) && !habit.isCompletedOn(date) &&
+        !date.atMidnight.isAfter(AppClock.today()) && Rewards.raw.isNotEmpty) {
+      final book = Rewards.load();
+      if (book.enabled && book.linked(id) != null) {
+        if (!await allowCheck(habit, date, book) || _habits[id] != habit) return;
+      }
+    }
     await _apply(habit, CompletionOps.toggle(habit, date), chime: !fromFocus);
   }
 
