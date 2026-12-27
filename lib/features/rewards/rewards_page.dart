@@ -652,7 +652,7 @@ class _RewardsPageState extends State<RewardsPage> {
         ])))) : null,
       body: SafeArea(child: AbsorbPointer(absorbing: busy, child: ListView(
         padding: const EdgeInsets.all(16), children: [
-          ListTile(leading: const Icon(Icons.stars,color: Colors.green),
+          ListTile(leading: Icon(Icons.stars,color: Theme.of(context).colorScheme.primary),
             title: Text('$coins ${t("moedas disponíveis","available coins")}')),
           if (!history) ...[
             if (!goal) SegmentedButton<int>(segments: [
