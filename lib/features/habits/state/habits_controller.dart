@@ -1,3 +1,4 @@
+import 'package:streak/features/habits/data/category_color.dart';
 import 'package:streak/features/rewards/rewards.dart';
 import 'dart:convert';
 
@@ -32,8 +33,9 @@ class HabitsController extends ChangeNotifier {
   }
 
   void _closeDays() {
+    final categories = LocalStore.readCategories();
     for (final habit in _habits.values.toList()) {
-      final next = habit.closeLimitDays(AppClock.today());
+      final next = followCategoryColor(habit.closeLimitDays(AppClock.today()), categories);
       if (identical(next, habit)) continue;
       _habits[habit.id] = next;
       LocalStore.writeHabit(next);
@@ -234,7 +236,7 @@ class HabitsController extends ChangeNotifier {
     DateTime? createdAt,
   }) async {
     final id = _uuid.v4();
-    final habit = Habit(
+    final draft = Habit(
       id: id,
       name: name,
       icon: icon,
@@ -287,6 +289,7 @@ class HabitsController extends ChangeNotifier {
       restDays: restDays,
       createdAt: createdAt,
     );
+    final habit = followCategoryColor(draft, LocalStore.readCategories());
     _habits[id] = habit;
     onCreated?.call(id);
     await LocalStore.writeHabit(habit);
@@ -302,6 +305,7 @@ class HabitsController extends ChangeNotifier {
   }
 
   Future<void> update(Habit habit) async {
+    habit = followCategoryColor(habit, LocalStore.readCategories());
     final soundChanged = _habits[habit.id]?.soundUri != habit.soundUri;
     _habits[habit.id] = habit;
     await LocalStore.writeHabit(habit);
