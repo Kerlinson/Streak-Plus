@@ -72,14 +72,16 @@ class FocusSession {
         pauses: index == 1 ? pauses : 0,
       );
 
-  FocusSession get asCounted => FocusSession(
+  FocusSession get asCounted => withCounted(true);
+
+  FocusSession withCounted(bool value) => FocusSession(
         id: id,
         habitId: habitId,
         targetMinutes: targetMinutes,
         seconds: seconds,
         completed: completed,
         startedAt: startedAt,
-        counted: true,
+        counted: value,
         label: label,
         span: span,
         pauses: pauses,

@@ -1,3 +1,7 @@
+import 'package:streak/core/database/local_store.dart';
+import 'package:streak/features/focus/data/focus_intervals.dart';
+import 'package:streak/features/focus/widgets/focus_interval_editor.dart';
+import 'package:streak/features/focus/widgets/focus_alert_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:streak/core/shortcuts/app_shortcuts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -48,6 +52,8 @@ class _FocusSetupPageState extends State<FocusSetupPage> with ShortcutHost {
   bool _pomodoro = false;
   int _breakMinutes = 5;
   bool _restored = false;
+  bool _starting = false;
+  FocusIntervals _intervals = const FocusIntervals();
   List<FocusTimer> _timers = FocusTimer.load();
 
   FocusMode get _mode => _minutes <= 0
@@ -65,6 +71,7 @@ class _FocusSetupPageState extends State<FocusSetupPage> with ShortcutHost {
     if (habit != null) return _pick(habit);
     final settings = context.read<SettingsController>();
     _minutes = settings.focusMinutes;
+    _intervals = _globalIntervals(settings);
     _pomodoro = settings.focusBreakMinutes > 0;
     if (_pomodoro) _breakMinutes = settings.focusBreakMinutes;
   }
@@ -73,6 +80,7 @@ class _FocusSetupPageState extends State<FocusSetupPage> with ShortcutHost {
     _habitId = habit.id;
     _label = '';
     _minutes = habit.focusMinutes;
+    _intervals = FocusIntervals(longBreak: habit.focusLongBreakMinutes, rounds: habit.focusCycleRounds);
     _pomodoro = habit.focusBreakMinutes > 0;
     if (_pomodoro) _breakMinutes = habit.focusBreakMinutes;
   }
@@ -81,6 +89,11 @@ class _FocusSetupPageState extends State<FocusSetupPage> with ShortcutHost {
     if (habit != null) return _pick(habit);
     _habitId = '';
     _label = '';
+    final settings = context.read<SettingsController>();
+    _minutes = settings.focusMinutes;
+    _pomodoro = settings.focusBreakMinutes > 0;
+    if (_pomodoro) _breakMinutes = settings.focusBreakMinutes;
+    _intervals = _globalIntervals(settings);
   });
 
   void _setMinutes(int value) => setState(() {
@@ -157,18 +170,10 @@ class _FocusSetupPageState extends State<FocusSetupPage> with ShortcutHost {
     setState(() => _breakMinutes = value.round().clamp(1, 120));
   }
 
-  Future<void> _customLongBreak() async {
-    final settings = context.read<SettingsController>();
-    final value = await showNumberKeypadDialog(
-      context,
-      title: context.l10n.focus_long_break,
-      value: settings.focusLongBreak.toDouble(),
-      unit: context.l10n.unit_min_short,
-      min: 1,
-    );
-    if (value == null || !mounted) return;
-    settings.setFocusLongBreak(value.round().clamp(1, 120));
-  }
+  FocusIntervals _globalIntervals(SettingsController settings) => FocusIntervals(
+    longBreak: settings.focusLongBreak,
+    rounds: LocalStore.setting('plusFocusCycleRounds', 4),
+  ).resolve(defaultLongBreak: 0);
 
   Future<void> _openHabits(List<Habit> habits) async {
     final id = await showFocusHabitPicker(
@@ -198,24 +203,34 @@ class _FocusSetupPageState extends State<FocusSetupPage> with ShortcutHost {
     return picked;
   }
 
-  void _start() {
+  Future<void> _start() async {
+    if (_starting) return;
+    _starting = true;
+    try {
     final breakMinutes = _mode == FocusMode.pomodoro ? _breakMinutes : 0;
     final habits = context.read<HabitsController>();
     final habit = habits.byId(_habitId);
     if (habit == null) {
-      context.read<SettingsController>().rememberFocusSetup(
+      final settings = context.read<SettingsController>();
+      await settings.rememberFocusSetup(
         _minutes,
         breakMinutes,
       );
+      await settings.setFocusLongBreak(_intervals.longBreak);
+      await LocalStore.writeSetting('plusFocusCycleRounds', _intervals.rounds);
     } else if (habit.focusMinutes != _minutes ||
-        habit.focusBreakMinutes != breakMinutes) {
-      habits.update(
+        habit.focusBreakMinutes != breakMinutes ||
+        habit.focusLongBreakMinutes != _intervals.longBreak || habit.focusCycleRounds != _intervals.rounds) {
+      await habits.update(
         habit.copyWith(
           focusMinutes: _minutes,
           focusBreakMinutes: breakMinutes,
+          focusLongBreakMinutes: _intervals.longBreak,
+          focusCycleRounds: _intervals.rounds,
         ),
       );
     }
+    if (!mounted) return;
     AppNavigator.pop();
     AppNavigator.push(
       FocusPage(
@@ -227,6 +242,9 @@ class _FocusSetupPageState extends State<FocusSetupPage> with ShortcutHost {
       fade: true,
       name: FocusPage.routeName,
     );
+    } finally {
+      _starting = false;
+    }
   }
 
   Widget _options(SettingsController settings) {
@@ -265,13 +283,6 @@ class _FocusSetupPageState extends State<FocusSetupPage> with ShortcutHost {
             runSpacing: 8,
             children: [
               FocusOptionTag(
-                label: context.l10n.focus_long_break,
-                on: settings.focusLongBreak > 0,
-                onTap: () => settings.setFocusLongBreak(
-                  settings.focusLongBreak > 0 ? 0 : 15,
-                ),
-              ),
-              FocusOptionTag(
                 label: context.l10n.focus_auto_next,
                 on: settings.focusAutoNext,
                 onTap: () => settings.setFocusAutoNext(!settings.focusAutoNext),
@@ -284,16 +295,12 @@ class _FocusSetupPageState extends State<FocusSetupPage> with ShortcutHost {
               ),
             ],
           ),
-          if (settings.focusLongBreak > 0) ...[
-            const SizedBox(height: 12),
-            FocusChoiceRow(
-              presets: focusLongBreakPresets,
-              value: settings.focusLongBreak,
-              onPick: settings.setFocusLongBreak,
-              onCustom: _customLongBreak,
-              title: context.l10n.focus_long_break,
-            ),
-          ],
+          const SizedBox(height: 12),
+          Card(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            child: FocusIntervalEditor(value: _intervals,
+              defaults: _globalIntervals(settings), allowInherit: _habitId.isNotEmpty,
+              onChanged: (v) => setState(() => _intervals = v)))),
+
         ],
       ],
     );
@@ -332,6 +339,10 @@ class _FocusSetupPageState extends State<FocusSetupPage> with ShortcutHost {
         title: express || minimal ? null : Text(context.l10n.focus),
         actions: express
             ? [
+                Center(child: ExpressIconButton(icon: LucideIcons.bell,
+                  tooltip: context.l10n.plus_focus_alerts,
+                  onPressed: () => showFocusAlertSettings(context))),
+                const SizedBox(width: 8),
                 Center(
                   child: ExpressIconButton(
                     icon: LucideIcons.chartColumn,
@@ -351,6 +362,9 @@ class _FocusSetupPageState extends State<FocusSetupPage> with ShortcutHost {
                 const SizedBox(width: 16),
               ]
             : [
+                IconButton(tooltip: context.l10n.plus_focus_alerts,
+                  icon: const Icon(LucideIcons.bell),
+                  onPressed: () => showFocusAlertSettings(context)),
                 IconButton(
                   tooltip: context.l10n.focus_stats,
                   icon: const Icon(LucideIcons.chartColumn),

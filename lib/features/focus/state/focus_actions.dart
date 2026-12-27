@@ -70,16 +70,18 @@ Future<void> countFocusTime(
 }) async {
   final habit = habits.byId(session.habitId);
   if (habit == null || !habit.isTimeAmount) return;
-  if (undo && !session.counted) return;
+
   for (final piece in session.split()) {
-    final minutes = piece.seconds / 60;
-    await habits.addProgress(
-      habit.id,
-      piece.countedOn,
-      undo ? -minutes : minutes,
-      chime: false,
-    );
-    if (!undo) await focus.markCounted(piece.id);
+    if (!focus.claimCredit(piece.id, undo: undo)) continue;
+    try {
+      final minutes = piece.seconds / 60;
+      await habits.addProgress(
+        habit.id, piece.countedOn, undo ? -minutes : minutes, chime: false,
+      );
+      await focus.markCounted(piece.id, counted: !undo);
+    } finally {
+      focus.releaseCredit(piece.id);
+    }
   }
 }
 

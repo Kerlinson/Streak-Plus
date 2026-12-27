@@ -1,3 +1,4 @@
+import 'package:streak/features/focus/widgets/focus_phase_overview.dart';
 import 'package:streak/features/rewards/rewards.dart';
 import 'dart:async';
 import 'dart:io';
@@ -309,7 +310,7 @@ class _FocusPageState extends State<FocusPage> with ShortcutHost {
     if (!mounted) return;
 
     final target = habitId.isEmpty ? null : habits.byId(habitId);
-    final today = AppClock.now();
+    final today = session?.countedOn ?? AppClock.now();
     if (target != null && target.isTimeAmount) {
       if (session != null) await countFocusTime(habits, focus, session);
     } else if (completed &&
@@ -552,10 +553,12 @@ class _FocusPageState extends State<FocusPage> with ShortcutHost {
                   );
                 }
 
+                final overview = FocusPhaseOverview(focus: focus, accent: habit?.color.shownIn(context) ?? context.colors.primary);
                 if (landscape) {
                   return Column(
                     children: [
                       header,
+                      if (!typing && constraints.maxHeight > 400) overview,
                       Expanded(
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
@@ -606,6 +609,7 @@ class _FocusPageState extends State<FocusPage> with ShortcutHost {
                 return Column(
                   children: [
                     header,
+                    if (!typing && constraints.maxHeight > 550) overview,
                     Expanded(
                       child: Center(
                         child: FittedBox(fit: BoxFit.scaleDown, child: clock),

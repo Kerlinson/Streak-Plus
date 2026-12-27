@@ -124,20 +124,29 @@ class FocusService : Service() {
         val title = state.optString("endTitle")
         if (title.isEmpty()) return
         val manager = getSystemService(NotificationManager::class.java) ?: return
-        if (manager.getNotificationChannel(END_CHANNEL_ID) == null) {
-            manager.createNotificationChannel(
-                NotificationChannel(END_CHANNEL_ID, "Habit Reminders", NotificationManager.IMPORTANCE_HIGH),
+        val sound = state.optBoolean("endSound", true)
+        val vibration = state.optBoolean("endVibration", false)
+        // Separate stable channels: Android channel alert behavior is immutable
+        // after creation. The OS can still override channel preferences.
+        val channelId = "${END_CHANNEL_ID}_v2_${if (sound) 1 else 0}_${if (vibration) 1 else 0}"
+        if (manager.getNotificationChannel(channelId) == null) {
+            val channel = NotificationChannel(
+                channelId, state.optString("channelName").ifEmpty { "Focus" },
+                NotificationManager.IMPORTANCE_HIGH,
             )
+            if (!sound) channel.setSound(null, null)
+            channel.enableVibration(vibration)
+            manager.createNotificationChannel(channel)
         }
         manager.notify(
             END_ID,
-            NotificationCompat.Builder(this, END_CHANNEL_ID)
+            NotificationCompat.Builder(this, channelId)
                 .setSmallIcon(R.drawable.ic_stat_notify)
                 .setContentTitle(title)
                 .setContentText(state.optString("endBody"))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
-                .setSilent(FocusBridge.attached)
+                .setSilent(FocusBridge.attached || (!sound && !vibration))
                 .setAutoCancel(true)
                 .setContentIntent(open())
                 .build(),

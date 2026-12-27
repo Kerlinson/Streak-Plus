@@ -307,8 +307,9 @@ class FocusAudio {
     String sound, {
     bool loop = false,
     bool resume = true,
+    double alertVolume = 0.9,
   }) async {
-    if (sound == silentAlert) return;
+    if (sound == silentAlert || alertVolume <= 0) return;
     _resumeAfter = resume;
     _alertCutoff?.cancel();
     if (loop) _alertCutoff = Timer(const Duration(minutes: 2), stopAlert);
@@ -321,7 +322,7 @@ class FocusAudio {
         sound.isEmpty
             ? AssetSource('sounds/chime.mp3')
             : DeviceFileSource(sound),
-        volume: 0.9,
+        volume: alertVolume.clamp(0.0, 1.0),
       );
     } catch (_) {
       await _restore();

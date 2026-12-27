@@ -1,3 +1,7 @@
+import 'package:flutter/services.dart';
+import 'package:streak/features/focus/data/focus_intervals.dart';
+import 'package:streak/features/focus/data/focus_alert_preferences.dart';
+import 'package:streak/services/desktop_window.dart';
 import 'package:streak/features/rewards/rewards.dart';
 import 'dart:async';
 import 'dart:io';
@@ -40,6 +44,12 @@ class FocusController extends ChangeNotifier {
     _targetMinutes = ((map['target'] ?? 25) as num).toInt();
     _focusMinutes = ((map['focus'] ?? _targetMinutes) as num).toInt();
     _breakMinutes = ((map['break'] ?? 0) as num).toInt();
+    _intervals = FocusIntervals(longBreak: (map['longBreak'] as num?)?.toInt() ?? -1,
+      rounds: (map['cycleRounds'] as num?)?.toInt() ?? 0).resolve(
+        defaultLongBreak: LocalStore.setting('focusLongBreak', 0),
+        defaultRounds: LocalStore.setting('plusFocusCycleRounds', 4));
+    _awaiting = map['awaiting'] == true;
+    _celebrated = _awaiting;
     _isBreak = (map['isBreak'] ?? false) as bool;
     _round = ((map['round'] ?? 1) as num).toInt();
     _accumulated = ((map['acc'] ?? 0) as num).toInt();
@@ -54,7 +64,7 @@ class FocusController extends ChangeNotifier {
       _open = false;
       return;
     }
-    if (isRunning) _startTicker();
+    if (isRunning && !_awaiting) _startTicker();
     _sync();
   }
 
@@ -66,6 +76,9 @@ class FocusController extends ChangeNotifier {
       'target': _targetMinutes,
       'focus': _focusMinutes,
       'break': _breakMinutes,
+      'longBreak': _intervals.longBreak,
+      'cycleRounds': _intervals.rounds,
+      'awaiting': _awaiting,
       'isBreak': _isBreak,
       'round': _round,
       'acc': _accumulated,
@@ -85,10 +98,12 @@ class FocusController extends ChangeNotifier {
   int _targetMinutes = 25;
   int _focusMinutes = 25;
   int _breakMinutes = 0;
+  FocusIntervals _intervals = const FocusIntervals(longBreak: 0, rounds: 4);
   bool _isBreak = false;
   bool _soundOnBreak = false;
   bool _soundOnPause = false;
   void Function(FocusSession session)? onRoundSaved;
+  void Function(FocusSession session, String todoId)? onRoundSavedWithTodo;
   int _round = 1;
   bool _open = false;
   bool _awaiting = false;
@@ -109,12 +124,16 @@ class FocusController extends ChangeNotifier {
   @override
   void notifyListeners() {
     _revision++;
+    _updateTray();
     _view = null;
     _perDay = null;
     super.notifyListeners();
   }
 
-  void _tick() => super.notifyListeners();
+  void _tick() {
+    _updateTray();
+    super.notifyListeners();
+  }
 
   void reload() {
     _sessions = LocalStore.readFocusSessions();
@@ -129,14 +148,24 @@ class FocusController extends ChangeNotifier {
     _refreshWidgets();
   }
 
-  Future<void> markCounted(String id) async {
+  final _crediting = <String>{};
+
+  bool claimCredit(String id, {required bool undo}) {
+    final session = _sessions.where((s) => s.id == id).firstOrNull;
+    if (session == null || session.counted != undo) return false;
+    return _crediting.add(id);
+  }
+
+  void releaseCredit(String id) => _crediting.remove(id);
+
+  Future<void> markCounted(String id, {bool counted = true}) async {
     final index = _sessions.indexWhere((s) => s.id == id);
     if (index == -1) return;
-    final counted = _sessions[index].asCounted;
-    _sessions[index] = counted;
+    final updated = _sessions[index].withCounted(counted);
+    _sessions[index] = updated;
     _view = null;
     _perDay = null;
-    await LocalStore.writeFocusSession(counted);
+    await LocalStore.writeFocusSession(updated);
   }
 
   Future<FocusSession> addSession({
@@ -191,10 +220,18 @@ class FocusController extends ChangeNotifier {
   int get focusMinutes => _focusMinutes;
   int get breakMinutes => _breakMinutes;
   static const longBreakEvery = 4;
+  int get cycleRounds => _intervals.rounds;
+  int get longBreakMinutes => _intervals.longBreak;
   bool get _autoNext => LocalStore.setting('focusAutoNext', false);
-  int get _longBreakMinutes => LocalStore.setting('focusLongBreak', 0);
+  int get _longBreakMinutes => _intervals.longBreak;
   bool get isLongBreak =>
-      _isBreak && _longBreakMinutes > 0 && _round % longBreakEvery == 0;
+      _isBreak && _longBreakMinutes > 0 && _round % cycleRounds == 0;
+  /// A paused or waiting session has no reliable wall-clock finish time.
+  DateTime? get phaseEndsAt => !_open || !isRunning || isFlow ||
+      _awaiting || reachedTarget ? null : _phaseEnd;
+
+  int get nextBreakMinutes => _intervals.breakAfter(_round, _breakMinutes);
+
   int get targetMinutes => _targetMinutes;
   int get targetSeconds => _targetMinutes * 60;
 
@@ -210,7 +247,7 @@ class FocusController extends ChangeNotifier {
   int elapsedAt(DateTime at) {
     final live = _since == null ? 0 : at.difference(_since!).inSeconds;
     final total = _accumulated + live;
-    return isFlow ? total : total.clamp(0, targetSeconds);
+    return isFlow ? total.clamp(0, 1 << 30) : total.clamp(0, targetSeconds);
   }
 
   int get elapsedSeconds => elapsedAt(DateTime.now());
@@ -261,6 +298,15 @@ class FocusController extends ChangeNotifier {
     String label = '',
     String todoId = '',
   }) {
+    if (_open) return;
+    final habit = LocalStore.habit(habitId);
+    _intervals = FocusIntervals(
+      longBreak: habit?.focusLongBreakMinutes ?? -1,
+      rounds: habit?.focusCycleRounds ?? 0,
+    ).resolve(defaultLongBreak: LocalStore.setting('focusLongBreak', 0),
+      defaultRounds: LocalStore.setting('plusFocusCycleRounds', 4));
+    _awaiting = false;
+    _switchIn = 0;
     _habitId = habitId;
     _todoId = todoId;
     _label = label;
@@ -296,7 +342,8 @@ class FocusController extends ChangeNotifier {
 
   void pause({DateTime? at}) {
     unawaited(FocusAudio.stopAlert());
-    if (_since == null) return;
+    if (!_open || _since == null || _awaiting || _switchIn > 0 ||
+        (!isFlow && elapsedAt(at ?? DateTime.now()) >= targetSeconds)) return;
     _accumulated = elapsedAt(at ?? DateTime.now());
     _since = null;
     if (!_isBreak) _pauses++;
@@ -309,7 +356,7 @@ class FocusController extends ChangeNotifier {
   }
 
   void resume({DateTime? at}) {
-    if (_since != null) return;
+    if (!_open || _since != null || _awaiting) return;
     _since = at ?? DateTime.now();
     _startTicker();
     _persist();
@@ -321,13 +368,14 @@ class FocusController extends ChangeNotifier {
   }
 
   void continueNow({DateTime? at}) {
-    if (!_awaiting && !(isPomodoro && reachedTarget)) return;
+    if (!_open || (!_awaiting && !(isPomodoro && reachedTarget))) return;
     _awaiting = false;
     unawaited(FocusAudio.stopAlert(resume: _isBreak));
     _advancePhase(at: at);
   }
 
   void reset() {
+    if (!_open) return;
     _awaiting = false;
     _switchIn = 0;
     unawaited(FocusAudio.stopAlert());
@@ -343,7 +391,7 @@ class FocusController extends ChangeNotifier {
   }
 
   void addMinute() {
-    if (!_open || isFlow) return;
+    if (!_open || isFlow || _isBreak) return;
     _awaiting = false;
     _switchIn = 0;
     unawaited(FocusAudio.stopAlert());
@@ -379,6 +427,7 @@ class FocusController extends ChangeNotifier {
   }
 
   void skipBreak({DateTime? at}) {
+    if (!_open || !_isBreak) return;
     _awaiting = false;
     unawaited(FocusAudio.stopAlert());
     if (_isBreak) _advancePhase(at: at);
@@ -430,6 +479,7 @@ class FocusController extends ChangeNotifier {
   }
 
   Future<FocusSession?> stop({required bool completed, DateTime? at}) async {
+    if (!_open) return null;
     final endedAt = at ?? DateTime.now();
     final dropped = isPomodoro &&
         !completed &&
@@ -485,10 +535,11 @@ class FocusController extends ChangeNotifier {
     return session;
   }
 
-  Future<void> _saveRound(FocusSession session) async {
+  Future<void> _saveRound(FocusSession session, String todoId) async {
     await _keep(session);
     notifyListeners();
     onRoundSaved?.call(session);
+    onRoundSavedWithTodo?.call(session, todoId);
   }
 
   void _advancePhase({DateTime? at}) {
@@ -509,6 +560,7 @@ class FocusController extends ChangeNotifier {
               span: _spanTo(endedAt),
               pauses: _pauses,
             ),
+            _todoId,
           ),
         );
       }
@@ -520,9 +572,7 @@ class FocusController extends ChangeNotifier {
     _switchIn = 0;
     _targetMinutes = !_isBreak
         ? _focusMinutes
-        : isLongBreak
-        ? _longBreakMinutes
-        : _breakMinutes;
+        : nextBreakMinutes;
     _accumulated = 0;
     _since = at ?? DateTime.now();
     _began = _since;
@@ -560,22 +610,35 @@ class FocusController extends ChangeNotifier {
       if (!_celebrated &&
           !isFlow &&
           remainingSeconds <= FocusAudio.fadeSeconds) {
-        unawaited(FocusAudio.fadeOut(LocalStore.setting('focusAlert', '')));
+        final preferences = FocusAlertPreferences.load();
+        if (preferences.soundFor(breakEnded: _isBreak)) {
+          unawaited(FocusAudio.fadeOut(LocalStore.setting('focusAlert', '')));
+        }
       }
       if (!_celebrated && reachedTarget) {
         _celebrated = true;
+        final preferences = FocusAlertPreferences.load();
         completedTick.value++;
-        if (!isMobile) unawaited(_announceEnd(breakEnded: _isBreak));
+        if (!isMobile && preferences.soundFor(breakEnded: _isBreak) &&
+            LocalStore.setting('focusAlert', '') != FocusAudio.silentAlert) {
+          unawaited(_announceEnd(breakEnded: _isBreak));
+        }
         final always = isPomodoro && LocalStore.setting('focusHold', false);
         final hold = always || (isPomodoro && _isBreak && !_autoNext);
         if (DateTime.now().difference(_phaseEnd).inSeconds < 60) {
+          if (isMobile && preferences.vibration) unawaited(HapticFeedback.vibrate());
+          if (preferences.soundFor(breakEnded: _isBreak)) {
           unawaited(
             FocusAudio.alert(
               LocalStore.setting('focusAlert', ''),
               loop: always,
               resume: !isPomodoro || _isBreak,
+              alertVolume: preferences.volume,
             ),
           );
+          } else {
+            unawaited(FocusAudio.stopAlert());
+          }
         } else {
           unawaited(FocusAudio.stopAlert());
         }
@@ -645,7 +708,19 @@ class FocusController extends ChangeNotifier {
 
   Future<void> _pushed = Future.value();
 
+  void _updateTray() {
+    if (!Platform.isWindows) return;
+    final habit = _habitId.isEmpty ? '' : LocalStore.habitName(_habitId) ?? '';
+    unawaited(DesktopWindow.updateFocusTray(
+      active: _open, title: habit.isEmpty ? _label : habit,
+      seconds: displaySeconds, running: isRunning && !_awaiting && !reachedTarget,
+      isBreak: _isBreak, waits: _awaiting || _switchIn > 0,
+      finished: isFinished, pomodoro: isPomodoro, endAt: phaseEndsAt,
+    ));
+  }
+
   void _sync() {
+    _updateTray();
     _pushed = _pushed.then((_) => _push());
   }
 
@@ -674,10 +749,10 @@ class FocusController extends ChangeNotifier {
           ? (_isBreak ? strings.focus_back_in : strings.focus_break_in)('$_switchIn')
           : done
           ? strings.focus_target_reached
-          : _isBreak
-              ? (isLongBreak ? strings.focus_long_break : strings.focus_break)
-              : !isRunning
-                  ? strings.focus_paused
+          : !isRunning
+              ? strings.focus_paused
+              : _isBreak
+                  ? (isLongBreak ? strings.focus_long_break : strings.focus_break)
                   : isFlow
                       ? strings.focus_flowtime
                       : strings.focus_notif_running;
@@ -692,6 +767,8 @@ class FocusController extends ChangeNotifier {
                   : 'paused';
       final (endTitle, endBody) = await _endTexts(breakEnded: _isBreak);
       final always = isPomodoro && LocalStore.setting('focusHold', false);
+      final preferences = FocusAlertPreferences.load();
+      final alertEnabled = LocalStore.setting('focusAlert', '') != FocusAudio.silentAlert;
       await FocusService.show(
         habitId: _habitId,
         title: name ?? strings.focus,
@@ -715,6 +792,8 @@ class FocusController extends ChangeNotifier {
         endTitle: endTitle,
         endBody: endBody,
         hold: always || (isPomodoro && _isBreak && !_autoNext),
+        endSound: alertEnabled && preferences.soundFor(breakEnded: _isBreak),
+        endVibration: preferences.vibration,
         upcoming: isPomodoro ? _upcoming(strings, always: always) : const [],
       );
     } catch (e) {
@@ -734,7 +813,7 @@ class FocusController extends ChangeNotifier {
       if (onBreak) round++;
       onBreak = !onBreak;
       final long =
-          onBreak && _longBreakMinutes > 0 && round % longBreakEvery == 0;
+          onBreak && _longBreakMinutes > 0 && round % cycleRounds == 0;
       final minutes = !onBreak
           ? _focusMinutes
           : long
@@ -752,6 +831,9 @@ class FocusController extends ChangeNotifier {
         'hold': always || (onBreak && !auto),
         'endTitle': onBreak ? strings.focus_break_over : strings.focus_done_title,
         'endBody': onBreak ? strings.focus_notif_back : strings.focus_notif_break,
+        'endSound': LocalStore.setting('focusAlert', '') != FocusAudio.silentAlert &&
+            FocusAlertPreferences.load().soundFor(breakEnded: onBreak),
+        'endVibration': FocusAlertPreferences.load().vibration,
       });
     }
     return phases;

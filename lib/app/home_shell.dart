@@ -122,8 +122,8 @@ class _HomeShellState extends State<HomeShell>
     final focus = context.read<FocusController>();
     final habits = context.read<HabitsController>();
     final todos = context.read<TodosController>();
-    focus.onRoundSaved = (session) async {
-      unawaited(creditFocusTodo(todos, focus.todoId, session));
+    focus.onRoundSavedWithTodo = (session, todoId) async {
+      unawaited(creditFocusTodo(todos, todoId, session));
       final day = session.countedOn;
       final before = habits.byId(session.habitId)?.isCompletedOn(day) ?? true;
       await creditFocusRound(habits, focus, session);

@@ -55,6 +55,8 @@ class FocusService {
     required String endTitle,
     required String endBody,
     required bool hold,
+    bool endSound = true,
+    bool endVibration = false,
     required List<Map<String, Object>> upcoming,
   }) =>
       _invoke('show', {
@@ -78,6 +80,8 @@ class FocusService {
         'endTitle': endTitle,
         'endBody': endBody,
         'hold': hold,
+        'endSound': endSound,
+        'endVibration': endVibration,
         'upcoming': upcoming,
       });
 
