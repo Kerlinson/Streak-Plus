@@ -1,3 +1,5 @@
+import 'package:streak/features/habits/widgets/presentation_habit_list.dart';
+import 'package:streak/features/settings/data/presentation_preferences.dart';
 import 'package:streak/features/settings/pages/archived_habits_page.dart';
 import 'dart:async';
 import 'dart:io';
@@ -911,7 +913,15 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                       const Duration(milliseconds: 300));
                   controller.reload();
                 },
-                child: express
+                child: !_reordering && settings.habitLayout != ItemLayout.automatic
+                    ? PresentationHabitList(
+                        layout: settings.habitLayout, habits: visible, header: headed,
+                        fold: fold, more: more,
+                        onOpen: _openDetails, onToggle: (habit) => _toggle(habit, today),
+                        onLongPress: (habit) => _showHabitActions(controller, habit),
+                        onSwipe: swipe,
+                      )
+                    : express
                     ? ExpressHabitList(
                         habits: visible,
                         mode: _mode,
@@ -966,11 +976,11 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
           ),
           ),
           if (classic) HeaderBlur(scrolled: _scrolled),
-          if (minimal && !_reordering && settings.viewSwitcher)
+          if (minimal && !_reordering && settings.viewSwitcher && settings.habitLayout == ItemLayout.automatic)
             Positioned(
               left: 0,
               right: 0,
-              bottom: 16 + context.bottomInset,
+              bottom: (settings.customNavigation ? 94 : 16) + context.bottomInset,
               child: Center(
                 child: GridViewSwitcher(mode: _mode, onChanged: _changeMode),
               ),

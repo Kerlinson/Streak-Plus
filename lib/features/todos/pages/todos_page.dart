@@ -1,3 +1,4 @@
+import 'package:streak/features/settings/data/presentation_preferences.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -529,7 +530,8 @@ class _TodosPageState extends State<TodosPage>
   }
 
   Widget _tile(Todo todo, int index, int length, bool express, {bool overdue = false}) {
-    final corners = todoCorners(express, index, length);
+    final layout = context.read<SettingsController>().todoLayout;
+    final corners = layout == ItemLayout.grid ? BorderRadius.circular(16) : todoCorners(express, index, length);
     return TodoSwipeable(
       todo: todo,
       corners: corners,
@@ -545,6 +547,8 @@ class _TodosPageState extends State<TodosPage>
               todo: todo,
               overdue: overdue,
               corners: corners,
+              compact: layout == ItemLayout.compact || layout == ItemLayout.minimal,
+              plain: layout == ItemLayout.minimal,
               showProject: _projectFilter == null,
               checking: _completing.contains(todo.id),
               onToggle: () => _toggle(todo),
@@ -678,6 +682,41 @@ class _TodosPageState extends State<TodosPage>
                 children: lane,
               ),
           ]),
+      ],
+    );
+  }
+
+  Widget _customGrid(List<TodoSection> sections, List<Todo> completed, bool express) {
+    List<Widget> grid(List<Todo> entries) => [
+      for (var i = 0; i < entries.length; i += 2)
+        Padding(padding: const EdgeInsets.only(bottom: 8), child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: _tile(entries[i], i, entries.length, express,
+                overdue: isTodoLate(entries[i], AppClock.today()))),
+            const SizedBox(width: 8),
+            Expanded(child: i + 1 < entries.length
+                ? _tile(entries[i + 1], i + 1, entries.length, express,
+                    overdue: isTodoLate(entries[i + 1], AppClock.today()))
+                : const SizedBox.shrink()),
+          ],
+        )),
+    ];
+    return ListView(
+      key: const ValueKey('custom-grid'),
+      padding: context.pagePadding(16, 8, 16, 148),
+      children: [
+        for (final section in sections) ...[
+          TodoSectionHeader(label: todoGroupLabel(context, section.group),
+            count: section.todos.length, danger: section.group == TodoGroup.overdue,
+            folded: _folded.contains(section.group), onTap: () => setState(() {
+              if (!_folded.remove(section.group)) _folded.add(section.group);
+            })),
+          if (!_folded.contains(section.group)) ...grid(section.todos),
+        ],
+        if (completed.isNotEmpty) TodoCompletedHeader(count: completed.length,
+          expanded: _showCompleted || _query.isNotEmpty, onTap: _toggleCompleted),
+        if (_showCompleted || _query.isNotEmpty) ...grid(completed),
       ],
     );
   }
@@ -1163,7 +1202,9 @@ class _TodosPageState extends State<TodosPage>
                     : papers
                     ? _papers(sections, completed)
                     : LayoutBuilder(
-                        builder: (context, box) => todos.sort != TodoSort.manual && box.maxWidth >= 700 &&
+                        builder: (context, box) => style.todoLayout == ItemLayout.grid && box.maxWidth >= 320
+                            ? _customGrid(sections, completed, express)
+                            : style.todoLayout == ItemLayout.automatic && todos.sort != TodoSort.manual && box.maxWidth >= 700 &&
                                 hasRoom(context)
                             ? _board(
                                 todos,
@@ -1187,7 +1228,7 @@ class _TodosPageState extends State<TodosPage>
           _ghostLayer(tags, FolderLayer.front),
           Positioned(
             right: (minimal ? 20 : 16) + context.safeInsets.right,
-            bottom: (minimal ? 20 : 98) + context.bottomInset,
+            bottom: (minimal && !style.customNavigation ? 20 : 98) + context.bottomInset,
             child: AnimatedScale(
               scale: !_selecting ? 1 : 0,
               duration: const Duration(milliseconds: 220),

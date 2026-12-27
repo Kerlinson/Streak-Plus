@@ -1,3 +1,4 @@
+import 'package:streak/features/settings/data/presentation_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:streak/app/app_lock_pin.dart';
@@ -64,7 +65,13 @@ class SettingsController extends ChangeNotifier {
         List<String>.from(LocalStore.setting('vacationAllIds', const <String>[]));
     _profilePhoto = LocalStore.setting('profilePhoto', '');
     _appIcon = LocalStore.setting('appIcon', 0);
-    _hiddenTabs = Set<String>.from(LocalStore.setting('plusHiddenTabs', const <String>[]));
+    _hiddenTabs = Set<String>.from(LocalStore.setting('plusHiddenTabs', const <String>[]))
+      ..remove('settings');
+    _tabOrder = PresentationPreferences.normalizeOrder(
+      List<String>.from(LocalStore.setting('plusTabOrder', const <String>[])));
+    _initialTab = LocalStore.setting('plusInitialTab', 'today');
+    _habitLayout = PresentationPreferences.layout(LocalStore.setting('plusHabitLayout', 'automatic'));
+    _todoLayout = PresentationPreferences.layout(LocalStore.setting('plusTodoLayout', 'automatic'));
     showSupport = LocalStore.setting('plusShowSupport', true);
     showAbout = LocalStore.setting('plusShowAbout', true);
     _accentColor = LocalStore.setting('accentColor', AppPalette.brand.toARGB32());
@@ -192,9 +199,61 @@ class SettingsController extends ChangeNotifier {
   late String _profilePhoto;
   late int _appIcon;
   late Set<String> _hiddenTabs;
-  bool tabVisible(String tab) => !_hiddenTabs.contains(tab);
+  late List<String> _tabOrder;
+  late String _initialTab;
+  late ItemLayout _habitLayout;
+  late ItemLayout _todoLayout;
+
+  List<String> get tabOrder => List.unmodifiable(_tabOrder);
+  String get initialTab => _initialTab;
+  ItemLayout get habitLayout => _habitLayout;
+  ItemLayout get todoLayout => _todoLayout;
+  bool get customNavigation => _hiddenTabs.isNotEmpty ||
+      _initialTab != 'today' ||
+      _tabOrder.join(',') != PresentationPreferences.tabs.join(',');
+
+  bool tabAvailable(String tab) => switch (tab) {
+    'todos' => todosEnabled,
+    'plan' => planningEnabled,
+    _ => PresentationPreferences.tabs.contains(tab),
+  };
+  bool tabVisible(String tab) => tab == 'settings' || !_hiddenTabs.contains(tab);
+  List<String> get visibleTabs => tabOrder.where((tab) => tabAvailable(tab) && tabVisible(tab)).toList();
+
+  Future<void> setTabOrder(List<String> order) async {
+    _tabOrder = PresentationPreferences.normalizeOrder(order);
+    notifyListeners();
+    await LocalStore.writeSetting('plusTabOrder', _tabOrder);
+  }
+
+  Future<void> setInitialTab(String tab) async {
+    _initialTab = PresentationPreferences.initial(tab, visibleTabs);
+    notifyListeners();
+    await LocalStore.writeSetting('plusInitialTab', _initialTab);
+  }
+
+  Future<void> resetNavigation() async {
+    _hiddenTabs.clear();
+    _tabOrder = List.of(PresentationPreferences.tabs);
+    _initialTab = 'today';
+    notifyListeners();
+    await LocalStore.writeSetting('plusHiddenTabs', <String>[]);
+    await LocalStore.writeSetting('plusTabOrder', _tabOrder);
+    await LocalStore.writeSetting('plusInitialTab', _initialTab);
+  }
+
+  Future<void> setItemLayout(ItemLayout layout, {required bool habits}) async {
+    if (habits) {
+      _habitLayout = layout;
+    } else {
+      _todoLayout = layout;
+    }
+    notifyListeners();
+    await LocalStore.writeSetting(habits ? 'plusHabitLayout' : 'plusTodoLayout', layout.name);
+  }
 
   Future<void> setTabVisible(String tab, bool visible) async {
+    if (!PresentationPreferences.tabs.contains(tab) || tab == 'settings') return;
     if (visible) {
       _hiddenTabs.remove(tab);
     } else {
@@ -202,6 +261,7 @@ class SettingsController extends ChangeNotifier {
     }
     notifyListeners();
     await LocalStore.writeSetting('plusHiddenTabs', _hiddenTabs.toList());
+    if (!visibleTabs.contains(_initialTab)) await setInitialTab(visibleTabs.first);
   }
 
   late bool showSupport;
@@ -540,7 +600,7 @@ class SettingsController extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool get todoPapers => _todoPapers;
+  bool get todoPapers => _todoLayout == ItemLayout.automatic && _todoPapers;
 
   Future<void> setTodoPapers(bool value) async {
     _todoPapers = value;

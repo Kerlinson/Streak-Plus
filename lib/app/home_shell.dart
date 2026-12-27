@@ -60,7 +60,7 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-enum _Tab { today, todos, plan, stats, settings }
+enum _Tab { today, todos, plan, stats, settings, more }
 
 final _paneTab = ValueNotifier(_Tab.today);
 
@@ -71,6 +71,7 @@ final _toToday = ValueNotifier(0);
 class _HomeShellState extends State<HomeShell>
     with WidgetsBindingObserver, SingleTickerProviderStateMixin, ShortcutHost {
   _Tab _tab = _Tab.today;
+  bool _started = false;
   List<_Tab> _tabsNow = const [_Tab.today];
 
   @override
@@ -198,6 +199,10 @@ class _HomeShellState extends State<HomeShell>
   }
 
   void _select(List<_Tab> tabs, _Tab tab) {
+    if (tab == _Tab.more) {
+      _openHiddenTabs();
+      return;
+    }
     if (!tabs.contains(tab) || tab == _tab) return;
     if (tab == _Tab.today && _replayDue) {
       _replayDue = false;
@@ -213,7 +218,36 @@ class _HomeShellState extends State<HomeShell>
     _swap.forward(from: 0);
   }
 
-  void _openToday() => _select(_tabsNow, _Tab.today);
+  Future<void> _openHiddenTabs() async {
+    final settings = context.read<SettingsController>();
+    final hidden = settings.tabOrder.where((id) =>
+        settings.tabAvailable(id) && !settings.tabVisible(id)).toList();
+    final picked = await showModalBottomSheet<_Tab>(
+      context: context, showDragHandle: true,
+      builder: (sheet) => SafeArea(child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final id in hidden)
+            ListTile(
+              leading: Icon(_iconOf(_Tab.values.byName(id))),
+              title: Text(_labelOf(sheet, _Tab.values.byName(id))),
+              onTap: () => Navigator.pop(sheet, _Tab.values.byName(id)),
+            ),
+        ],
+      )),
+    );
+    if (picked != null && mounted) {
+      await AppNavigator.push(_pageOf(picked), fullscreenDialog: true);
+    }
+  }
+
+  void _openToday() {
+    if (_tabsNow.contains(_Tab.today)) {
+      _select(_tabsNow, _Tab.today);
+    } else {
+      AppNavigator.push(const HomePage(), fullscreenDialog: true);
+    }
+  }
 
   void _openSettings() {
     setState(() {
@@ -349,7 +383,7 @@ class _HomeShellState extends State<HomeShell>
     final wide = isWideLayout(context);
     final railed = hasSideRail(context);
     final minimal = settings.isMinimalStyle;
-    if (minimal && !railed && settings.tabVisible('today')) {
+    if (minimal && !railed && !settings.customNavigation && settings.tabVisible('today')) {
       return _guard(
         const [_Tab.today],
         _Tab.today,
@@ -357,13 +391,20 @@ class _HomeShellState extends State<HomeShell>
       );
     }
     final express = settings.isExpressStyle;
-    final tabs = [
-      if (settings.tabVisible('today')) _Tab.today,
-      if (settings.todosEnabled && settings.tabVisible('todos')) _Tab.todos,
-      if (settings.planningEnabled && settings.tabVisible('plan')) _Tab.plan,
-      if (settings.tabVisible('stats')) _Tab.stats,
-      _Tab.settings,
+    final tabs = settings.visibleTabs.map(_Tab.values.byName).toList();
+    final navTabs = [
+      ...tabs,
+      if (settings.tabOrder.any((id) =>
+          settings.tabAvailable(id) && !settings.tabVisible(id))) _Tab.more,
     ];
+    if (!_started) {
+      _started = true;
+      _tab = tabs.where((tab) => tab.name == settings.initialTab).firstOrNull ?? tabs.first;
+      _visited.add(_tab);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _paneTab.value = _tab;
+      });
+    }
     if (!tabs.contains(_tab)) {
       _tab = tabs.first;
       _visited.add(_tab);
@@ -382,7 +423,7 @@ class _HomeShellState extends State<HomeShell>
         full: current == _Tab.stats,
         single: !wide,
         tablet: isTablet(context),
-        rail: _rail(context, tabs, current, settings.appStyle),
+        rail: _rail(context, navTabs, current, settings.appStyle),
         page: FadeThrough(
           animation: _swap,
           child: IndexedStack(
@@ -390,6 +431,7 @@ class _HomeShellState extends State<HomeShell>
             children: [
               for (final tab in tabs)
                 TickerMode(
+                  key: ValueKey(tab),
                   enabled: tab == current,
                   child: _visited.contains(tab)
                       ? _framed(context, tab)
@@ -418,6 +460,7 @@ class _HomeShellState extends State<HomeShell>
               children: [
                 for (final tab in tabs)
                   TickerMode(
+                    key: ValueKey(tab),
                     enabled: tab == current,
                     child: _visited.contains(tab)
                         ? _pageOf(tab)
@@ -439,7 +482,7 @@ class _HomeShellState extends State<HomeShell>
                 shade: 0.6,
               ),
             ),
-          if (tabs.length > 1) Positioned(
+          if (navTabs.length > 1) Positioned(
             left: 0,
             right: 0,
             bottom: MediaQuery.viewPaddingOf(context).bottom + 12,
@@ -447,22 +490,22 @@ class _HomeShellState extends State<HomeShell>
               child: express
                   ? ExpressNavBar(
                       items: [
-                        for (final tab in tabs)
+                        for (final tab in navTabs)
                           ExpressNavItem(
                             icon: _iconOf(tab),
                             label: _labelOf(context, tab),
                           ),
                       ],
                       index: tabs.indexOf(current),
-                      onSelect: (i) => _select(tabs, tabs[i]),
+                      onSelect: (i) => _select(navTabs, navTabs[i]),
                     )
                   : ClassicNavBar(
                       items: [
-                        for (final tab in tabs)
+                        for (final tab in navTabs)
                           (icon: _iconOf(tab), label: _labelOf(context, tab)),
                       ],
                       index: tabs.indexOf(current),
-                      onSelect: (i) => _select(tabs, tabs[i]),
+                      onSelect: (i) => _select(navTabs, navTabs[i]),
                       compact: _compact,
                     ),
             ),
@@ -490,6 +533,7 @@ Widget _pageOf(_Tab tab) => switch (tab) {
       _Tab.plan => const DayTimelinePage(),
       _Tab.stats => const StatisticsPage(),
       _Tab.settings => const SettingsPage(),
+      _Tab.more => const SizedBox.shrink(),
     };
 
 IconData _iconOf(_Tab tab) => switch (tab) {
@@ -498,6 +542,7 @@ IconData _iconOf(_Tab tab) => switch (tab) {
       _Tab.plan => LucideIcons.calendarClock,
       _Tab.stats => LucideIcons.chartColumn,
       _Tab.settings => LucideIcons.settings,
+      _Tab.more => LucideIcons.ellipsis,
     };
 
 String _labelOf(BuildContext context, _Tab tab) => switch (tab) {
@@ -506,6 +551,7 @@ String _labelOf(BuildContext context, _Tab tab) => switch (tab) {
       _Tab.plan => context.l10n.plan_tab,
       _Tab.stats => context.l10n.stats,
       _Tab.settings => context.l10n.settings,
+      _Tab.more => context.l10n.plus_more_tabs,
     };
 
 class _StableMedia extends StatefulWidget {

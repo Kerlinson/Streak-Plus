@@ -1,3 +1,4 @@
+import 'package:streak/features/settings/pages/presentation_settings_page.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -12,29 +13,13 @@ class ShortcutVisibility extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.l10n;
-    return Material(type: MaterialType.transparency, child:
+    return Column(children: [
+      const PresentationSettings(),
       ExpansionTile(
         leading: const Icon(Icons.visibility_outlined),
         title: Text(t.plus_visibility),
         children: [
           Consumer<SettingsController>(builder: (_, settings, _) => Column(children: [
-            for (final (id, label) in [
-              ('today', t.prefs_habits),
-              ('todos', t.todos),
-              ('plan', t.plan_tab),
-              ('stats', t.statistics),
-            ])
-              SwitchListTile(
-                title: Text(label),
-                value: settings.tabVisible(id) &&
-                  (id != 'todos' || settings.todosEnabled) &&
-                  (id != 'plan' || settings.planningEnabled),
-                onChanged: (v) async {
-                  if (id == 'todos' && v && !settings.todosEnabled) await settings.setTodosEnabled(true);
-                  if (id == 'plan' && v && !settings.planningEnabled) await settings.setPlanningEnabled(true);
-                  await settings.setTabVisible(id, v);
-                },
-              ),
             SwitchListTile(
               title: Text(t.support),
               value: settings.showSupport,
@@ -47,7 +32,9 @@ class ShortcutVisibility extends StatelessWidget {
             ),
           ])),
         ],
-      ));
+      ),
+    ]);
+
   }
 }
 

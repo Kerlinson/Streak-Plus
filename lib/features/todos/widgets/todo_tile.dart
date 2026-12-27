@@ -22,6 +22,8 @@ class TodoTile extends StatelessWidget {
     this.corners,
     this.showProject = false,
     this.checking = false,
+    this.compact = false,
+    this.plain = false,
   });
 
   final Todo todo;
@@ -31,6 +33,8 @@ class TodoTile extends StatelessWidget {
   final BorderRadius? corners;
   final bool showProject;
   final bool checking;
+  final bool compact;
+  final bool plain;
 
   @override
   Widget build(BuildContext context) {
@@ -47,9 +51,9 @@ class TodoTile extends StatelessWidget {
       onTap: onEdit,
       behavior: HitTestBehavior.opaque,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        padding: EdgeInsets.fromLTRB(14, compact ? 5 : 12, 14, compact ? 5 : 12),
         decoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest
+          color: plain ? Colors.transparent : scheme.surfaceContainerHighest
               .withValues(alpha: todo.done ? 0.3 : 0.55),
           borderRadius: corners ?? BorderRadius.circular(18),
           border: Border.all(color: scheme.onSurface.withValues(alpha: 0.05)),
@@ -88,7 +92,7 @@ class TodoTile extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (todo.body.isNotEmpty) ...[
+                  if (!compact && todo.body.isNotEmpty) ...[
                     const SizedBox(height: 3),
                     Text(
                       todo.body,
