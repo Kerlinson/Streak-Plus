@@ -21,6 +21,8 @@ constexpr UINT kTrayMessage = WM_APP + 1;
 constexpr UINT kTrayId = 1;
 constexpr UINT kTrayOpen = 1;
 constexpr UINT kTrayQuit = 2;
+constexpr UINT kTrayFocusToggle = 3;
+constexpr UINT kTrayFocusStop = 4;
 constexpr UINT_PTR kTrimTimer = 3;
 constexpr UINT kTrimMs = 3000;
 constexpr wchar_t kRunKey[] =
@@ -74,6 +76,11 @@ bool FlutterWindow::OnCreate() {
   window_channel_->SetMethodCallHandler([this](const auto& call, auto result) {
     if (call.method_name() == "tray") {
       SetTray(call.arguments());
+      result->Success();
+      return;
+    }
+    if (call.method_name() == "focusTray") {
+      SetFocusTray(call.arguments());
       result->Success();
       return;
     }
@@ -329,6 +336,32 @@ void FlutterWindow::ShowFromTray() {
   SetForegroundWindow(hwnd);
 }
 
+void FlutterWindow::SetFocusTray(const flutter::EncodableValue* args) {
+  const auto* map = std::get_if<flutter::EncodableMap>(args);
+  if (map == nullptr) return;
+  auto text = [map](const char* key) -> std::string {
+    auto found = map->find(flutter::EncodableValue(key));
+    if (found == map->end()) return {};
+    const auto* value = std::get_if<std::string>(&found->second);
+    return value == nullptr ? std::string() : *value;
+  };
+  auto active = map->find(flutter::EncodableValue("active"));
+  const auto* flag = active == map->end() ? nullptr : std::get_if<bool>(&active->second);
+  tray_focus_active_ = flag != nullptr && *flag;
+  tray_focus_tip_ = WideFromUtf8(text("tooltip")).substr(0, 127);
+  if (tray_focus_tip_.empty()) tray_focus_tip_ = L"Streak";
+  tray_focus_action_ = text("action");
+  tray_focus_action_label_ = WideFromUtf8(text("actionLabel"));
+  tray_focus_stop_label_ = WideFromUtf8(text("stopLabel"));
+  if (!in_tray_) return;
+  NOTIFYICONDATAW data = {sizeof(data)};
+  data.hWnd = GetHandle();
+  data.uID = kTrayId;
+  data.uFlags = NIF_TIP;
+  wcscpy_s(data.szTip, tray_focus_tip_.c_str());
+  Shell_NotifyIconW(NIM_MODIFY, &data);
+}
+
 void FlutterWindow::AddTrayIcon() {
   NOTIFYICONDATAW data = {sizeof(data)};
   data.hWnd = GetHandle();
@@ -338,7 +371,7 @@ void FlutterWindow::AddTrayIcon() {
   data.hIcon = static_cast<HICON>(LoadImageW(
       GetModuleHandle(nullptr), MAKEINTRESOURCE(IDI_APP_ICON), IMAGE_ICON,
       GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0));
-  wcscpy_s(data.szTip, L"Streak");
+  wcscpy_s(data.szTip, tray_focus_tip_.c_str());
   Shell_NotifyIconW(NIM_ADD, &data);
   if (data.hIcon != nullptr) DestroyIcon(data.hIcon);
 }
@@ -355,6 +388,12 @@ void FlutterWindow::ShowTrayMenu() {
   HMENU menu = CreatePopupMenu();
   if (menu == nullptr) return;
   AppendMenuW(menu, MF_STRING, kTrayOpen, tray_open_.c_str());
+  if (tray_focus_active_) {
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    if (!tray_focus_action_.empty())
+      AppendMenuW(menu, MF_STRING, kTrayFocusToggle, tray_focus_action_label_.c_str());
+    AppendMenuW(menu, MF_STRING, kTrayFocusStop, tray_focus_stop_label_.c_str());
+  }
   AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
   AppendMenuW(menu, MF_STRING, kTrayQuit, tray_quit_.c_str());
   SetMenuDefaultItem(menu, kTrayOpen, FALSE);
@@ -367,6 +406,11 @@ void FlutterWindow::ShowTrayMenu() {
   DestroyMenu(menu);
   if (picked == kTrayOpen) {
     ShowFromTray();
+  } else if ((picked == kTrayFocusToggle || picked == kTrayFocusStop) && window_channel_) {
+    const std::string action = picked == kTrayFocusStop ? "stop" : tray_focus_action_;
+    if (!action.empty())
+      window_channel_->InvokeMethod("focusAction",
+          std::make_unique<flutter::EncodableValue>(action));
   } else if (picked == kTrayQuit) {
     RemoveTrayIcon();
     in_tray_ = false;

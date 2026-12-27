@@ -1,3 +1,4 @@
+import 'package:streak/services/desktop_window.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show AppExitResponse;
@@ -124,6 +125,7 @@ Future<void> _startup() async {
   NotificationService.onTodosChanged = _reloadTodos;
   NotificationService.onMilestonesOff = _muteMilestones;
   FocusService.onPending = drainFocusActions;
+  DesktopWindow.onFocusAction = applyFocusAction;
   FocusService.listen();
   try {
     await NotificationService().initialize();

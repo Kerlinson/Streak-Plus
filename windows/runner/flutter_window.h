@@ -40,6 +40,7 @@ class FlutterWindow : public Win32Window {
   void AddTrayIcon();
   void RemoveTrayIcon();
   void ShowTrayMenu();
+  void SetFocusTray(const flutter::EncodableValue* args);
   void SetAutostart(const flutter::EncodableValue* args);
   void SendAway(bool away);
   void SweepToasts(const flutter::EncodableValue* args,
@@ -62,6 +63,11 @@ class FlutterWindow : public Win32Window {
   bool away_ = false;
   std::wstring tray_open_ = L"Open Streak";
   std::wstring tray_quit_ = L"Quit";
+  bool tray_focus_active_ = false;
+  std::wstring tray_focus_tip_ = L"Streak";
+  std::string tray_focus_action_;
+  std::wstring tray_focus_action_label_;
+  std::wstring tray_focus_stop_label_;
   UINT taskbar_created_ = RegisterWindowMessageW(L"TaskbarCreated");
   bool fullscreen_ = false;
   bool maximized_ = false;

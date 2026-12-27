@@ -665,7 +665,7 @@ class _FocusTabState extends State<_FocusTab> {
     final color = focus.isBreak ? IslandKit.rest : widget.accent;
     final waits = focusWaits(focus);
     final title = focus.isBreak
-        ? l10n.focus_break
+        ? (focus.isLongBreak ? l10n.focus_long_break : l10n.focus_break)
         : habit?.name ?? (focus.label.isNotEmpty ? focus.label : l10n.focus_free_session);
     final state = waits
         ? (focus.isBreak ? l10n.focus_break_over : l10n.focus_done_title)
@@ -674,17 +674,19 @@ class _FocusTabState extends State<_FocusTab> {
         : focus.isPomodoro
         ? l10n.focus_round(focus.round)
         : l10n.focus;
-    final until = focus.isRunning && !focus.isFlow && !waits
+    final phaseEnd = focus.phaseEndsAt;
+    final until = phaseEnd != null
         ? MaterialLocalizations.of(context).formatTimeOfDay(
             TimeOfDay.fromDateTime(
-              DateTime.now().add(Duration(seconds: focus.remainingSeconds)),
+              phaseEnd,
             ),
             alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
           )
         : null;
     final details = [
       if (!focus.isFlow) '${focus.targetMinutes} ${l10n.unit_min_short}',
-      if (until != null) '→ $until',
+      if (until != null) '${focus.isPomodoro && !focus.isBreak ? l10n.focus_break : l10n.plus_focus_phase_end} $until',
+      if (focus.isPomodoro) '${(focus.round - 1) % focus.cycleRounds + 1}/${focus.cycleRounds}',
       if (today >= 60) '${l10n.today} ${formatHoursShort(today)}',
     ].join('  ·  ');
 
