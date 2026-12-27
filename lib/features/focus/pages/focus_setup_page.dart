@@ -21,7 +21,6 @@ import 'package:streak/features/focus/pages/focus_page.dart';
 import 'package:streak/features/focus/pages/focus_stats_page.dart';
 import 'package:streak/features/focus/state/focus_controller.dart';
 import 'package:streak/features/focus/widgets/focus_dial.dart';
-import 'package:streak/features/focus/widgets/focus_duration_fields.dart';
 import 'package:streak/features/focus/widgets/focus_habit_card.dart';
 import 'package:streak/features/focus/widgets/focus_setup_parts.dart';
 import 'package:streak/features/habits/data/habit.dart';
@@ -207,41 +206,41 @@ class _FocusSetupPageState extends State<FocusSetupPage> with ShortcutHost {
     if (_starting) return;
     _starting = true;
     try {
-    final breakMinutes = _mode == FocusMode.pomodoro ? _breakMinutes : 0;
-    final habits = context.read<HabitsController>();
-    final habit = habits.byId(_habitId);
-    if (habit == null) {
-      final settings = context.read<SettingsController>();
-      await settings.rememberFocusSetup(
-        _minutes,
-        breakMinutes,
-      );
-      await settings.setFocusLongBreak(_intervals.longBreak);
-      await LocalStore.writeSetting('plusFocusCycleRounds', _intervals.rounds);
-    } else if (habit.focusMinutes != _minutes ||
-        habit.focusBreakMinutes != breakMinutes ||
-        habit.focusLongBreakMinutes != _intervals.longBreak || habit.focusCycleRounds != _intervals.rounds) {
-      await habits.update(
-        habit.copyWith(
-          focusMinutes: _minutes,
-          focusBreakMinutes: breakMinutes,
-          focusLongBreakMinutes: _intervals.longBreak,
-          focusCycleRounds: _intervals.rounds,
+      final breakMinutes = _mode == FocusMode.pomodoro ? _breakMinutes : 0;
+      final habits = context.read<HabitsController>();
+      final habit = habits.byId(_habitId);
+      if (habit == null) {
+        final settings = context.read<SettingsController>();
+        await settings.rememberFocusSetup(
+          _minutes,
+          breakMinutes,
+        );
+        await settings.setFocusLongBreak(_intervals.longBreak);
+        await LocalStore.writeSetting('plusFocusCycleRounds', _intervals.rounds);
+      } else if (habit.focusMinutes != _minutes ||
+          habit.focusBreakMinutes != breakMinutes ||
+          habit.focusLongBreakMinutes != _intervals.longBreak || habit.focusCycleRounds != _intervals.rounds) {
+        await habits.update(
+          habit.copyWith(
+            focusMinutes: _minutes,
+            focusBreakMinutes: breakMinutes,
+            focusLongBreakMinutes: _intervals.longBreak,
+            focusCycleRounds: _intervals.rounds,
+          ),
+        );
+      }
+      if (!mounted) return;
+      AppNavigator.pop();
+      AppNavigator.push(
+        FocusPage(
+          startHabitId: _habitId,
+          startMinutes: _minutes,
+          breakMinutes: breakMinutes,
+          startLabel: _label,
         ),
+        fade: true,
+        name: FocusPage.routeName,
       );
-    }
-    if (!mounted) return;
-    AppNavigator.pop();
-    AppNavigator.push(
-      FocusPage(
-        startHabitId: _habitId,
-        startMinutes: _minutes,
-        breakMinutes: breakMinutes,
-        startLabel: _label,
-      ),
-      fade: true,
-      name: FocusPage.routeName,
-    );
     } finally {
       _starting = false;
     }
