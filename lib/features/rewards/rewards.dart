@@ -22,6 +22,9 @@ class Rewards {
   static Rewards load() => Rewards(raw);
   final String source;
   bool enabled = false;
+  bool? _achievementsEnabled;
+  bool get achievementsEnabled => _achievementsEnabled ?? enabled;
+  set achievementsEnabled(bool value) => _achievementsEnabled = value;
   final categories = <String, int>{};
   final items = <Entry>[];
   final goals = <Entry>[];
@@ -32,6 +35,7 @@ class Rewards {
     final data = jsonDecode(source) as Entry;
     categories.addAll(Map<String,int>.from(data['categories'] ?? {}));
     enabled = data['enabled'] == true;
+    achievementsEnabled = data['achievementsEnabled'] as bool? ?? enabled;
     items.addAll((data['items'] as List).cast<Entry>());
     goals.addAll((data['goals'] as List).cast<Entry>());
     history.addAll((data['history'] as List).cast<Entry>());
@@ -40,12 +44,41 @@ class Rewards {
   Future<bool> save() async {
     if (raw != source) return false;
     await LocalStore.writeSetting(key, jsonEncode({
-      'enabled': enabled, 'categories': categories, 'items': items, 'goals': goals, 'history': history,
+      'enabled': enabled, 'achievementsEnabled': achievementsEnabled, 'categories': categories, 'items': items, 'goals': goals, 'history': history,
     }));
     return true;
   }
 
-  Entry? linked(String id) => items.where((e) => e['habit'] == id).firstOrNull;
+  void removeCategory(String name) {
+    categories.remove(name);
+    for (final e in [...items, ...goals]) {
+      if (e['group'] == name) e['group'] = '';
+    }
+  }
+
+  void renameCategory(String old, String name, int color) {
+    final reordered = {for (final e in categories.entries)
+      if (e.key == old) name: color else e.key: e.value};
+    categories..clear()..addAll(reordered);
+    for (final e in [...items, ...goals]) {
+      if (e['group'] == old) e['group'] = name;
+    }
+  }
+
+  void removeItem(Entry e, {required bool inventory}) {
+    if (inventory) {
+      e['credit'] = 0;
+      if (e['archived'] == true) items.remove(e);
+    } else if (allowance(e) > 0) {
+      e['archived'] = true;
+      e['habit'] = '';
+      e['uid'] ??= DateTime.now().microsecondsSinceEpoch.toString();
+    } else {
+      items.remove(e);
+    }
+  }
+
+  Entry? linked(String id) => items.where((e) => e['habit'] == id && e['archived'] != true).firstOrNull;
   bool unlocked(String id, String day) =>
       history.any((e) => e['habit'] == id && e['day'] == day && (e['delta'] < 0 || e['used'] == true));
 
@@ -68,7 +101,7 @@ class Rewards {
     }
     final price = item['price'] as int;
     final id = item['habit'] as String;
-    if (!enabled || !items.contains(item) || price <= 0 || balance(earned) < price ||
+    if (!enabled || item['archived'] == true || !items.contains(item) || price <= 0 || balance(earned) < price ||
         stock(item) == 0 ||
         (!item.containsKey('minutes') && id.isNotEmpty && unlocked(id, day.dayKey))) return false;
     if (stock(item) > 0) item['stock'] = stock(item) - 1;
@@ -81,7 +114,7 @@ class Rewards {
   }
 
   bool award(Entry goal, int progress) {
-    if (!enabled || goal['won'] == true || progress < goal['target']) return false;
+    if (!achievementsEnabled || goal['won'] == true || progress < goal['target']) return false;
     goal['won'] = true;
     history.insert(0, {'name': goal['name'], 'delta': goal['price'],
       'day': AppClock.today().dayKey, 'habit': ''});

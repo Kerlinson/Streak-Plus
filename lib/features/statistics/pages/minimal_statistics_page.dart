@@ -1,3 +1,4 @@
+import 'package:streak/features/statistics/widgets/multi_stats_filter.dart';
 import 'package:streak/features/rewards/rewards_page.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -58,14 +59,18 @@ class MinimalStatisticsPage extends StatefulWidget {
 
 class _MinimalStatisticsPageState extends State<MinimalStatisticsPage> {
   int _year = AppClock.now().year;
+  StatsScope _scope = const StatsScope();
   String? _habitId;
+  void _quick(String? id) => setState(() {
+    _scope = id == null ? const StatsScope() : StatsScope(keys: {id});
+  });
 
   ({List<Habit> habits, String? id, int year})? _key;
   HabitStats _stats = HabitStats.empty;
 
   HabitStats _statsFor(List<Habit> scoped, List<Habit> all) {
     if (!TickerMode.valuesOf(context).enabled) return _stats;
-    final key = (habits: all, id: _habitId, year: _year);
+    final key = (habits: all, id: _scope.signature, year: _year);
     if (_key != key) {
       _key = key;
       if (HabitStats.isLight(scoped)) {
@@ -110,16 +115,12 @@ class _MinimalStatisticsPageState extends State<MinimalStatisticsPage> {
             );
           }
 
-          if (_habitId != null && controller.byId(_habitId!) == null) {
-            _habitId = null;
-          }
-          final scoped = _habitId == null
-              ? HabitStats.counted(all)
-              : [controller.byId(_habitId!)!];
+          final scoped = _scope.habits(all);
+          _habitId = !_scope.all && scoped.length == 1 ? scoped.first.id : null;
           final habit = _habitId == null ? null : scoped.first;
           final accent = habit?.color.shownIn(context) ?? context.colors.primary;
           final stats = _statsFor(scoped, all);
-          final ranked = _ranking(all, stats);
+          final ranked = _ranking(scoped, stats);
 
           final wide = isWideLayout(context);
 
@@ -132,20 +133,22 @@ class _MinimalStatisticsPageState extends State<MinimalStatisticsPage> {
                   MinimalTitle(title: context.l10n.statistics),
                   const RoomEntry(),
               const RewardLinks(),
-                  if (all.length > 1) ...[
+              MultiStatsFilter(habits: all,scope: _scope,
+                onChanged: (value) => setState(() => _scope = value)),
+                  if (all.length > 1 && (_scope.all || (!_scope.categories && _scope.keys.length == 1))) ...[
                     MinimalChips(
                       children: [
                         MinimalChip(
                           label: context.l10n.all,
-                          active: _habitId == null,
-                          onTap: () => setState(() => _habitId = null),
+                          active: _scope.all,
+                          onTap: () => _quick(null),
                         ),
                         for (final entry in all)
                           MinimalChip(
                             label: entry.name,
                             tint: entry.color,
                             active: _habitId == entry.id,
-                            onTap: () => setState(() => _habitId = entry.id),
+                            onTap: () => _quick(entry.id),
                           ),
                       ],
                     ),
@@ -258,7 +261,7 @@ class _MinimalStatisticsPageState extends State<MinimalStatisticsPage> {
                         ],
                       ),
                     ),
-                  ?_focusSection(context, _habitId),
+                  ?_focusSection(context, _habitId, _scope.all ? null : scoped.map((h) => h.id).toSet()),
                   if (_habitId == null && ranked.length > 1)
                     MinimalSection(
                       title: context.l10n.by_habit,
@@ -292,18 +295,16 @@ class _MinimalStatisticsPageState extends State<MinimalStatisticsPage> {
   }
 }
 
-Widget? _focusSection(BuildContext context, String? habitId) {
+Widget? _focusSection(BuildContext context, String? habitId, Set<String>? ids) {
   if (!context.watch<SettingsController>().focusEnabled) return null;
   context.select<FocusController, int>((f) => f.revision);
   final focus = context.read<FocusController>();
   if (focus.sessionCount == 0) return null;
 
-  final sessions = habitId == null
-      ? focus.sessionCount
-      : focus.sessions.where((s) => s.habitId == habitId).length;
-  final seconds = habitId == null
-      ? focus.totalSeconds
-      : focus.secondsForHabit(habitId);
+  final filtered = focus.sessions.where((s) => ids == null || ids.contains(s.habitId));
+  final sessions = filtered.length;
+  final seconds = filtered.fold(0,(n,s) => n + s.seconds);
+  final canOpen = ids == null || habitId != null;
 
   return MinimalSection(
     title: context.l10n.focus,
@@ -313,13 +314,13 @@ Widget? _focusSection(BuildContext context, String? habitId) {
           icon: LucideIcons.timer,
           label: context.l10n.focus_total,
           value: formatHoursShort(seconds),
-          onTap: () => AppNavigator.push(FocusStatsPage(habitId: habitId)),
+          onTap: canOpen ? () => AppNavigator.push(FocusStatsPage(habitId: habitId)) : null,
         ),
         MinimalTile(
           icon: LucideIcons.circlePlay,
           label: context.l10n.focus_sessions,
           value: '$sessions',
-          onTap: () => AppNavigator.push(FocusStatsPage(habitId: habitId)),
+          onTap: canOpen ? () => AppNavigator.push(FocusStatsPage(habitId: habitId)) : null,
         ),
       ],
     ),

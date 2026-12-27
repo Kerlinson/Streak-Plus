@@ -1,3 +1,4 @@
+import 'package:streak/features/statistics/widgets/multi_stats_filter.dart';
 import 'package:streak/features/rewards/rewards_page.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -43,7 +44,11 @@ class StatisticsPage extends StatefulWidget {
 
 class _StatisticsPageState extends State<StatisticsPage> {
   int _year = AppClock.now().year;
+  StatsScope _scope = const StatsScope();
   String? _habitId;
+  void _quick(String? id) => setState(() {
+    _scope = id == null ? const StatsScope() : StatsScope(keys: {id});
+  });
   final _scrolled = ValueNotifier(false);
 
   @override
@@ -60,7 +65,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
 
   HabitStats _statsFor(List<Habit> scoped, List<Habit> all) {
     if (!TickerMode.valuesOf(context).enabled) return _stats;
-    final key = (habits: all, id: _habitId, year: _year);
+    final key = (habits: all, id: _scope.signature, year: _year);
     if (_statsKey != key) {
       _statsKey = key;
       if (HabitStats.isLight(scoped)) {
@@ -106,12 +111,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
             );
           }
 
-          if (_habitId != null && controller.byId(_habitId!) == null) {
-            _habitId = null;
-          }
-          final scoped = _habitId == null
-              ? HabitStats.counted(all)
-              : [controller.byId(_habitId!)!];
+          final scoped = _scope.habits(all);
+          _habitId = !_scope.all && scoped.length == 1 ? scoped.first.id : null;
           final accent =
               _habitId == null ? context.colors.primary : scoped.first.color;
           final stats = _statsFor(scoped, all);
@@ -127,10 +128,12 @@ class _StatisticsPageState extends State<StatisticsPage> {
             children: spanned(context, [
               const RoomEntry(),
               const RewardLinks(),
-              HabitFilter(
+              MultiStatsFilter(habits: all,scope: _scope,
+                onChanged: (value) => setState(() => _scope = value)),
+              if (_scope.all || (!_scope.categories && _scope.keys.length == 1)) HabitFilter(
                 habits: all,
                 selected: _habitId,
-                onSelected: (id) => setState(() => _habitId = id),
+                onSelected: _quick,
               ),
               const SizedBox(height: 16),
               YearNavigator(
@@ -235,7 +238,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                       0) ...[
                 const SizedBox(height: 12),
                 StatReveal(
-                  child: _FocusStats(habitId: _habitId, accent: accent),
+                  child: _FocusStats(habitId: _habitId, ids: _scope.all ? null : scoped.map((h) => h.id).toSet(), accent: accent),
                 ),
               ],
               const SizedBox(height: 16),
@@ -307,21 +310,21 @@ class _StatisticsPageState extends State<StatisticsPage> {
                 ),
               ),
 
-              if (_habitId == null && all.length > 1) ...[
+              if (scoped.length > 1) ...[
                 const SizedBox(height: 16),
                 StatReveal(
                   child: StatCard(
                     title: context.l10n.by_habit,
                     icon: LucideIcons.chartPie,
                     color: accent,
-                    child: HabitDonut(entries: _ranking(context, all, stats)),
+                    child: HabitDonut(entries: _ranking(context, scoped, stats)),
                   ),
                 ),
                 const SizedBox(height: 16),
                 StatReveal(
                   child: _RankingCard(
                     accent: accent,
-                    entries: _ranking(context, all, stats, limit: all.length),
+                    entries: _ranking(context, scoped, stats, limit: scoped.length),
                   ),
                 ),
               ],
@@ -679,7 +682,8 @@ class _ChartPlaceholder extends StatelessWidget {
 }
 
 class _FocusStats extends StatelessWidget {
-  const _FocusStats({required this.habitId, required this.accent});
+  const _FocusStats({required this.habitId, required this.ids, required this.accent});
+  final Set<String>? ids;
 
   final String? habitId;
   final Color accent;
@@ -688,17 +692,15 @@ class _FocusStats extends StatelessWidget {
   Widget build(BuildContext context) {
     context.select<FocusController, int>((f) => f.revision);
     final focus = context.read<FocusController>();
-    final seconds = habitId == null
-        ? focus.totalSeconds
-        : focus.secondsForHabit(habitId!);
-    final sessions = habitId == null
-        ? focus.sessionCount
-        : focus.sessions.where((s) => s.habitId == habitId).length;
+    final filtered = focus.sessions.where((s) => ids == null || ids!.contains(s.habitId));
+    final seconds = filtered.fold(0,(n,s) => n + s.seconds);
+    final sessions = filtered.length;
+    final canOpen = ids == null || habitId != null;
 
     return Semantics(
       button: true,
       child: GestureDetector(
-        onTap: () => AppNavigator.push(FocusStatsPage(habitId: habitId)),
+        onTap: canOpen ? () => AppNavigator.push(FocusStatsPage(habitId: habitId)) : null,
         child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -720,7 +722,7 @@ class _FocusStats extends StatelessWidget {
                 label: context.l10n.focus_sessions,
               ),
             ),
-            if (context.watch<SettingsController>().focusDailyGoal > 0) ...[
+            if (ids == null && context.watch<SettingsController>().focusDailyGoal > 0) ...[
               const SizedBox(width: 12),
               Expanded(
                 child: MiniStat(

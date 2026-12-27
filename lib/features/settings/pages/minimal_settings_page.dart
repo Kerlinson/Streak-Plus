@@ -63,7 +63,6 @@ class MinimalSettingsPage extends StatelessWidget {
               ),
             ],
           ),
-      const RewardsTile(),
           const SizedBox(height: 14),
           SoftCard(
             children: [
@@ -707,15 +706,7 @@ class _PreferencesPage extends StatelessWidget {
                   onChanged: settings.setSmartTitles,
                 ),
               ),
-            SoftRow(
-              icon: LucideIcons.sofa,
-              title: context.l10n.gamification_beta,
-              subtitle: context.l10n.island_enable_sub,
-              trailing: _SoftSwitch(
-                value: settings.islandEnabled,
-                onChanged: settings.setIslandEnabled,
-              ),
-            ),
+            const RewardsTile(),
             SoftRow(
               icon: LucideIcons.calendarClock,
               title: context.l10n.plan_day,

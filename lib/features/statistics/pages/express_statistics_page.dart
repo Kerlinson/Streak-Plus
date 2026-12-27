@@ -1,3 +1,4 @@
+import 'package:streak/features/statistics/widgets/multi_stats_filter.dart';
 import 'package:streak/features/rewards/rewards_page.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -48,7 +49,11 @@ class ExpressStatisticsPage extends StatefulWidget {
 class _ExpressStatisticsPageState extends State<ExpressStatisticsPage> {
   int _tab = 0;
   int _year = AppClock.now().year;
+  StatsScope _scope = const StatsScope();
   String? _habitId;
+  void _quick(String? id) => setState(() {
+    _scope = id == null ? const StatsScope() : StatsScope(keys: {id});
+  });
 
   ({List<Habit> habits, String? id, int year})? _statsKey;
   HabitStats _stats = HabitStats.empty;
@@ -58,7 +63,7 @@ class _ExpressStatisticsPageState extends State<ExpressStatisticsPage> {
 
   HabitStats _statsFor(List<Habit> scoped, List<Habit> all) {
     if (!TickerMode.valuesOf(context).enabled) return _stats;
-    final key = (habits: all, id: _habitId, year: _year);
+    final key = (habits: all, id: _scope.signature, year: _year);
     if (_statsKey != key) {
       _statsKey = key;
       if (HabitStats.isLight(scoped)) {
@@ -98,12 +103,8 @@ class _ExpressStatisticsPageState extends State<ExpressStatisticsPage> {
             );
           }
 
-          if (_habitId != null && controller.byId(_habitId!) == null) {
-            _habitId = null;
-          }
-          final scoped = _habitId == null
-              ? HabitStats.counted(all)
-              : [controller.byId(_habitId!)!];
+          final scoped = _scope.habits(all);
+          _habitId = !_scope.all && scoped.length == 1 ? scoped.first.id : null;
           final accent = _habitId == null
               ? context.colors.primary
               : scoped.first.color;
@@ -128,10 +129,12 @@ class _ExpressStatisticsPageState extends State<ExpressStatisticsPage> {
                   const SizedBox(height: 16),
                   const RoomEntry(),
               const RewardLinks(),
-                  _HabitScope(
+              MultiStatsFilter(habits: all,scope: _scope,
+                onChanged: (value) => setState(() => _scope = value)),
+                  if (_scope.all || (!_scope.categories && _scope.keys.length == 1)) _HabitScope(
                     habits: all,
                     selected: _habitId,
-                    onSelected: (id) => setState(() => _habitId = id),
+                    onSelected: _quick,
                   ),
                   const SizedBox(height: 14),
                   _Header(
@@ -180,7 +183,7 @@ class _ExpressStatisticsPageState extends State<ExpressStatisticsPage> {
                       key: ValueKey(_tab),
                       builder: (context) {
                         final items = _tab == 0
-                            ? _overview(context, stats, scoped, all, accent)
+                            ? _overview(context, stats, scoped, scoped, accent)
                             : _activity(context, stats, scoped, accent);
                         if (wide) {
                           return ExpressReveal(
@@ -229,9 +232,11 @@ class _ExpressStatisticsPageState extends State<ExpressStatisticsPage> {
         ),
     ]..sort((a, b) => b.count.compareTo(a.count));
     final entries = ranked.where((e) => e.count > 0).toList();
-    final sessions = _habitId == null
-        ? focus.sessionCount
-        : focus.sessions.where((s) => s.habitId == _habitId).length;
+    final ids = scoped.map((h) => h.id).toSet();
+    final filtered = focus.sessions.where((s) => _scope.all || ids.contains(s.habitId));
+    final sessions = filtered.length;
+    final seconds = filtered.fold(0,(n,s) => n + s.seconds);
+    final canOpen = _scope.all || _habitId != null;
 
     return [
       _ConsistencyHero(stats: stats, accent: accent),
@@ -342,12 +347,10 @@ class _ExpressStatisticsPageState extends State<ExpressStatisticsPage> {
               icon: LucideIcons.timer,
               label: context.l10n.focus_total,
               value: formatHoursShort(
-                _habitId == null
-                    ? focus.totalSeconds
-                    : focus.secondsForHabit(_habitId!),
+                seconds,
               ),
               tint: accent,
-              onTap: () => AppNavigator.push(FocusStatsPage(habitId: _habitId)),
+              onTap: canOpen ? () => AppNavigator.push(FocusStatsPage(habitId: _habitId)) : null,
             ),
             ExpressStatRow(
               icon: LucideIcons.circlePlay,
@@ -355,7 +358,7 @@ class _ExpressStatisticsPageState extends State<ExpressStatisticsPage> {
               value: '$sessions',
               tint: context.tokens.info,
               shape: ExpressShape.burst,
-              onTap: () => AppNavigator.push(FocusStatsPage(habitId: _habitId)),
+              onTap: canOpen ? () => AppNavigator.push(FocusStatsPage(habitId: _habitId)) : null,
             ),
           ],
         ),

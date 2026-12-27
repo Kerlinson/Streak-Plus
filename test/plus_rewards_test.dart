@@ -7,6 +7,7 @@ import 'package:streak/features/rewards/rewards.dart';
 import 'package:streak/features/todos/widgets/todo_select_bar.dart';
 
 import 'support/app_harness.dart';
+import 'package:streak/features/statistics/widgets/multi_stats_filter.dart';
 
 void main() {
   useEmptyStore();
@@ -85,6 +86,63 @@ void main() {
     expect(saved.balance(120),80);
     expect(saved.redeem(saved.items.single,120,day.add(const Duration(days:1))),isTrue);
     expect(saved.stock(saved.items.single),0);
+  });
+
+  test('category rename and removal preserve purchased inventory and history', () async {
+    final b = Rewards.load()..enabled = true;
+    b.categories['Fun'] = 123;
+    b.categories['Other'] = 456;
+    final item = <String,dynamic>{'name':'Film','price':40,'habit':'h','uid':'film',
+      'minutes':30,'group':'Fun'};
+    b.items.add(item);
+    expect(b.redeem(item,100,day),isTrue);
+    b.renameCategory('Fun','Leisure',789);
+    expect(b.categories.keys.toList(),['Leisure','Other']);
+    expect(item['group'],'Leisure');
+    b.removeCategory('Leisure');
+    expect(item['group'],'');
+    b.removeItem(item,inventory:false);
+    expect(item['archived'],isTrue);
+    expect(b.linked('h'),isNull);
+    expect(b.allowance(item),1800);
+    expect(b.redeem(item,100,day),isFalse);
+    await b.save();
+    await coldStart();
+    final restored = Rewards.load();
+    expect(restored.balance(100),60);
+    expect(restored.allowance(restored.items.single),1800);
+    restored.removeItem(restored.items.single,inventory:true);
+    expect(restored.items,isEmpty);
+    expect(restored.balance(100),60);
+  });
+
+  test('independent achievement and reward settings persist', () async {
+    final b = Rewards.load()..enabled = false..achievementsEnabled = true;
+    final goal = <String,dynamic>{'name':'Read','target':1,'price':5};
+    b.goals.add(goal);
+    expect(b.award(goal,1),isTrue);
+    await b.save();
+    await coldStart();
+    final restored = Rewards.load();
+    expect(restored.enabled,isFalse);
+    expect(restored.achievementsEnabled,isTrue);
+    restored.achievementsEnabled = false;
+    expect(await restored.save(),isTrue);
+    expect(Rewards.load().balance(0),5);
+  });
+
+  test('statistics scope supports multiple categories and habits', () {
+    final habits = [
+      testHabit(id:'a',name:'Read',category:'Study'),
+      testHabit(id:'b',name:'Walk',category:'Health'),
+      testHabit(id:'c',name:'Draw',category:'Art'),
+    ];
+    const byGroup = StatsScope(categories:true,keys:{'Study','Art'});
+    expect(byGroup.habits(habits).map((h) => h.id),['a','c']);
+    expect(byGroup.remove('Study').habits(habits).map((h) => h.id),['c']);
+    const byId = StatsScope(keys:{'a','b'});
+    expect(byId.habits(habits).map((h) => h.id),['a','b']);
+    expect(const StatsScope().habits(habits),habits);
   });
 
   testWidgets('shop and inventory accessible with no habits', (tester) async {

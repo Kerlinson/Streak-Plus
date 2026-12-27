@@ -67,7 +67,6 @@ class ExpressSettingsPage extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 22),
-      const RewardsTile(),
       if (listed)
         ExpressGroup(
           children: [
@@ -835,13 +834,7 @@ List<Widget> _preferenceTiles(BuildContext context) {
             value: settings.smartTitles,
             onChanged: settings.setSmartTitles,
           ),
-        _Toggle(
-          icon: LucideIcons.sofa,
-          title: context.l10n.gamification_beta,
-          subtitle: context.l10n.island_enable_sub,
-          value: settings.islandEnabled,
-          onChanged: settings.setIslandEnabled,
-        ),
+        const RewardsTile(),
         ExpressTile(
           icon: LucideIcons.calendarClock,
           title: context.l10n.plan_day,
