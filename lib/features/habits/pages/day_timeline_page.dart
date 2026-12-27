@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:streak/core/database/local_store.dart';
+import 'package:streak/features/habits/data/agenda_filter.dart';
+import 'package:streak/features/habits/widgets/agenda_filter_sheet.dart';
+import 'package:streak/features/todos/state/todo_tags_controller.dart';
 import 'package:streak/core/widgets/top_fade.dart';
 import 'package:streak/core/utils/amount_format.dart';
 import 'package:intl/intl.dart';
@@ -57,6 +61,58 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
   int _direction = 0;
   int _flip = 0;
   Widget? _page;
+  late AgendaFilter _filter = AgendaFilter.fromMap(LocalStore.settingMap('plusAgendaFilter'));
+  late AgendaView _view = AgendaView.values.where((v) =>
+      v.name == LocalStore.setting('plusAgendaView', '')).firstOrNull ??
+      (context.read<SettingsController>().planMonth ? AgendaView.month : AgendaView.day);
+
+  bool _showHabits(SettingsController settings) => _filter.habits ?? settings.planHabits;
+  bool _showTodos(SettingsController settings) =>
+      settings.todosEnabled && (_filter.todos ?? settings.planTodos);
+
+  void _setView(AgendaView view) {
+    setState(() { _view = view; _flip++; });
+    LocalStore.writeSetting('plusAgendaView', view.name);
+    context.read<SettingsController>().setPlanMonth(view == AgendaView.month);
+  }
+
+  Future<void> _editFilter(List<Habit> habits, SettingsController settings) async {
+    final t = context.l10n;
+    final tags = context.read<TodoTagsController>().tags;
+    final selected = await showModalBottomSheet<AgendaFilter>(
+      context: context, isScrollControlled: true, showDragHandle: true,
+      builder: (_) => FractionallySizedBox(heightFactor: .85, child: AgendaFilterSheet(
+        filter: _filter, defaultHabits: settings.planHabits, defaultTodos: settings.planTodos,
+        todosEnabled: settings.todosEnabled,
+        categories: {'': t.plus_agenda_uncategorized,
+          for (final h in habits) if (h.category.isNotEmpty) h.category: context.categoryLabel(h.category)},
+        groups: {'': t.plus_agenda_uncategorized, for (final tag in tags) tag.id: tag.name},
+      )),
+    );
+    if (selected == null || !mounted) return;
+    setState(() => _filter = selected);
+    await LocalStore.writeSetting('plusAgendaFilter', selected.toMap());
+  }
+
+  Widget _weekOverview(List<Habit> habits, DateTime first, String locale, SettingsController style) {
+    final controller = context.watch<TodosController>();
+    return ListView.builder(
+      padding: context.pagePadding(16, 8, 16, 148), itemCount: 7,
+      itemBuilder: (context, index) {
+        final day = first.addDays(index);
+        final todos = _showTodos(style) ? controller.plannedOn(day) : <Todo>[];
+        final due = habits.where((h) => DayPlan.isDueOn(h, day) && _filter.matchesHabit(h, day));
+        final titles = [...due.map((h) => h.name), ...todos.where(_filter.matchesTodo).map((t) => t.title)];
+        return Card(child: ListTile(
+          title: Text(DateFormat.MMMEd(locale).format(day)),
+          subtitle: Text(titles.isEmpty ? context.l10n.plus_agenda_empty : titles.join(' · '),
+            maxLines: 3, overflow: TextOverflow.ellipsis),
+          trailing: const Icon(LucideIcons.chevronRight),
+          onTap: () { _select(day); _setView(AgendaView.day); },
+        ));
+      },
+    );
+  }
 
   @override
   void dispose() {
@@ -69,7 +125,7 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
 
   DateTime _anchor(DateTime day) {
     final settings = context.read<SettingsController>();
-    return settings.planMonth
+    return _view == AgendaView.month
         ? DateTime(day.year, day.month)
         : day.startOfWeek(settings.weekStart);
   }
@@ -81,7 +137,7 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
       });
 
   void _shift(int by) {
-    if (!context.read<SettingsController>().planMonth) {
+    if (_view != AgendaView.month) {
       return _select(_day.addDays(by * 7));
     }
     final last = DateTime(_day.year, _day.month + by + 1, 0).day;
@@ -158,7 +214,7 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
 
   List<Todo> _todosOf(BuildContext context) {
     final settings = context.watch<SettingsController>();
-    if (!settings.planTodos) return const [];
+    if (!_showTodos(settings)) return const [];
     return context.select<TodosController, List<Todo>>(
       (todos) => todos.plannedOn(_day),
     ).toList()
@@ -314,24 +370,16 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
     final habits = context.watch<HabitsController>().habits;
     final weekStart = context.watch<SettingsController>().weekStart;
     final dueTodos = _todosOf(context);
-    final plan = DayPlan.of(
-      context.watch<SettingsController>().planHabits
-          ? habits
-                .where((h) =>
-                    !(context.watch<SettingsController>().hideTracking &&
-                        h.tracking &&
-                        !h.isScale))
-                .toList()
-          : const [],
-      _day,
-      todos: dueTodos,
-    );
+    final style = context.watch<SettingsController>();
+    final availableHabits = _showHabits(style)
+        ? habits.where((h) => !(style.hideTracking && h.tracking && !h.isScale)).toList()
+        : <Habit>[];
+    final plan = _filter.apply(DayPlan.of(availableHabits, _day, todos: dueTodos), _day);
     final rows = _rows(context, plan);
-    final todos = dueTodos.where((t) => t.minutes == null).toList();
+    final todos = dueTodos.where((t) => t.minutes == null && _filter.matchesTodo(t)).toList();
     final locale = Localizations.localeOf(context).toString();
     final first = _day.startOfWeek(weekStart);
 
-    final style = context.watch<SettingsController>();
     final express = style.isExpressStyle;
     final minimal = style.isMinimalStyle;
     final pushed = ModalRoute.of(context)?.canPop ?? false;
@@ -358,7 +406,7 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
             ? null
             : Text(DateFormat.yMMMM(locale).format(_day)),
         actions: [
-          if (style.planTodos)
+          if (_showTodos(style))
             express
                 ? Padding(
                     padding: EdgeInsets.only(right: _isToday ? 16 : 8),
@@ -427,19 +475,34 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
                     title: DateFormat.yMMMM(locale).format(_day),
                   ),
                 ),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    for (final (view, label) in [
+                      (AgendaView.day, context.l10n.plus_agenda_day),
+                      (AgendaView.week, context.l10n.plus_agenda_week),
+                      (AgendaView.month, context.l10n.plus_agenda_month),
+                    ])
+                      ChoiceChip(label: Text(label), selected: _view == view,
+                        onSelected: (_) => _setView(view)),
+                    IconButton.filledTonal(
+                      tooltip: context.l10n.plus_agenda_filter,
+                      isSelected: _filter.active,
+                      icon: const Icon(LucideIcons.slidersHorizontal),
+                      onPressed: () => _editFilter(habits, style)),
+                  ])),
               TimelineWeekStrip(
                 first: first,
                 selected: _day,
-                habits: habits,
+                habits: availableHabits.where((h) => _filter.categories.isEmpty || _filter.categories.contains(h.category)).toList(),
                 style: style.appStyle,
                 direction: _direction,
                 page: _flip,
-                month: style.planMonth,
+                month: _view == AgendaView.month,
                 onSelected: _select,
                 onShift: _shift,
                 onFold: () {
-                  style.setPlanMonth(!style.planMonth);
-                  setState(() {});
+                  _setView(_view == AgendaView.month ? AgendaView.day : AgendaView.month);
                 },
               ),
               Expanded(
@@ -454,11 +517,12 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
                     enabled: express || minimal,
                     child: Stack(
                     children: [
+                _view == AgendaView.week ? _weekOverview(availableHabits, first, locale, style) :
                 plan.isEmpty && todos.isEmpty
                     ? AppEmptyState(
                         icon: LucideIcons.calendarClock,
                         title: context.l10n.day_timeline_empty,
-                        message: style.planHabits
+                        message: _showHabits(style)
                             ? context.l10n.day_timeline_empty_sub
                             : context.l10n.day_timeline_empty_todos,
                       )

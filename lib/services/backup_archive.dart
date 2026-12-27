@@ -10,6 +10,12 @@ const _files = 'files';
 const backupSettingKeys = {
   'accentColor',
   'plusHiddenTabs',
+  'plusTabOrder',
+  'plusInitialTab',
+  'plusHabitLayout',
+  'plusTodoLayout',
+  'plusAgendaFilter',
+  'plusAgendaView',
   'plusShowSupport',
   'plusShowAbout',
   'appBackground',
