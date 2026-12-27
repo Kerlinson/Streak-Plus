@@ -37,6 +37,8 @@ const backupSettingKeys = {
   'dayCutoff',
   'difficultyOption',
   'focusAlert',
+  'plusFocusAlerts',
+  'plusFocusCycleRounds',
   'focusAutoNext',
   'focusBreakMinutes',
   'focusClockStyle',

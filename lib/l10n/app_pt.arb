@@ -2603,5 +2603,15 @@
   "plus_agenda_apply": "Aplicar",
   "plus_agenda_clear": "Limpar filtros",
   "plus_agenda_empty": "Nenhuma atividade correspondente",
-  "plus_agenda_habits": "Hábitos"
+  "plus_agenda_habits": "Hábitos",
+  "plus_focus_inherit": "Usar intervalos globais",
+  "plus_focus_cycle": "Sessões por ciclo",
+  "plus_focus_disabled": "Desativado",
+  "plus_focus_alerts": "Alertas de foco",
+  "plus_focus_end_sound": "Som ao terminar o foco",
+  "plus_break_end_sound": "Som ao terminar o descanso",
+  "plus_focus_vibration": "Vibração no celular",
+  "plus_focus_alert_volume": "Volume do alerta",
+  "plus_focus_alert_hint": "O som de alerta atual é utilizado. Alertas em segundo plano podem seguir as configurações de notificações do sistema.",
+  "plus_focus_phase_end": "Termina às"
 }

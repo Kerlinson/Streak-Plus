@@ -2081,5 +2081,15 @@
   "plus_agenda_apply": "Apply",
   "plus_agenda_clear": "Clear filters",
   "plus_agenda_empty": "No matching activities",
-  "plus_agenda_habits": "Habits"
+  "plus_agenda_habits": "Habits",
+  "plus_focus_inherit": "Use global intervals",
+  "plus_focus_cycle": "Rounds per cycle",
+  "plus_focus_disabled": "Disabled",
+  "plus_focus_alerts": "Focus alerts",
+  "plus_focus_end_sound": "Sound at end of focus",
+  "plus_break_end_sound": "Sound at end of break",
+  "plus_focus_vibration": "Vibration on mobile",
+  "plus_focus_alert_volume": "Alert volume",
+  "plus_focus_alert_hint": "The existing alert sound is used. Background alerts may follow system notification settings.",
+  "plus_focus_phase_end": "Ends at"
 }
