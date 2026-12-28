@@ -57,12 +57,10 @@ class FocusEndDialog extends StatelessWidget {
               style: sheetBodyStyle(context, size: 14),
             ),
             const SizedBox(height: 24),
-            if (!reached) ...[
+            if (!reached && !addsTime) ...[
               _FocusDialogButton(
                 icon: LucideIcons.circleCheck,
-                label: addsTime
-                    ? context.l10n.focus_end_add_time
-                    : context.l10n.focus_end_complete,
+                label: context.l10n.focus_end_complete,
                 background: color,
                 foreground: color.ink,
                 onTap: () => Navigator.of(context).pop('done'),
@@ -70,15 +68,11 @@ class FocusEndDialog extends StatelessWidget {
               const SizedBox(height: 10),
             ],
             _FocusDialogButton(
-              icon: reached ? LucideIcons.square : LucideIcons.x,
-              label:
-                  reached ? context.l10n.focus_end : context.l10n.focus_end_anyway,
-              background: reached
-                  ? color
-                  : context.colors.surfaceContainerHighest,
-              foreground: reached
-                  ? color.ink
-                  : context.colors.onSurface,
+              icon: reached || addsTime ? LucideIcons.circleCheck : LucideIcons.x,
+              label: reached ? context.l10n.focus_end
+                  : addsTime ? context.l10n.plus_save_end : context.l10n.focus_end_anyway,
+              background: reached || addsTime ? color : context.colors.surfaceContainerHighest,
+              foreground: reached || addsTime ? color.ink : context.colors.onSurface,
               onTap: () => Navigator.of(context).pop('end'),
             ),
             TextButton(onPressed: () => Navigator.of(context).pop('discard'),

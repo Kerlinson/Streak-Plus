@@ -1,4 +1,6 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/services.dart';
+import 'package:streak/features/focus/widgets/focus_dial.dart';
+import 'package:streak/features/focus/widgets/focus_setup_parts.dart' show FocusMode;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:streak/core/i18n/l10n.dart';
@@ -47,7 +49,25 @@ class _SessionMinutesPageState extends State<SessionMinutesPage> {
       ? DurationSource.habit
       : DurationSource.custom;
   late int custom = widget.initial.clamp(0, maxSessionMinutes).toInt();
-  int revision = 0;
+  late final input = TextEditingController(text: '$custom');
+  final editFocus = FocusNode();
+
+  @override
+  void dispose() {
+    input.dispose();
+    editFocus.dispose();
+    super.dispose();
+  }
+
+  void choose(int value) {
+    input.text = '$value';
+    setState(() => custom = value);
+  }
+
+  void edit() {
+    editFocus.requestFocus();
+    input.selection = TextSelection(baseOffset: 0, extentOffset: input.text.length);
+  }
   bool submitted = false;
 
   int get minutes => switch (source) {
@@ -76,7 +96,8 @@ class _SessionMinutesPageState extends State<SessionMinutesPage> {
   @override
   Widget build(BuildContext context) {
     final strings = context.l10n;
-    final valid = minutes >= 0 && minutes <= maxSessionMinutes;
+    final valid = minutes >= 0 && minutes <= maxSessionMinutes &&
+        (source != DurationSource.custom || input.text.isNotEmpty);
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
@@ -102,18 +123,35 @@ class _SessionMinutesPageState extends State<SessionMinutesPage> {
                 option(DurationSource.custom, strings.plus_duration_choose, label(custom)),
                 if (source == DurationSource.custom) ...[
                   const SizedBox(height: 8),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: CupertinoTheme(
-                      data: CupertinoThemeData(brightness: Theme.of(context).brightness),
-                      child: CupertinoTimerPicker(
-                        key: ValueKey(revision),
-                        mode: CupertinoTimerPickerMode.hm,
-                        initialTimerDuration: Duration(minutes: custom),
-                        onTimerDurationChanged: (d) => setState(() => custom = d.inMinutes),
-                      ),
+                  Center(child: LayoutBuilder(builder: (context, box) {
+                    return FocusDial(
+                      mode: custom == 0 ? FocusMode.flow : FocusMode.timer,
+                      minutes: custom.clamp(0, maxSessionMinutes),
+                      breakMinutes: 0,
+                      color: Theme.of(context).colorScheme.primary,
+                      size: box.maxWidth.clamp(0.0, 244.0).toDouble(),
+                      onMinutes: choose,
+                      onCustom: edit,
+                    );
+                  })),
+                  const SizedBox(height: 12),
+                  Center(child: SizedBox(width: 180, child: TextField(
+                    controller: input,
+                    focusNode: editFocus,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(3),
+                    ],
+                    textAlign: TextAlign.center,
+                    decoration: InputDecoration(
+                      labelText: strings.focus_duration,
+                      suffixText: strings.unit_min_short,
+                      border: const OutlineInputBorder(),
                     ),
-                  ),
+                    onChanged: (s) => setState(() => custom = int.tryParse(s) ?? 0),
+                  ))),
+                  const SizedBox(height: 12),
                   Wrap(
                     alignment: WrapAlignment.center,
                     spacing: 8,
@@ -122,10 +160,7 @@ class _SessionMinutesPageState extends State<SessionMinutesPage> {
                         ChoiceChip(
                           label: Text(label(m)),
                           selected: m == custom,
-                          onSelected: (_) => setState(() {
-                            custom = m;
-                            revision++;
-                          }),
+                          onSelected: (_) => choose(m),
                         ),
                     ],
                   ),

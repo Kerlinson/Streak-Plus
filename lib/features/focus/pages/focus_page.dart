@@ -351,7 +351,7 @@ class _FocusPageState extends State<FocusPage> with ShortcutHost {
       context: context,
       builder: (dialog) => FocusEndDialog(
         reached: reached,
-        addsTime: habit?.isTimeAmount ?? false,
+        addsTime: habit?.kind != HabitKind.positive,
         lines: lines,
         accent: habit?.color.shownIn(dialog) ?? Theme.of(dialog).colorScheme.primary,
       ),

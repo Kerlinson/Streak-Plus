@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart' show CupertinoTimerPicker;
+import 'package:streak/features/focus/widgets/focus_dial.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -89,7 +89,11 @@ void main() {
       expect(find.text('No saved session yet'), findsOneWidget);
       await tester.tap(find.text('Choose duration'));
       await tester.pumpAndSettle();
-      final picker = find.byType(CupertinoTimerPicker);
+      final picker = find.byType(FocusDial);
+      await tester.enterText(find.byType(TextField), '37');
+      await tester.pumpAndSettle();
+      expect(tester.widget<FocusDial>(picker).minutes, 37);
+      await tester.ensureVisible(picker);
       if (desktop) {
         final center = tester.getCenter(picker);
         final mouse = await tester.startGesture(
