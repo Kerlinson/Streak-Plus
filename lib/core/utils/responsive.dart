@@ -81,10 +81,12 @@ bool bareRows(BuildContext context) =>
 const desktopScales = [0, 100, 110, 125, 150];
 
 double interfaceScale(Size size, int preference) {
-  final desired = preference == 0
-      ? size.width >= 1800 && size.height >= 1000 ? 1.25
-          : size.width >= 1440 && size.height >= 800 ? 1.10 : 1.0
-      : preference / 100;
+  // Window dimensions are logical pixels, after system scaling. Use both
+  // axes so that a short ultrawide window cannot force oversized controls.
+  final horizontal = (size.width - 1200) / 2880;
+  final vertical = (size.height - 640) / 1760;
+  final adaptive = 1 + (horizontal < vertical ? horizontal : vertical);
+  final desired = preference == 0 ? adaptive : preference / 100;
   // Retain the split at 1200 and keep small windows usable.
   final minimum = size.width >= desktopSplitWidth ? desktopSplitWidth : 560.0;
   return desired.clamp(1.0, 1.5)
