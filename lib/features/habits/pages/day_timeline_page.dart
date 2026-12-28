@@ -61,6 +61,7 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
   int _direction = 0;
   int _flip = 0;
   Widget? _page;
+  final _weekCards = List.generate(7, (_) => GlobalKey());
   late AgendaFilter _filter = AgendaFilter.fromMap(LocalStore.settingMap('plusAgendaFilter'));
   late AgendaView _view = AgendaView.values.where((v) =>
       v.name == LocalStore.setting('plusAgendaView', '')).firstOrNull ??
@@ -96,21 +97,72 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
 
   Widget _weekOverview(List<Habit> habits, DateTime first, String locale, SettingsController style) {
     final controller = context.watch<TodosController>();
-    return ListView.builder(
-      padding: context.pagePadding(16, 8, 16, 148), itemCount: 7,
-      itemBuilder: (context, index) {
-        final day = first.addDays(index);
-        final todos = _showTodos(style) ? controller.plannedOn(day) : <Todo>[];
-        final due = habits.where((h) => DayPlan.isDueOn(h, day) && _filter.matchesHabit(h, day));
-        final titles = [...due.map((h) => h.name), ...todos.where(_filter.matchesTodo).map((t) => t.title)];
-        return Card(child: ListTile(
-          title: Text(DateFormat.MMMEd(locale).format(day)),
-          subtitle: Text(titles.isEmpty ? context.l10n.plus_agenda_empty : titles.join(' · '),
-            maxLines: 3, overflow: TextOverflow.ellipsis),
-          trailing: const Icon(LucideIcons.chevronRight),
-          onTap: () { _select(day); _setView(AgendaView.day); },
-        ));
-      },
+    final colors = context.colors;
+    // Seven cards only: keep all laid out so any selected date can scroll into view.
+    return SingleChildScrollView(
+      padding: context.pagePadding(16, 8, 16, 148),
+      child: Column(children: [
+        for (var index = 0; index < 7; index++)
+          Builder(builder: (context) {
+            final day = first.addDays(index);
+            final selected = day.isSameDay(_day);
+            final todos = _showTodos(style)
+                ? controller.plannedOn(day).where(_filter.matchesTodo)
+                : <Todo>[];
+            final due = habits.where((h) =>
+                DayPlan.isDueOn(h, day) && _filter.matchesHabit(h, day));
+            final titles = [...due.map((h) => h.name), ...todos.map((t) => t.title)];
+            return Padding(
+              key: _weekCards[index],
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Semantics(
+                selected: selected,
+                child: Card(
+                  color: selected ? Color.alphaBlend(
+                      colors.primary.withValues(alpha: .10), colors.surface) : null,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                    side: BorderSide(color: selected ? colors.primary : colors.outlineVariant),
+                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    ListTile(
+                      title: Text(DateFormat.MMMEd(locale).format(day),
+                        style: TextStyle(fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+                      subtitle: selected ? null : Text(
+                        titles.isEmpty ? context.l10n.plus_agenda_empty : titles.join(' · '),
+                        maxLines: 3, overflow: TextOverflow.ellipsis),
+                      trailing: Icon(selected ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+                        color: selected ? colors.primary : null),
+                      onTap: () => _select(day),
+                    ),
+                    if (selected) ...[
+                      if (titles.isEmpty)
+                        Padding(padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Text(context.l10n.plus_agenda_empty)),
+                      for (final habit in due)
+                        ListTile(
+                          dense: true,
+                          leading: HabitGlyph(glyph: habit.icon, color: habit.color.shownIn(context), size: 20),
+                          title: Text(habit.name),
+                        ),
+                      for (final todo in todos)
+                        ListTile(dense: true, leading: const Icon(LucideIcons.listChecks), title: Text(todo.title)),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                        child: Align(alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton.icon(
+                            onPressed: () => _setView(AgendaView.day),
+                            icon: const Icon(LucideIcons.arrowRight, size: 16),
+                            label: Text(context.l10n.plus_agenda_day),
+                          )),
+                      ),
+                    ],
+                  ]),
+                ),
+              ),
+            );
+          }),
+      ]),
     );
   }
 
@@ -130,11 +182,23 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
         : day.startOfWeek(settings.weekStart);
   }
 
-  void _select(DateTime day) => setState(() {
-        _direction = day.atMidnight.compareTo(_day).sign;
-        if (_anchor(day) != _anchor(_day)) _flip++;
-        _day = day.atMidnight;
+  void _select(DateTime day) {
+    setState(() {
+      _direction = day.atMidnight.compareTo(_day).sign;
+      if (_anchor(day) != _anchor(_day)) _flip++;
+      _day = day.atMidnight;
+    });
+    if (_view == AgendaView.week) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _view != AgendaView.week) return;
+        final weekStart = context.read<SettingsController>().weekStart;
+        final index = _day.epochDay - _day.startOfWeek(weekStart).epochDay;
+        final card = _weekCards[index].currentContext;
+        if (card != null) Scrollable.ensureVisible(card,
+          duration: const Duration(milliseconds: 220), alignment: .08);
       });
+    }
+  }
 
   void _shift(int by) {
     if (_view != AgendaView.month) {

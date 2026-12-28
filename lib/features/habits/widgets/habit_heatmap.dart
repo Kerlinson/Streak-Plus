@@ -80,7 +80,11 @@ String heatmapDayLabel(BuildContext context, Habit habit, DateTime date) {
   final state = habit.isCompletedOn(date)
       ? context.l10n.done
       : context.l10n.a11y_not_done;
-  return '${DateFormat.yMMMMd(locale).format(date)}, $state';
+  final entry = habit.completions[date.dayKey];
+  final quantity = habit.kind == HabitKind.quantitative && !habit.isScale &&
+      entry != null && !date.isAfter(AppClock.today())
+      ? ', ${habit.amountText(entry.count)}' : '';
+  return '${DateFormat.yMMMMd(locale).format(date)}, $state$quantity';
 }
 
 class HabitHeatmap extends StatefulWidget {
@@ -525,19 +529,43 @@ class _HabitHeatmapState extends State<HabitHeatmap> {
             : today
                 ? context.colors.primary
                 : context.tokens.muted;
+    final habit = widget.habit;
+    final entry = habit.completions[date.dayKey];
+    final quantity = habit.kind == HabitKind.quantitative && !habit.isScale &&
+        !future && entry != null && (entry.count > 0 || habit.capsAmount);
+    final showValue = quantity && side >= 29;
     return Center(
-      child: Text(
-        widget.period == null ? cardDayNumber(context, date) : '${date.day}',
-        maxLines: 1,
-        overflow: TextOverflow.clip,
-        style: TextStyle(
-          fontSize: date.day == 1
-              ? (side * 0.28).clamp(8.0, 11.0)
-              : (side * 0.36).clamp(9.0, 14.0),
-          fontWeight: filled || today ? FontWeight.w800 : FontWeight.w600,
-          height: 1,
-          color: color,
-          fontFeatures: const [FontFeature.tabularFigures()],
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.15,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              widget.period == null ? cardDayNumber(context, date) : '${date.day}',
+              maxLines: 1,
+              overflow: TextOverflow.clip,
+              style: TextStyle(
+                fontSize: date.day == 1
+                    ? (side * .28).clamp(8.0, 11.0)
+                    : (side * .36).clamp(9.0, 14.0),
+                fontWeight: filled || today ? FontWeight.w800 : FontWeight.w600,
+                height: 1,
+                color: color,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            if (showValue)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(habit.amountText(entry?.count ?? 0),
+                    maxLines: 1,
+                    style: TextStyle(fontSize: (side * .23).clamp(7.0, 10.0),
+                      height: 1.15, fontWeight: FontWeight.w600, color: color)),
+                ),
+              ),
+          ],
         ),
       ),
     );

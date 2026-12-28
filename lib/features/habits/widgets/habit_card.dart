@@ -56,7 +56,9 @@ class HabitCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colors;
-    final doneToday = habit.isCompletedOn(AppClock.now());
+    final today = AppClock.today();
+    final doneToday = habit.isCompletedOn(today);
+    final dailyProgress = habit.dailyProgressOn(today);
     final settings = context.watch<SettingsController>();
     final circleCheck = settings.isCircleCheck;
     final hasCover = CoverImage.exists(habit.coverPath);
@@ -224,14 +226,17 @@ class HabitCard extends StatelessWidget {
                                   children: [
                                     Expanded(
                                       child: StrengthBar(
-                                        value: habit.strength,
-                                        color: habit.color.shownIn(context),
+                                        value: dailyProgress,
+                                        color: habit.capsAmount && !doneToday &&
+                                                (habit.completions[today.dayKey]?.count ?? 0) > habit.goalOn(today)
+                                            ? context.tokens.danger
+                                            : habit.color.shownIn(context),
                                         track: scheme.surfaceContainerHighest,
                                       ),
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
-                                      '${habit.consistency}%',
+                                      '${(dailyProgress * 100).round()}%',
                                       style: TextStyle(
                                         fontSize: 11.5,
                                         fontWeight: FontWeight.w700,

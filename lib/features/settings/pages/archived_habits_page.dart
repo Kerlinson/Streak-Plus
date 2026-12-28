@@ -9,6 +9,7 @@ import 'package:streak/core/i18n/l10n.dart';
 import 'package:streak/core/icons/habit_glyph.dart';
 import 'package:streak/core/routing/app_navigator.dart';
 import 'package:streak/core/utils/app_snackbar.dart';
+import 'package:streak/core/utils/responsive.dart';
 import 'package:streak/core/widgets/app_empty_state.dart';
 import 'package:streak/features/focus/state/focus_controller.dart';
 import 'package:streak/features/habits/data/habit.dart';
@@ -51,6 +52,10 @@ Future<void> confirmHabitRemoval(BuildContext context, List<Habit> items,
   try {
     final bar = messenger.showSnackBar(SnackBar(
       behavior: SnackBarBehavior.floating,
+      width: hasSideRail(context) ? paneWidth : null,
+      margin: hasSideRail(context) ? null : EdgeInsets.fromLTRB(16, 8, 16,
+        MediaQuery.viewInsetsOf(context).bottom > 0 ? 12 :
+        (MediaQuery.sizeOf(context).height * .17).clamp(96.0, 132.0).toDouble()),
       backgroundColor: colors.surfaceContainerHighest,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [

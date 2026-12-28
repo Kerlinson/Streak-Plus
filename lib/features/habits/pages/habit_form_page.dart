@@ -1144,15 +1144,19 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         ]),
       ],
       const SizedBox(height: 26),
-      if (_gate.enabled && (_kind == HabitKind.positive ||
-          (_kind == HabitKind.quantitative && _quantKind == QuantKind.time)))
-        _gate.panel(context, () => setState(() {})),
       SectionLabel(context.l10n.category),
       CategoryPicker(
         selected: _category,
         onSelected: _chooseCategory,
       ),
       if (_category.isNotEmpty) _categorySwitch(),
+      if (_gate.enabled && (_kind == HabitKind.positive ||
+          (_kind == HabitKind.quantitative && _quantKind == QuantKind.time))) ...[
+        const SizedBox(height: 24),
+        SectionLabel(Localizations.localeOf(context).languageCode == 'pt'
+            ? 'Gamificação' : 'Gamification'),
+        _gate.panel(context, () => setState(() {}), color: _color),
+      ],
       const SizedBox(height: 26),
       SectionLabel(context.l10n.icon, key: _lookAnchor),
       IconPicker(
@@ -1551,15 +1555,19 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         ]),
       ],
       const SizedBox(height: 16),
-      if (_gate.enabled && (_kind == HabitKind.positive ||
-          (_kind == HabitKind.quantitative && _quantKind == QuantKind.time)))
-        _gate.panel(context, () => setState(() {})),
       SectionLabel(context.l10n.category),
       CompactCategoryPicker(
         selected: _category,
         onSelected: _chooseCategory,
       ),
       if (_category.isNotEmpty) _categorySwitch(),
+      if (_gate.enabled && (_kind == HabitKind.positive ||
+          (_kind == HabitKind.quantitative && _quantKind == QuantKind.time))) ...[
+        const SizedBox(height: 24),
+        SectionLabel(Localizations.localeOf(context).languageCode == 'pt'
+            ? 'Gamificação' : 'Gamification'),
+        _gate.panel(context, () => setState(() {}), color: _color),
+      ],
       const SizedBox(height: 16),
       SectionLabel(context.l10n.icon),
       CompactIconPicker(
@@ -1981,15 +1989,19 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
               ]),
             ],
             const SizedBox(height: 20),
-            if (_gate.enabled && (_kind == HabitKind.positive ||
-          (_kind == HabitKind.quantitative && _quantKind == QuantKind.time)))
-        _gate.panel(context, () => setState(() {})),
-      SectionLabel(context.l10n.category),
+            SectionLabel(context.l10n.category),
             CategoryPicker(
               selected: _category,
               onSelected: _chooseCategory,
             ),
             if (_category.isNotEmpty) _categorySwitch(),
+            if (_gate.enabled && (_kind == HabitKind.positive ||
+                (_kind == HabitKind.quantitative && _quantKind == QuantKind.time))) ...[
+              const SizedBox(height: 24),
+              SectionLabel(Localizations.localeOf(context).languageCode == 'pt'
+                  ? 'Gamificação' : 'Gamification'),
+              _gate.panel(context, () => setState(() {}), color: _color),
+            ],
             const SizedBox(height: 20),
             SectionLabel(context.l10n.icon),
             IconPicker(

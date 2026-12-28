@@ -452,7 +452,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
     };
     final shortcut = shortcuts[settings.minimalShortcut];
     return Scaffold(
-      extendBodyBehindAppBar: classic,
+      extendBodyBehindAppBar: false,
       floatingActionButton: express && !_reordering
           ? Padding(
               padding: EdgeInsets.only(bottom: wide ? 0 : 74),
@@ -979,7 +979,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
             },
           ),
           ),
-          if (classic) HeaderBlur(scrolled: _scrolled),
+          if (classic) HeaderBlur(scrolled: _scrolled, height: 20),
           if (minimal && !_reordering && settings.viewSwitcher && (settings.autoToday || calendar))
             Positioned(
               left: 0,

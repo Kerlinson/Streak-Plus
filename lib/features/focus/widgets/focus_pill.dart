@@ -117,15 +117,22 @@ class FocusPill extends StatelessWidget {
   }
 }
 
-void openFocus(BuildContext context) => context.read<FocusController>().isActive
-    ? AppNavigator.push(
-        const FocusPage(),
-        fade: true,
-        name: FocusPage.routeName,
-      )
-    : AppNavigator.push(const FocusSetupPage(), fullscreenDialog: true);
+const focusSetupRouteName = 'focus-setup';
+
+void openFocus(BuildContext context) {
+  if (AppNavigator.hasOpenRoute(focusSetupRouteName) ||
+      AppNavigator.hasOpenRoute(FocusPage.routeName)) return;
+  if (context.read<FocusController>().isActive) {
+    AppNavigator.push(const FocusPage(), fade: true, name: FocusPage.routeName);
+  } else {
+    AppNavigator.push(const FocusSetupPage(),
+        fullscreenDialog: true, name: focusSetupRouteName);
+  }
+}
 
 Future<void> pushFocus(BuildContext context, FocusPage start) async {
+  if (AppNavigator.hasOpenRoute(focusSetupRouteName) ||
+      AppNavigator.hasOpenRoute(FocusPage.routeName)) return;
   final focus = context.read<FocusController>();
   if (focus.isActive) {
     final same = start.startTodoId.isNotEmpty

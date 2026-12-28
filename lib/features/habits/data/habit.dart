@@ -767,6 +767,23 @@ class Habit {
     return (count / target).clamp(0.0, 1.0);
   }
 
+  /// Daily goal progress, independent of the historical [strength] score.
+  /// For maximum goals this is the fraction of the allowed amount used.
+  double dailyProgressOn(DateTime date) {
+    final entry = completions[date.dayKey];
+    if (hasSubsteps) {
+      final target = anySteps ? stepsNeeded.clamp(1, substeps.length) : substeps.length;
+      final checked = substeps.where((step) => entry?.steps.contains(step.id) ?? false).length;
+      return (checked / target).clamp(0.0, 1.0).toDouble();
+    }
+    if (kind != HabitKind.quantitative || isScale || acceptsAnyAmount) {
+      return isCompletedOn(date) ? 1 : 0;
+    }
+    final target = goalOn(date);
+    if (target <= 0) return isCompletedOn(date) ? 1 : 0;
+    return ((entry?.count ?? 0) / target).clamp(0.0, 1.0).toDouble();
+  }
+
   late final double strength = _strength();
 
   double _strength() {

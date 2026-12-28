@@ -24,6 +24,7 @@ import 'package:streak/core/express/express_button.dart';
 import 'package:streak/core/express/express_surface.dart';
 import 'package:streak/features/habits/data/category.dart';
 import 'package:streak/features/todos/data/todo.dart';
+import 'package:streak/features/todos/data/todo_period.dart';
 import 'package:streak/features/todos/data/todo_groups.dart';
 import 'package:streak/features/todos/state/todo_tags_controller.dart';
 import 'package:streak/features/todos/state/todos_controller.dart';
@@ -73,6 +74,7 @@ class _TodosPageState extends State<TodosPage>
 
   bool _showCompleted = false;
   bool _searching = false;
+  TodoPeriod _period = TodoPeriod.all;
   late bool _folders = context.read<TodoTagsController>().projects.isNotEmpty &&
       context.read<SettingsController>().todoPapers &&
       LocalStore.setting('todoFolders', true);
@@ -113,6 +115,8 @@ class _TodosPageState extends State<TodosPage>
   }
 
   bool _matches(Todo todo) {
+    if (!matchesTodoPeriod(todo, _period, AppClock.today(),
+        context.read<SettingsController>().weekStart)) return false;
     if (_query.isNotEmpty && !todo.searchText.contains(_query)) {
       return false;
     }
@@ -295,7 +299,8 @@ class _TodosPageState extends State<TodosPage>
   }
 
   bool get _filtering =>
-      _query.isNotEmpty || _tagFilter != null || _projectFilter != null;
+      _period != TodoPeriod.all || _query.isNotEmpty ||
+      _tagFilter != null || _projectFilter != null;
 
   GlobalKey _card(String id) => _cards.putIfAbsent(id, GlobalKey.new);
 
@@ -1121,6 +1126,26 @@ class _TodosPageState extends State<TodosPage>
                         setState(() => _query = value.trim().toLowerCase()),
                   ),
                 ),
+              if (!_folders && !_selecting)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  child: Wrap(
+                    spacing: 8, runSpacing: 6,
+                    children: [
+                      for (final (period, label) in [
+                        (TodoPeriod.all, context.l10n.all),
+                        (TodoPeriod.today, context.l10n.today),
+                        (TodoPeriod.week, context.l10n.plus_agenda_week),
+                        (TodoPeriod.month, context.l10n.plus_agenda_month),
+                      ])
+                        ChoiceChip(
+                          label: Text(label),
+                          selected: _period == period,
+                          onSelected: (_) => setState(() => _period = period),
+                        ),
+                    ],
+                  ),
+                ),
               if (papers && !_folders && _projectFilter != null)
                 FadeTransition(
                   opacity: ReverseAnimation(_ghost),
@@ -1189,7 +1214,8 @@ class _TodosPageState extends State<TodosPage>
                         completed.isEmpty &&
                         _projectFilter != null &&
                         _query.isEmpty &&
-                        _tagFilter == null
+                        _tagFilter == null &&
+                        _period == TodoPeriod.all
                     ? TodoEmptyFolder(
                         key: const ValueKey('empty-folder'),
                         project: openProject,

@@ -18,6 +18,17 @@ class AppNavigator {
 
   static final paneOpen = ValueNotifier<bool>(false);
 
+  // Named pages such as Focus have a single instance, even on split desktop.
+  static final _namedRoutes = <String, TransitionRoute<dynamic>>{};
+
+  static bool hasOpenRoute(String name) {
+    final current = _namedRoutes[name];
+    if (current == null) return false;
+    if (current.navigator?.mounted == true) return true;
+    _namedRoutes.remove(name);
+    return false;
+  }
+
   static NavigatorState? get _pane {
     final root = key.currentState;
     if (root == null || root.canPop()) return null;
@@ -30,11 +41,26 @@ class AppNavigator {
     bool fade = false,
     String? name,
   }) {
+    if (name != null && hasOpenRoute(name)) return Future<T?>.value();
     final pane = page is FullWidthPage ? null : _pane;
     final target = pane ?? key.currentState!;
-    return target.push<T>(
-      route(page, fullscreenDialog: fullscreenDialog, fade: fade, name: name),
-    );
+    final next = route<T>(page,
+        fullscreenDialog: fullscreenDialog, fade: fade, name: name);
+    if (name == null) return target.push<T>(next);
+
+    _namedRoutes[name] = next;
+    void release() {
+      if (identical(_namedRoutes[name], next)) _namedRoutes.remove(name);
+    }
+
+    try {
+      final result = target.push<T>(next);
+      next.completed.whenComplete(release);
+      return result;
+    } catch (_) {
+      release();
+      rethrow;
+    }
   }
 
   static Future<T?> pushRoute<T>(Route<T> route) =>
@@ -88,7 +114,7 @@ class AppNavigator {
     return false;
   }
 
-  static Route<T> route<T>(
+  static PageRouteBuilder<T> route<T>(
     Widget page, {
     bool fullscreenDialog = false,
     bool fade = false,

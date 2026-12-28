@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:streak/features/habits/widgets/flag_group.dart';
 import 'package:streak/core/database/local_store.dart';
 import 'package:streak/core/extensions/date_extensions.dart';
 import 'package:streak/core/routing/app_navigator.dart';
@@ -272,12 +274,13 @@ class RewardGate {
     await b.save();
   }
 
-  Widget panel(BuildContext c, VoidCallback refresh) => Card(child: Column(children: [
-    SwitchListTile(
-      title: Text(tr(c, 'Bloquear hábito', 'Lock habit')),
-      subtitle: Text(tr(c, 'Gamificação · Vincular à Loja', 'Gamification · Link to shop')),
-      secondary: const Icon(Icons.lock_outline),
-      value: locked, onChanged: (v) { locked = v; refresh(); },
+  Widget panel(BuildContext c, VoidCallback refresh, {required Color color}) => FlagGroup(children: [
+    HabitFlagToggle(
+      icon: LucideIcons.lock,
+      title: tr(c, 'Bloquear hábito', 'Lock habit'),
+      hint: tr(c, 'Vincular à loja de recompensas', 'Link to the rewards shop'),
+      color: color, value: locked,
+      onChanged: (v) { locked = v; refresh(); },
     ),
     if (locked) ...[
       ListTile(title: Text(tr(c, 'Custo em moedas', 'Coin cost')),
@@ -293,7 +296,7 @@ class RewardGate {
           onChanged: (v) { minutes = v!; refresh(); },
         )),
     ],
-  ]));
+  ]);
 }
 
 Future<int?> rewardFocus(BuildContext c, String id, int requested) async {
