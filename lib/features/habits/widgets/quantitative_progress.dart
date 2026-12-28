@@ -42,7 +42,7 @@ class QuantitativeProgress extends StatelessWidget {
       clock: habit.isTimeAmount,
       accent: habit.color.shownIn(context),
     );
-    if (result != null && result >= 0 && (result != current || (habit.capsAmount && result == 0)) && context.mounted) {
+    if (result != null && result >= 0 && (result != current || (habit.acceptsZero && result == 0)) && context.mounted) {
       context.read<HabitsController>().setProgress(habit.id, AppClock.now(), result);
     }
   }
@@ -125,7 +125,7 @@ class QuantitativeProgress extends StatelessWidget {
                   color: habit.color.shownIn(context),
                 ),
             },
-            if (habit.capsAmount && count == 0)
+            if (habit.acceptsZero && count == 0)
               TextButton(
                 onPressed: () async {
                   if (habit.isCompletedOn(today)) {

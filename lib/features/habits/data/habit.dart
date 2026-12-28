@@ -343,14 +343,14 @@ class Habit {
 
   // Only close days since opt-in. Maintain a cursor so edits stay effective.
   Habit closeLimitDays(DateTime today) {
-    if (!capsAmount || isArchived || autoZeroDay <= 0 ||
+    if (!acceptsZero || isArchived || autoZeroDay <= 0 ||
         autoZeroDay >= today.epochDay) return this;
     final entries = {...completions};
     var check = this;
     for (var i = math.max(autoZeroDay, createdAt.epochDay); i < today.epochDay; i++) {
       final day = epochDayDate(i);
       if (entries.containsKey(day.dayKey) || check.isOffDay(day)) continue;
-      entries[day.dayKey] = Completion(date: day.dayKey, count: 0, recordedZero: true);
+      entries[day.dayKey] = Completion(date: day.dayKey, count: 0, recordedZero: true, automaticZero: true);
       if (fromLastDone) check = copyWith(completions: {...entries});
     }
     return copyWith(completions: entries, autoZeroDay: today.epochDay);
@@ -620,7 +620,7 @@ class Habit {
   }
 
   bool isDoneEntry(Completion entry) {
-    if (capsAmount && entry.count == 0 && entry.recordedZero) return true;
+    if (acceptsZero && entry.count == 0 && entry.recordedZero) return true;
     if (!hasSubsteps) {
       final past = pastGoals.isEmpty ? null : _pastGoalAt(dayKeyEpoch(entry.date));
       return reaches(entry.count, goal: past);
@@ -634,6 +634,9 @@ class Habit {
 
   bool get acceptsAnyAmount =>
       kind == HabitKind.quantitative && (anyAmount || !hasGoal);
+
+  bool get acceptsZero => capsAmount ||
+      (kind == HabitKind.quantitative && !hasGoal && !isScale);
 
   bool get capsAmount => atMost && kind == HabitKind.quantitative && hasGoal;
 

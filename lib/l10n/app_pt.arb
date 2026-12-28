@@ -2617,5 +2617,7 @@
   "plus_focus_vibration": "Vibração no celular",
   "plus_focus_alert_volume": "Volume do alerta",
   "plus_focus_alert_hint": "O som de alerta atual é utilizado. Alertas em segundo plano podem seguir as configurações de notificações do sistema.",
-  "plus_focus_phase_end": "Termina às"
+  "plus_focus_phase_end": "Termina às",
+  "plus_zero_auto": "0 · Automático",
+  "plus_no_entry": "Sem registro"
 }

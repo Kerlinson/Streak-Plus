@@ -11,6 +11,21 @@ import 'support/app_harness.dart';
 void main() {
   useEmptyStore();
 
+  test('explicit and automatic zero differ from missing no-goal days', () {
+    final today = AppClock.today();
+    final yesterday = epochDayDate(today.epochDay - 1);
+    final h = testHabit(id: 'zero', name: 'Read',
+      kind: HabitKind.quantitative, perDayTarget: 0)
+        .copyWith(autoZeroDay: yesterday.epochDay);
+    expect(h.isCompletedOn(today), isFalse);
+    final manual = h.copyWith(completions: CompletionOps.setProgress(h, today, 0));
+    expect(manual.isCompletedOn(today), isTrue);
+    expect(manual.completions[today.dayKey]!.automaticZero, isFalse);
+    final closed = manual.closeLimitDays(today);
+    expect(closed.completions[yesterday.dayKey]!.automaticZero, isTrue);
+    expect(closed.closeLimitDays(today), same(closed));
+  });
+
   test('daily progress is clamped at the goal, not historical consistency', () {
     final today = AppClock.today();
     final habit = testHabit(id: 'read', name: 'Study',

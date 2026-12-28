@@ -211,7 +211,7 @@ class CompletionOps {
 
   static Map<String, Completion> setProgress(Habit habit, DateTime date, double value) {
     if (_isFuture(date)) return habit.completions;
-    if (value == 0 && habit.capsAmount) {
+    if (value == 0 && habit.acceptsZero) {
       return {
         ...habit.completions,
         date.dayKey: Completion(date: date.dayKey, count: 0, recordedZero: true),

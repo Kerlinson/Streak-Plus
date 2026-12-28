@@ -2095,5 +2095,7 @@
   "plus_focus_vibration": "Vibration on mobile",
   "plus_focus_alert_volume": "Alert volume",
   "plus_focus_alert_hint": "The existing alert sound is used. Background alerts may follow system notification settings.",
-  "plus_focus_phase_end": "Ends at"
+  "plus_focus_phase_end": "Ends at",
+  "plus_zero_auto": "0 · Automatic",
+  "plus_no_entry": "No entry"
 }

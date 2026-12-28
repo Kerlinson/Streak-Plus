@@ -505,7 +505,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         focusOnly: focusOnly, tracking: _tracking || _scale, healthSteps: healthSteps,
         anyAmount: quantitative && _anyAmount && !_atMost,
         atMost: quantitative && !_noGoal && _atMost,
-        autoZeroDay: quantitative && !_noGoal && _atMost && _autoZero
+        autoZeroDay: quantitative && (_noGoal || _atMost) && !_scale && _autoZero
             ? AppClock.today().epochDay : 0,
         anySteps: substeps.isNotEmpty && _anySteps,
         stepsNeeded: _stepsNeeded.clamp(1, substeps.isEmpty ? 1 : substeps.length),
@@ -567,7 +567,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
           keepReminding: _keepsReminding && _keepReminding,
           anyAmount: quantitative && _anyAmount && !_atMost,
           atMost: quantitative && !_noGoal && _atMost,
-        autoZeroDay: quantitative && !_noGoal && _atMost && _autoZero
+        autoZeroDay: quantitative && (_noGoal || _atMost) && !_scale && _autoZero
             ? (latest.autoZeroDay > 0 ? latest.autoZeroDay : today.epochDay) : 0,
           followCategory: _follow,
           anySteps: substeps.isNotEmpty && _anySteps,
@@ -635,7 +635,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         keepReminding: _keepsReminding && _keepReminding,
         anyAmount: quantitative && _anyAmount && !_atMost,
         atMost: quantitative && !_noGoal && _atMost,
-        autoZeroDay: quantitative && !_noGoal && _atMost && _autoZero
+        autoZeroDay: quantitative && (_noGoal || _atMost) && !_scale && _autoZero
             ? AppClock.today().epochDay : 0,
         followCategory: _follow,
         anySteps: substeps.isNotEmpty && _anySteps,
@@ -966,7 +966,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
           color: _color,
           onChanged: (v) => setState(() => _atMost = v),
         ),
-        if (!_noGoal && _atMost) _autoSwitch(),
+        if ((_noGoal || _atMost) && !_scale) _autoSwitch(),
         if (!_noGoal && !_atMost) AnyAmountToggle(
           value: _anyAmount,
           color: _color,
@@ -1335,7 +1335,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
           compact: true,
           onChanged: (v) => setState(() => _atMost = v),
         ),
-        if (!_noGoal && _atMost) _autoSwitch(),
+        if ((_noGoal || _atMost) && !_scale) _autoSwitch(),
         if (!_noGoal && !_atMost) AnyAmountToggle(
           value: _anyAmount,
           color: _color,
@@ -1806,7 +1806,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
                 color: _color,
                 onChanged: (v) => setState(() => _atMost = v),
               ),
-              if (!_noGoal && _atMost) _autoSwitch(),
+              if ((_noGoal || _atMost) && !_scale) _autoSwitch(),
         if (!_noGoal && !_atMost) AnyAmountToggle(
                 value: _anyAmount,
                 color: _color,

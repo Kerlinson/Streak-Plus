@@ -63,7 +63,7 @@ Color heatmapCellColor(
 
   final logged = habit.completions[date.dayKey]?.count ?? 0;
   final count = date.isAfter(today) ? 0.0 : logged;
-  if (habit.capsAmount && count == 0 && habit.isCompletedOn(date)) return habit.color.shownIn(context);
+  if (habit.acceptsZero && count == 0 && habit.isCompletedOn(date)) return habit.color.shownIn(context);
   if (count <= 0) {
     final base = scheme.surfaceContainerHighest;
     final untouched = date.isAfter(today) || habit.isOffDay(date);
@@ -538,7 +538,7 @@ class _HabitHeatmapState extends State<HabitHeatmap> {
     final habit = widget.habit;
     final entry = habit.completions[date.dayKey];
     final quantity = habit.kind == HabitKind.quantitative && !habit.isScale &&
-        !future && entry != null && (entry.count > 0 || habit.capsAmount);
+        !future && entry != null && (entry.count > 0 || entry.recordedZero);
     final showValue = quantity && side >= 29;
     return Center(
       child: MediaQuery.withClampedTextScaling(

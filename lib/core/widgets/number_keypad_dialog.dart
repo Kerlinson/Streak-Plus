@@ -336,7 +336,7 @@ class _NumberKeypadDialogState extends State<_NumberKeypadDialog> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton(
-                    onPressed: () => Navigator.of(context).pop(_value),
+                    onPressed: _text.isEmpty ? null : () => Navigator.of(context).pop(_value),
                     style: FilledButton.styleFrom(
                       backgroundColor: accent,
                       foregroundColor: Colors.white,

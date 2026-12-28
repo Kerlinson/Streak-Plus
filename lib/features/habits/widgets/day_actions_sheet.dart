@@ -199,7 +199,7 @@ class _DayStatus extends StatelessWidget {
       clock: habit.isTimeAmount,
       accent: habit.color.shownIn(context),
     );
-    if (value == null || (value == current && !(habit.capsAmount && value == 0)) || !context.mounted) return;
+    if (value == null || (value == current && !(habit.acceptsZero && value == 0)) || !context.mounted) return;
     await _set(context, habit, value);
   }
 
@@ -243,7 +243,11 @@ class _DayStatus extends StatelessWidget {
         : counted
             ? (goal > 0
                 ? context.l10n.day_amount(amount(count), amount(goal))
-                : amount(count))
+                : habit.completions[date.dayKey]?.automaticZero == true
+                    ? context.l10n.plus_zero_auto
+                    : !habit.completions.containsKey(date.dayKey)
+                        ? context.l10n.plus_no_entry
+                        : amount(count))
             : (done ? context.l10n.done : context.l10n.day_not_done);
     final good = negative ? !relapsed : done;
     final step = quantity ? habit.incrementAmount : 1.0;
