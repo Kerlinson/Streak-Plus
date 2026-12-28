@@ -1,3 +1,4 @@
+import 'package:streak/core/utils/image_import.dart';
 import 'package:streak/features/settings/data/presentation_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
@@ -205,6 +206,12 @@ class SettingsController extends ChangeNotifier {
   late int _appIcon;
   late Set<String> _hiddenTabs;
   late List<String> _tabOrder;
+  bool get optimizeImages => LocalStore.setting(webpPreference, false);
+  Future<void> setOptimizeImages(bool value) async {
+    await LocalStore.writeSetting(webpPreference, value);
+    notifyListeners();
+  }
+
   late int _desktopScale;
   int get desktopScale => _desktopScale;
 

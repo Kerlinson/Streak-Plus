@@ -1,3 +1,4 @@
+import 'package:streak/core/utils/image_import.dart';
 import 'package:streak/features/settings/pages/presentation_settings_page.dart';
 import 'package:flutter/material.dart';
 import 'package:streak/core/utils/responsive.dart';
@@ -16,6 +17,13 @@ class ShortcutVisibility extends StatelessWidget {
     final t = context.l10n;
     return Column(children: [
       const PresentationSettings(),
+      if (supportsOptimization)
+        Consumer<SettingsController>(builder: (_, settings, _) => SwitchListTile(
+          title: Text(t.plus_webp),
+          subtitle: Text(t.plus_webp_hint),
+          value: settings.optimizeImages,
+          onChanged: settings.setOptimizeImages,
+        )),
       if (desktopLayout)
         Consumer<SettingsController>(builder: (_, settings, _) => ExpansionTile(
           leading: const Icon(Icons.aspect_ratio),

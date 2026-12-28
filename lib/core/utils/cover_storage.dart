@@ -1,3 +1,4 @@
+import 'package:streak/core/utils/image_import.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -31,9 +32,9 @@ class CoverStorage {
     final extension = source.split('.').last.toLowerCase();
     final name = extensions.contains(extension) ? extension : 'jpg';
     final dest = '${target.path}/${DateTime.now().millisecondsSinceEpoch}.$name';
-    await File(source).copy(dest);
+    final saved = await importImage(source, dest);
     await _dropTemporary(source);
-    return dest;
+    return saved;
   }
 
   static Future<void> forget(String path) async {

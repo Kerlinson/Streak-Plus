@@ -1,3 +1,4 @@
+import 'package:streak/core/utils/image_import.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -536,9 +537,7 @@ class SettingsActions {
     );
     if (picked == null) return;
     final dir = await appDataDir();
-    final dest =
-        '${dir.path}/profile_${DateTime.now().millisecondsSinceEpoch}.jpg';
-    await File(picked.path).copy(dest);
+    final dest = await importImage(picked.path, '${dir.path}/profile_${DateTime.now().millisecondsSinceEpoch}.jpg', limit: 600);
     final old = settings.profilePhoto;
     await settings.setProfilePhoto(dest);
     if (old.isNotEmpty && old != dest) {
@@ -557,8 +556,7 @@ class SettingsActions {
     );
     if (picked == null) return;
     final dir = await appDataDir();
-    final dest = '${dir.path}/bg_${DateTime.now().millisecondsSinceEpoch}.jpg';
-    await File(picked.path).copy(dest);
+    final dest = await importImage(picked.path, '${dir.path}/bg_${DateTime.now().millisecondsSinceEpoch}.jpg', limit: 1600);
     final old = settings.bgImage;
     await settings.setBackgroundImage(dest);
     await settings.setAppBackground(4);

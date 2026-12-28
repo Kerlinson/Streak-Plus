@@ -25,6 +25,16 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        MethodChannel(messenger, "streak/images", io.flutter.plugin.common.StandardMethodCodec.INSTANCE,
+            messenger.makeBackgroundTaskQueue()).setMethodCallHandler { call, result ->
+            val bytes = call.arguments as? ByteArray
+            if (call.method != "webp" || bytes == null) {
+                result.notImplemented()
+            } else {
+                result.success(runCatching { ImageImport.encode(bytes) }.getOrNull())
+            }
+        }
         NotificationStore.repairFor(applicationContext, buildVersion())
         WidgetRefreshReceiver.schedule(applicationContext)
         wasNight = WidgetConfig.isNight(applicationContext)

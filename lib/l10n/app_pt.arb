@@ -2623,5 +2623,7 @@
   "plus_save_end": "Salvar e encerrar",
   "plus_manage_tags": "Gerenciar projetos e etiquetas",
   "plus_scale_ui": "Escala da interface",
-  "plus_adaptive": "Adaptativa"
+  "plus_adaptive": "Adaptativa",
+  "plus_webp": "Otimizar novas imagens (WebP)",
+  "plus_webp_hint": "Reduz fotos para até 1600 px e mantém o arquivo menor."
 }

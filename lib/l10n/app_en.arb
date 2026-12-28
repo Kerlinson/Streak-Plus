@@ -2101,5 +2101,7 @@
   "plus_save_end": "Save and end",
   "plus_manage_tags": "Manage projects and tags",
   "plus_scale_ui": "Interface scale",
-  "plus_adaptive": "Adaptive"
+  "plus_adaptive": "Adaptive",
+  "plus_webp": "Optimize new images (WebP)",
+  "plus_webp_hint": "Resize photos to 1600 px or less. Keep the smaller file."
 }
