@@ -50,6 +50,59 @@ void main() {
   useEmptyStore();
 
   group('classic', () {
+    testWidgets('rapid period changes leave only the selected calendar',
+        (tester) async {
+      await seedHabits(tester, [testHabit(id: 'a', name: 'Read')]);
+      await _pumpHome(tester, HeatmapMode.week);
+      for (final (label, mode) in [
+        ('Month', HeatmapMode.month),
+        ('Year', HeatmapMode.year),
+        ('Week', HeatmapMode.week),
+      ]) {
+        await tester.tap(find.text(label).first);
+        await tester.pump();
+        final calendars = tester
+            .widgetList<HabitHeatmap>(find.byType(HabitHeatmap))
+            .where((calendar) => calendar.mode != HeatmapMode.mini);
+        expect(calendars.single.mode, mode);
+        await tester.pump(const Duration(milliseconds: 32));
+      }
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('annual grid builds a window and keeps the latest day tappable',
+        (tester) async {
+      final today = AppClock.today();
+      DateTime? tapped;
+      await pumpScreen(
+        tester,
+        Scaffold(
+          body: HabitHeatmap(
+            habit: testHabit(id: 'long', name: 'Read', daysOld: 4000),
+            mode: HeatmapMode.year,
+            compact: true,
+            onToggle: (date) => tapped = date,
+          ),
+        ),
+        settings: {'weekStart': 1, 'heatmapPath': false},
+      );
+      final grid = find.descendant(
+        of: find.byType(HabitHeatmap),
+        matching: find.byType(ListView),
+      );
+      expect(grid, findsOneWidget);
+      final weeks = find.descendant(of: grid, matching: find.byType(Column));
+      expect(weeks.evaluate().length, inInclusiveRange(1, 40));
+      final bounds = tester.getRect(grid);
+      await tester.tapAt(bounds.topRight + Offset(-9, 20.0 + 16 * (today.weekday - 1)));
+      expect(tapped, today);
+      await tester.drag(grid, const Offset(200, 0));
+      await tester.pumpAndSettle();
+      expect(weeks.evaluate().length, lessThan(50));
+      expect(tester.takeException(), isNull);
+    });
+
     for (final mode in _views) {
       testWidgets('the ${mode.name} view builds every card', (tester) async {
         await _seedThree(tester);

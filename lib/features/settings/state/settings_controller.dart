@@ -494,9 +494,10 @@ class SettingsController extends ChangeNotifier {
   }
 
   Future<void> setHeatmapMode(int value) async {
+    // Both screens own their active period. This only seeds the next opening.
+    if (_heatmapMode == value) return;
     _heatmapMode = value;
     await LocalStore.writeSetting('heatmapMode', value);
-    notifyListeners();
   }
 
   String get todayCategory => _todayCategory;

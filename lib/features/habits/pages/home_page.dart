@@ -154,7 +154,11 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
   }
 
   void _changeMode(HeatmapMode mode) {
-    setState(() { _mode = mode; _period = null; });
+    if (_mode == mode && _period == null) return;
+    setState(() {
+      _mode = mode;
+      _period = null;
+    });
     context.read<SettingsController>().setHeatmapMode(mode.index);
   }
 
@@ -1249,8 +1253,8 @@ class _ViewSelector extends StatelessWidget {
           Positioned.fill(
             child: AnimatedAlign(
               alignment: Alignment(-1 + index.toDouble(), 0),
-              duration: const Duration(milliseconds: 380),
-              curve: Curves.easeOutBack,
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOutCubic,
               child: FractionallySizedBox(
                 widthFactor: 1 / options.length,
                 heightFactor: 1,
@@ -1283,7 +1287,7 @@ class _ViewSelector extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 9),
                         child: AnimatedDefaultTextStyle(
-                          duration: const Duration(milliseconds: 220),
+                          duration: const Duration(milliseconds: 160),
                           style: DefaultTextStyle.of(context).style.copyWith(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:provider/provider.dart';
 import 'package:streak/app/theme/app_tokens.dart';
 import 'package:streak/core/extensions/color_extensions.dart';
@@ -158,6 +158,12 @@ class _HabitHeatmapState extends State<HabitHeatmap> {
 
   String _dayLabel(DateTime date) =>
       heatmapDayLabel(context, widget.habit, date);
+
+  @override
+  void didUpdateWidget(HabitHeatmap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.mode != widget.mode) _scrolled = false;
+  }
 
   @override
   void dispose() {
@@ -578,10 +584,10 @@ class _HabitHeatmapState extends State<HabitHeatmap> {
   }
 
   Widget _yearCell(BuildContext context, DateTime date, double cell) {
-    final mark = dayMarkOf(widget.habit, date);
     if (widget.period != null && date.year != widget.period!.year) {
       return SizedBox.square(dimension: cell);
     }
+    final mark = dayMarkOf(widget.habit, date);
     final radius = widget.circle ? cell / 2 : 3.0;
     return _tappable(
       date: date,
@@ -612,13 +618,80 @@ class _HabitHeatmapState extends State<HabitHeatmap> {
     final start = year == null ? _weekOf(_today).addDays(-7 * (columns - 1)) : first;
     final months = DateFormat.MMM(Localizations.localeOf(context).languageCode);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scrolled && _scroll.hasClients) {
+    Widget week(BuildContext context, int col) {
+      final colDate = start.addDays(col * 7);
+      final prevDate = colDate.addDays(-7);
+      final isNewMonth = col == 0 || colDate.month != prevDate.month;
+      return Padding(
+        padding: EdgeInsets.only(right: gap),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              height: 14,
+              width: cell,
+              child: isNewMonth
+                  ? OverflowBox(
+                      maxWidth: 40,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        months.format(colDate.year == year || year == null ? colDate : DateTime(year)),
+                        textScaler: MediaQuery.textScalerOf(context)
+                            .clamp(maxScaleFactor: 1.2),
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: context.tokens.muted,
+                        ),
+                      ),
+                    )
+                  : null,
+            ),
+            for (var row = 0; row < 7; row++)
+              Padding(
+                padding: EdgeInsets.only(bottom: gap),
+                child: _yearCell(
+                  context,
+                  colDate.addDays(row),
+                  cell,
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
+    // Start at the newest week without a second layout or a jump after paint.
+    // One small buffer keeps month names visible across column boundaries.
+    if (!path && Directionality.of(context) == TextDirection.ltr) {
+      final pitch = cell + gap;
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: SizedBox(
+          height: 14 + 7 * pitch,
+          width: columns * pitch,
+          child: ListView.builder(
+            controller: _scroll,
+            scrollDirection: Axis.horizontal,
+            reverse: true,
+            padding: EdgeInsets.zero,
+            itemExtent: pitch,
+            cacheExtent: 4 * pitch,
+            itemCount: columns,
+            itemBuilder: (context, index) => week(context, columns - index - 1),
+          ),
+        ),
+      );
+    }
+
+    // The continuous path painter needs adjacent columns in one coordinate space.
+    if (!_scrolled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _scrolled || !_scroll.hasClients) return;
         _scrolled = true;
         _scroll.jumpTo(_scroll.position.maxScrollExtent);
-      }
-    });
-
+      });
+    }
     return SingleChildScrollView(
       controller: _scroll,
       scrollDirection: Axis.horizontal,
@@ -629,52 +702,10 @@ class _HabitHeatmapState extends State<HabitHeatmap> {
         cell: cell,
         gap: gap,
         top: 14,
-        inkFor: (col, row) =>
-            _pathInk(context, start.addDays(col * 7 + row)),
+        inkFor: (col, row) => _pathInk(context, start.addDays(col * 7 + row)),
         child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: List.generate(columns, (col) {
-          final colDate = start.addDays(col * 7);
-          final prevDate = start.addDays((col - 1) * 7);
-          final isNewMonth = col == 0 || colDate.month != prevDate.month;
-          return Padding(
-            padding: EdgeInsets.only(right: gap),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  height: 14,
-                  width: cell,
-                  child: isNewMonth
-                      ? OverflowBox(
-                          maxWidth: 40,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            months.format(colDate.year == year || year == null ? colDate : DateTime(year)),
-                            textScaler: MediaQuery.textScalerOf(context)
-                                .clamp(maxScaleFactor: 1.2),
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: context.tokens.muted,
-                            ),
-                          ),
-                        )
-                      : null,
-                ),
-                for (var row = 0; row < 7; row++)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: gap),
-                    child: _yearCell(
-                      context,
-                      start.addDays(col * 7 + row),
-                      cell,
-                    ),
-                  ),
-              ],
-            ),
-          );
-        }),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: List.generate(columns, (col) => week(context, col)),
         ),
       ),
     );

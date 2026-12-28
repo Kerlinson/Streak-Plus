@@ -34,7 +34,7 @@ class PresentationHabitList extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
     final columns = layout == ItemLayout.grid && box.maxWidth >= 320
         ? (box.maxWidth >= 850 ? 3 : 2) : 1;
-    Widget tile(Habit habit) {
+    Widget tile(BuildContext context, Habit habit) {
       final child = _tile(context, habit);
       if (layout != ItemLayout.automatic) return child;
       return TodayCalendarCard(calendar: HabitHeatmap(
@@ -44,20 +44,35 @@ class PresentationHabitList extends StatelessWidget {
         onLongPress: (day) => inspect?.call(habit, day),
       ), child: child);
     }
-    List<Widget> rows(List<Habit> entries) => [
-      for (var i = 0; i < entries.length; i += columns)
-        Padding(padding: const EdgeInsets.only(bottom: 12),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            for (var j = 0; j < columns; j++) ...[
-              if (j > 0) const SizedBox(width: 12),
-              Expanded(child: i + j < entries.length
-                  ? tile(entries[i + j]) : const SizedBox.shrink()),
-            ],
-          ])),
-    ];
-    return ListView(
+    final mainRows = (habits.length + columns - 1) ~/ columns;
+    final extraRows = (more.length + columns - 1) ~/ columns;
+    final extraStart = 1 + mainRows + (fold == null ? 0 : 1);
+    return ListView.builder(
       padding: context.pagePadding(16, 8 + MediaQuery.paddingOf(context).top, 16, 124),
-      children: [header, ...rows(habits), if (fold != null) fold!, ...rows(more)],
+      itemCount: extraStart + extraRows,
+      itemBuilder: (rowContext, index) {
+        if (index == 0) return header;
+        if (fold != null && index == mainRows + 1) return fold!;
+        final extra = index >= extraStart;
+        final entries = extra ? more : habits;
+        final first = (index - (extra ? extraStart : 1)) * columns;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var j = 0; j < columns; j++) ...[
+                if (j > 0) const SizedBox(width: 12),
+                Expanded(
+                  child: first + j < entries.length
+                      ? tile(rowContext, entries[first + j])
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
     );
   });
 

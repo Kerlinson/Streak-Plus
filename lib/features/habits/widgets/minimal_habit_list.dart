@@ -44,23 +44,7 @@ class MinimalHabitList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 440),
-      reverseDuration: const Duration(milliseconds: 220),
-      switchInCurve: Curves.linear,
-      switchOutCurve: Curves.easeOut,
-      layoutBuilder: (current, previous) => Stack(
-        alignment: Alignment.topCenter,
-        children: [...previous, ?current],
-      ),
-      transitionBuilder: (child, animation) => child.key == ValueKey(mode)
-          ? _SwitchIn(animation: animation, child: child)
-          : FadeTransition(opacity: animation, child: child),
-      child: KeyedSubtree(
-        key: ValueKey(mode),
-        child: mode == HeatmapMode.month ? _monthGrid(context) : _list(context),
-      ),
-    );
+    return mode == HeatmapMode.month ? _monthGrid(context) : _list(context);
   }
 
   Widget _list(BuildContext context) {
@@ -68,13 +52,11 @@ class MinimalHabitList extends StatelessWidget {
       padding: _padding(context),
       itemCount: habits.length + 1 + (fold == null ? 0 : 1 + more.length),
       itemBuilder: (context, index) {
-        if (index == 0) return _Cascade(index: 0, child: header);
+        if (index == 0) return header;
         final i = index - 1;
-        if (i == habits.length) return _Cascade(index: index, child: fold!);
+        if (i == habits.length) return fold!;
         final habit = i > habits.length ? more[i - habits.length - 1] : habits[i];
-        return _Cascade(
-          index: index,
-          child: HabitEntrance(
+        return HabitEntrance(
           key: ValueKey(habit.id),
           index: i,
           child: Opacity(
@@ -114,7 +96,6 @@ class MinimalHabitList extends StatelessWidget {
             ),
           ),
           ),
-          ),
         );
       },
     );
@@ -125,15 +106,13 @@ class MinimalHabitList extends StatelessWidget {
       padding: _padding(context),
       itemCount: _rows(habits) + 1 + (fold == null ? 0 : 1 + _rows(more)),
       itemBuilder: (context, index) {
-        if (index == 0) return _Cascade(index: 0, child: header);
+        if (index == 0) return header;
         final split = _rows(habits) + 1;
-        if (index == split) return _Cascade(index: index, child: fold!);
+        if (index == split) return fold!;
         final extra = index > split;
         final group = extra ? more : habits;
         final i = (index - (extra ? split + 1 : 1)) * 2;
-        return _Cascade(
-          index: index,
-          child: HabitEntrance(
+        return HabitEntrance(
           key: ValueKey(group[i].id),
           index: index - 1,
           child: Opacity(
@@ -154,7 +133,6 @@ class MinimalHabitList extends StatelessWidget {
                 ],
               ),
             ),
-          ),
           ),
           ),
         );
@@ -184,42 +162,6 @@ class MinimalHabitList extends StatelessWidget {
           onLongPress: () => onLongPress(habit),
         ),
         ),
-      ),
-    );
-  }
-}
-
-class _SwitchIn extends InheritedWidget {
-  const _SwitchIn({required this.animation, required super.child});
-
-  final Animation<double> animation;
-
-  @override
-  bool updateShouldNotify(_SwitchIn old) => old.animation != animation;
-}
-
-class _Cascade extends StatelessWidget {
-  const _Cascade({required this.index, required this.child});
-
-  final int index;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final parent =
-        context.dependOnInheritedWidgetOfExactType<_SwitchIn>()?.animation;
-    if (parent == null) return child;
-    final start = 0.05 * index.clamp(0, 6);
-    final curve = CurvedAnimation(
-      parent: parent,
-      curve: Interval(start, start + 0.6, curve: Curves.easeOutCubic),
-    );
-    return FadeTransition(
-      opacity: curve,
-      child: SlideTransition(
-        position: Tween(begin: const Offset(0, 0.06), end: Offset.zero)
-            .animate(curve),
-        child: RepaintBoundary(child: child),
       ),
     );
   }
