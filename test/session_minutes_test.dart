@@ -78,6 +78,10 @@ void main() {
           ),
         ),
       );
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      tester.view.physicalSize = const Size(390, 844);
       if (desktop) {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(1280, 900);

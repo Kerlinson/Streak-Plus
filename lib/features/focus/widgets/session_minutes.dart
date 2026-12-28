@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/gestures.dart';
 import 'package:streak/features/focus/widgets/focus_dial.dart';
 import 'package:streak/features/focus/widgets/focus_setup_parts.dart' show FocusMode;
 import 'package:flutter/material.dart';
@@ -98,6 +99,41 @@ class _SessionMinutesPageState extends State<SessionMinutesPage> {
     final strings = context.l10n;
     final valid = minutes >= 0 && minutes <= maxSessionMinutes &&
         (source != DurationSource.custom || input.text.isNotEmpty);
+    return LayoutBuilder(builder: (context, bounds) {
+    final wide = bounds.maxWidth >= 720;
+    final dial = Center(child: Listener(
+      onPointerSignal: (event) {
+        if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) return;
+        GestureBinding.instance.pointerSignalResolver.register(event, (_) {
+          final next = minutes - event.scrollDelta.dy.sign.toInt();
+          source = DurationSource.custom;
+          choose(next.clamp(0, maxSessionMinutes));
+        });
+      },
+      child: FocusDial(
+        mode: minutes == 0 ? FocusMode.flow : FocusMode.timer,
+        minutes: minutes.clamp(0, maxSessionMinutes),
+        breakMinutes: 0,
+        color: Theme.of(context).colorScheme.primary,
+        size: (bounds.maxWidth - 32).clamp(0.0, 244.0).toDouble(),
+        onMinutes: (value) {
+          source = DurationSource.custom;
+          choose(value);
+        },
+        onCustom: () {
+          if (source == DurationSource.custom) {
+            edit();
+            return;
+          }
+          final selected = minutes;
+          source = DurationSource.custom;
+          choose(selected);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) edit();
+          });
+        },
+      ),
+    ));
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
@@ -109,9 +145,11 @@ class _SessionMinutesPageState extends State<SessionMinutesPage> {
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
-            child: ListView(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
-              children: [
+              child: Row(children: [
+                if (wide) ...[dial, const SizedBox(width: 24)],
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(widget.name, style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 16),
                 option(DurationSource.habit, strings.plus_duration_habit, label(widget.preset)),
@@ -123,17 +161,7 @@ class _SessionMinutesPageState extends State<SessionMinutesPage> {
                 option(DurationSource.custom, strings.plus_duration_choose, label(custom)),
                 if (source == DurationSource.custom) ...[
                   const SizedBox(height: 8),
-                  Center(child: LayoutBuilder(builder: (context, box) {
-                    return FocusDial(
-                      mode: custom == 0 ? FocusMode.flow : FocusMode.timer,
-                      minutes: custom.clamp(0, maxSessionMinutes),
-                      breakMinutes: 0,
-                      color: Theme.of(context).colorScheme.primary,
-                      size: box.maxWidth.clamp(0.0, 244.0).toDouble(),
-                      onMinutes: choose,
-                      onCustom: edit,
-                    );
-                  })),
+                  if (!wide) dial,
                   const SizedBox(height: 12),
                   Center(child: SizedBox(width: 180, child: TextField(
                     controller: input,
@@ -178,11 +206,13 @@ class _SessionMinutesPageState extends State<SessionMinutesPage> {
                         : '≤ ${label(maxSessionMinutes)}'),
                   ),
                 ),
-              ],
+                ])),
+              ]),
             ),
           ),
         ),
       ),
     );
+    });
   }
 }
