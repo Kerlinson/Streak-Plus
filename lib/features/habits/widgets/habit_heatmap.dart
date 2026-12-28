@@ -57,23 +57,27 @@ Color heatmapCellColor(
     return clean;
   }
 
-  if (!beforeCreation && !habit.isCompletedOn(date) && habit.isCoveredOn(date)) {
+  final done = !beforeCreation && habit.isCompletedOn(date);
+  if (!beforeCreation && !done && habit.isCoveredOn(date)) {
     return habit.color.shownIn(context).withValues(alpha: 0.22);
   }
 
   final logged = habit.completions[date.dayKey]?.count ?? 0;
   final count = date.isAfter(today) ? 0.0 : logged;
-  if (habit.acceptsZero && count == 0 && habit.isCompletedOn(date)) return habit.color.shownIn(context);
+  if (habit.acceptsZero && count == 0 && done) return habit.color.shownIn(context);
   if (count <= 0) {
     final base = scheme.surfaceContainerHighest;
     final untouched = date.isAfter(today) || habit.isOffDay(date);
     return untouched ? base.withValues(alpha: 0.4) : base;
   }
-  if (habit.capsAmount && !habit.isCompletedOn(date)) return context.tokens.danger;
+  if (habit.capsAmount && !done) return context.tokens.danger;
   final ratio = (count / habit.fillTargetOn(date)).clamp(0.25, 1.0);
   final full = habit.progressOn(date, count).solidColor(habit.color.shownIn(context));
   return Color.lerp(habit.color.shownIn(context).withValues(alpha: 0.4), full, ratio)!;
 }
+
+// Share only formatters, never the habit status or a formatted record.
+final _calendarLabels = <String, DateFormat>{};
 
 String heatmapDayLabel(BuildContext context, Habit habit, DateTime date) {
   final locale = Localizations.localeOf(context).languageCode;
@@ -84,7 +88,8 @@ String heatmapDayLabel(BuildContext context, Habit habit, DateTime date) {
   final quantity = habit.kind == HabitKind.quantitative && !habit.isScale &&
       entry != null && !date.isAfter(AppClock.today())
       ? ', ${habit.amountText(entry.count)}' : '';
-  return '${DateFormat.yMMMMd(locale).format(date)}, $state$quantity';
+  final formatter = _calendarLabels.putIfAbsent(locale, () => DateFormat.yMMMMd(locale));
+  return '${formatter.format(date)}, $state$quantity';
 }
 
 class HabitHeatmap extends StatefulWidget {
@@ -597,7 +602,7 @@ class _HabitHeatmapState extends State<HabitHeatmap> {
         height: cell,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: _cell(context, date),
+            color: mark?.fill ?? _cell(context, date),
             borderRadius: BorderRadius.circular(radius),
           ),
           child: mark == null ? null : DayMarkTile(mark: mark, radius: radius),
