@@ -81,6 +81,9 @@ class FocusEndDialog extends StatelessWidget {
                   : context.colors.onSurface,
               onTap: () => Navigator.of(context).pop('end'),
             ),
+            TextButton(onPressed: () => Navigator.of(context).pop('discard'),
+              child: Text(Localizations.localeOf(context).languageCode == 'pt' ? 'Descartar' : 'Discard',
+                style: TextStyle(color: Theme.of(context).colorScheme.error))),
             const SizedBox(height: 6),
             TextButton(
               onPressed: () => Navigator.of(context).pop(),

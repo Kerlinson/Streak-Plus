@@ -1,6 +1,7 @@
 import 'package:streak/features/focus/widgets/focus_phase_overview.dart';
 import 'package:streak/features/rewards/rewards.dart';
 import 'dart:async';
+import '../data/focus_alert_preferences.dart';
 import '../widgets/session_minutes.dart';
 import 'dart:io';
 
@@ -192,11 +193,13 @@ class _FocusPageState extends State<FocusPage> with ShortcutHost {
     _lead?.cancel();
     _tipTimer?.cancel();
     _confetti.dispose();
+    _focus.silenceVibration();
     _focus.completedTick.removeListener(_celebrate);
     super.dispose();
   }
 
   Future<void> _restart() async {
+    _focus.silenceVibration();
     if (_focus.elapsedSeconds > 0) {
       final confirmed = await showAppConfirmDialog(
         context,
@@ -268,7 +271,46 @@ class _FocusPageState extends State<FocusPage> with ShortcutHost {
     _confetti.value++;
   }
 
+  bool _confirmingAction = false;
+
+  Future<void> _confirmMinute() async {
+    if (_confirmingAction || !_focus.isActive || _focus.isBreak) return;
+    _focus.silenceVibration();
+    final pt = Localizations.localeOf(context).languageCode == 'pt';
+    _confirmingAction = true;
+    try {
+      final accepted = await showAppConfirmDialog(context,
+        title: pt ? 'Adicionar 1 minuto?' : 'Add one minute?',
+        message: pt ? 'O temporizador continuará por mais um minuto.' : 'The timer will continue for one more minute.',
+        confirmLabel: pt ? 'Adicionar' : 'Add', icon: LucideIcons.timer, danger: false);
+      if (accepted == true && mounted && _focus.isActive) _focus.addMinute();
+    } finally {
+      _confirmingAction = false;
+    }
+  }
+
+  Future<void> _discard() async {
+    if (_confirmingAction || !_focus.isActive) return;
+    _focus.silenceVibration();
+    final pt = Localizations.localeOf(context).languageCode == 'pt';
+    _confirmingAction = true;
+    try {
+      final accepted = await showAppConfirmDialog(context,
+        title: pt ? 'Descartar sessão?' : 'Discard session?',
+        message: pt ? 'O tempo da rodada atual não será salvo.' : 'Time from the current round will not be saved.',
+        confirmLabel: pt ? 'Descartar' : 'Discard', icon: LucideIcons.trash2);
+      if (accepted != true || !mounted || !_focus.isActive) return;
+      setState(() => _leaving = true);
+      await _focus.stop(completed: false, discard: true);
+      if (mounted) AppNavigator.pop();
+    } finally {
+      _confirmingAction = false;
+    }
+  }
+
   Future<void> _confirmStop() async {
+    if (_confirmingAction || _leaving) return;
+    _focus.silenceVibration();
     final focus = context.read<FocusController>();
     if (focus.isPomodoro && focus.isBreak) {
       setState(() => _leaving = true);
@@ -304,6 +346,7 @@ class _FocusPageState extends State<FocusPage> with ShortcutHost {
         context.l10n.focus_end_drop,
     ];
 
+    _confirmingAction = true;
     final result = await showDialog<String>(
       context: context,
       builder: (dialog) => FocusEndDialog(
@@ -313,7 +356,12 @@ class _FocusPageState extends State<FocusPage> with ShortcutHost {
         accent: habit?.color.shownIn(dialog) ?? Theme.of(dialog).colorScheme.primary,
       ),
     );
+    _confirmingAction = false;
     if (result == null || !mounted) return;
+    if (result == 'discard') {
+      await _discard();
+      return;
+    }
 
     setState(() => _leaving = true);
     final habitId = focus.habitId;
@@ -498,7 +546,8 @@ class _FocusPageState extends State<FocusPage> with ShortcutHost {
                     awaiting: focus.isAwaiting || focus.switchIn > 0,
                     finished: focus.isFinished,
                     onSkip: focus.isBreak && !focus.isAwaiting && focus.switchIn == 0 ? focus.skipBreak : null,
-                    onAddMinute: focus.isFlow ? null : focus.addMinute,
+                    onAddMinute: focus.isFlow || focus.isBreak || !FocusAlertPreferences.load().showMinute ? null : _confirmMinute,
+                    onDiscard: _discard,
                     onToggle: _toggleRunning,
                     onStop: _confirmStop,
                   ),
@@ -544,7 +593,8 @@ class _FocusPageState extends State<FocusPage> with ShortcutHost {
                       finished: focus.isFinished,
                       onToggle: _toggleRunning,
                       onSkip: focus.isBreak && !focus.isAwaiting && focus.switchIn == 0 ? focus.skipBreak : null,
-                      onAddMinute: focus.isFlow ? null : focus.addMinute,
+                      onAddMinute: focus.isFlow || focus.isBreak || !FocusAlertPreferences.load().showMinute ? null : _confirmMinute,
+                    onDiscard: _discard,
                       onStop: _confirmStop,
                     ),
                   );
@@ -1142,6 +1192,7 @@ class _Controls extends StatelessWidget {
     required this.onAddMinute,
     required this.onToggle,
     required this.onStop,
+    required this.onDiscard,
   });
 
   final bool running;
@@ -1152,10 +1203,11 @@ class _Controls extends StatelessWidget {
   final VoidCallback? onAddMinute;
   final VoidCallback onToggle;
   final VoidCallback onStop;
+  final VoidCallback onDiscard;
 
   @override
   Widget build(BuildContext context) {
-    if (finished) return _FinishedControls(onFinish: onToggle, onExtend: onAddMinute);
+    if (finished) return _FinishedControls(onFinish: onToggle, onExtend: onAddMinute, onDiscard: onDiscard);
     final skip = onSkip;
     final icon = _toggleIcon(running: running, awaiting: awaiting, finished: finished);
     final buttons = Row(
@@ -1374,6 +1426,7 @@ class _ZenControls extends StatelessWidget {
     required this.onSkip,
     required this.onAddMinute,
     required this.onStop,
+    required this.onDiscard,
   });
 
   final bool vertical;
@@ -1384,10 +1437,11 @@ class _ZenControls extends StatelessWidget {
   final VoidCallback? onSkip;
   final VoidCallback? onAddMinute;
   final VoidCallback onStop;
+  final VoidCallback onDiscard;
 
   @override
   Widget build(BuildContext context) {
-    if (finished) return _FinishedControls(onFinish: onToggle, onExtend: onAddMinute);
+    if (finished) return _FinishedControls(onFinish: onToggle, onExtend: onAddMinute, onDiscard: onDiscard);
     final skip = onSkip;
     final minute = onAddMinute;
     final items = <Widget>[
@@ -1529,12 +1583,13 @@ class _LeadIn extends StatelessWidget {
 }
 
 class _FinishedControls extends StatelessWidget {
-  const _FinishedControls({required this.onFinish, required this.onExtend});
+  const _FinishedControls({required this.onFinish, required this.onExtend, required this.onDiscard});
+  final VoidCallback onDiscard;
   final VoidCallback onFinish;
   final VoidCallback? onExtend;
 
   @override
-  Widget build(BuildContext context) => Wrap(
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [Wrap(
     alignment: WrapAlignment.center, spacing: 12, runSpacing: 8,
     children: [
       FilledButton.icon(onPressed: onFinish, icon: const Icon(Icons.check),
@@ -1544,5 +1599,8 @@ class _FinishedControls extends StatelessWidget {
           style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
           label: Text(context.l10n.minutes_short('1'))),
     ],
-  );
+  ), TextButton(onPressed: onDiscard, child: Text(
+    Localizations.localeOf(context).languageCode == 'pt' ? 'Descartar' : 'Discard',
+    style: TextStyle(color: Theme.of(context).colorScheme.error))),
+  ]);
 }

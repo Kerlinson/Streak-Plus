@@ -6,34 +6,46 @@ import 'habit_heatmap.dart';
 import 'package:intl/intl.dart';
 import '../../../core/extensions/date_extensions.dart';
 
-Future<void> showTodayLayouts(BuildContext context) {
+Future<void> showTodayLayouts(BuildContext context) =>
+    showItemLayouts(context, habits: true);
+
+Future<void> showItemLayouts(BuildContext context, {required bool habits}) {
   final settings = context.read<SettingsController>();
   final pt = Localizations.localeOf(context).languageCode == 'pt';
   final options = [
-    (ItemLayout.compact, Icons.view_list_outlined, pt ? 'Lista compacta' : 'Compact list'),
-    (ItemLayout.list, Icons.view_agenda_outlined, pt ? 'Cartões' : 'Cards'),
-    (ItemLayout.automatic, Icons.calendar_month_outlined, pt ? 'Calendário' : 'Calendar'),
-    (ItemLayout.grid, Icons.grid_view, pt ? 'Grade' : 'Grid'),
-    (ItemLayout.minimal, Icons.format_list_bulleted, pt ? 'Minimalista' : 'Minimal'),
+    (ItemLayout.automatic, true, Icons.dashboard_outlined, pt ? 'Estilo do app' : 'App style'),
+    (ItemLayout.list, false, Icons.view_agenda_outlined, pt ? 'Lista' : 'List'),
+    (ItemLayout.compact, false, Icons.view_list_outlined, pt ? 'Compacto' : 'Compact'),
+    if (habits)
+      (ItemLayout.automatic, false, Icons.calendar_month_outlined, pt ? 'Calendário' : 'Calendar'),
+    (ItemLayout.grid, false, Icons.grid_view, habits ? (pt ? 'Grade' : 'Grid') : (pt ? 'Cartões' : 'Cards')),
+    (ItemLayout.minimal, false, Icons.format_list_bulleted, pt ? 'Minimalista' : 'Minimal'),
   ];
   return showModalBottomSheet<void>(
     context: context, useSafeArea: true, isScrollControlled: true, showDragHandle: true,
     builder: (sheet) => SafeArea(child: SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(pt ? 'Layout de hoje' : 'Today layout', style: Theme.of(sheet).textTheme.titleLarge),
+        Text(habits ? (pt ? 'Layout de Hoje' : 'Today layout') :
+          (pt ? 'Layout de Tarefa' : 'Task layout'), style: Theme.of(sheet).textTheme.titleLarge),
         const SizedBox(height: 16),
         LayoutBuilder(builder: (_, box) => Wrap(spacing: 12, runSpacing: 12, children: [
-          for (final (layout, icon, label) in options)
+          for (final (layout, appStyle, icon, label) in options)
             SizedBox(width: (box.maxWidth - 12) / 2,
               child: OutlinedButton(
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                  backgroundColor: settings.habitLayout == layout && !settings.autoToday
+                  backgroundColor: (habits
+                    ? appStyle ? settings.autoToday : !settings.autoToday && settings.habitLayout == layout
+                    : settings.todoLayout == layout)
                       ? Theme.of(sheet).colorScheme.secondaryContainer : null),
                 onPressed: () {
-                  settings.setItemLayout(layout, habits: true);
+                  if (habits && appStyle) {
+                    settings.setAutoToday(true);
+                  } else {
+                    settings.setItemLayout(layout, habits: habits);
+                  }
                   Navigator.pop(sheet);
                 },
                 child: Column(children: [
@@ -42,21 +54,6 @@ Future<void> showTodayLayouts(BuildContext context) {
                 ]),
               )),
         ])),
-        SwitchListTile.adaptive(
-          title: Text(pt ? 'Automático' : 'Automatic'),
-          subtitle: Text(pt ? 'Segue o estilo do app e o espaço disponível.' : 'Uses app style and available space.'),
-          value: settings.autoToday,
-          onChanged: (v) {
-            settings.setAutoToday(v);
-            Navigator.pop(sheet);
-          }),
-        SwitchListTile.adaptive(
-          title: Text(pt ? 'Compactar cartões padrão' : 'Compact default cards'),
-          value: settings.compactCards,
-          onChanged: (v) {
-            settings.setCompactCards(v);
-            Navigator.pop(sheet);
-          }),
       ]),
     )),
   );

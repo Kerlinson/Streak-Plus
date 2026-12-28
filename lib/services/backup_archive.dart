@@ -14,6 +14,8 @@ const backupSettingKeys = {
   'plusInitialTab',
   'plusHabitLayout',
   'plusAutoToday',
+  'plusTodayLayoutShortcut',
+  'plusTodoLayoutShortcut',
   'plusConfirmMark',
   'plusTodoLayout',
   'plusAgendaFilter',

@@ -35,20 +35,24 @@ class MainActivity : FlutterFragmentActivity() {
         SoundBridge.attach(applicationContext, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SoundBridge.CHANNEL))
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "streak/focus_vibration")
             .setMethodCallHandler { call, result ->
-                if (call.method != "pulse") {
+                if (call.method == "cancel") {
+                    (getSystemService(android.content.Context.VIBRATOR_SERVICE) as? android.os.Vibrator)?.cancel()
+                    result.success(null)
+                } else if (call.method != "pulse") {
                     result.notImplemented()
                 } else {
                     val motor = getSystemService(android.content.Context.VIBRATOR_SERVICE) as? android.os.Vibrator
                     if (motor == null || !motor.hasVibrator()) {
                         result.success(false)
                     } else {
-                        val pattern = longArrayOf(0, 240, 110, 240)
+                        val pattern = longArrayOf(0, 240, 110, 240, 1200)
+                        val repeat = if (call.argument<Boolean>("repeat") == true) 0 else -1
                         val audio = android.media.AudioAttributes.Builder()
                             .setUsage(android.media.AudioAttributes.USAGE_ALARM).build()
                         if (android.os.Build.VERSION.SDK_INT >= 26) {
-                            motor.vibrate(android.os.VibrationEffect.createWaveform(pattern, -1), audio)
+                            motor.vibrate(android.os.VibrationEffect.createWaveform(pattern, repeat), audio)
                         } else {
-                            motor.vibrate(pattern, -1, audio)
+                            motor.vibrate(pattern, repeat, audio)
                         }
                         result.success(true)
                     }

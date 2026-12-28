@@ -88,8 +88,7 @@ class RewardLinks extends StatelessWidget {
     builder: (c, _, child) {
       final b = Rewards.load();
       if (!b.enabled && !b.achievementsEnabled) return const SizedBox.shrink();
-      final stats = RewardStats.read(b);
-      Widget tile(int tab, IconData icon, String title, String number) =>
+      Widget tile(int tab, IconData icon, String title) =>
           Expanded(child: Card(margin: EdgeInsets.zero, child: InkWell(
             borderRadius: BorderRadius.circular(20),
             onTap: () async {
@@ -101,15 +100,13 @@ class RewardLinks extends StatelessWidget {
                 Icon(icon, color: tab == 0 ? Theme.of(c).colorScheme.primary : Colors.amber),
                 const SizedBox(height: 8),
                 Text(title, textAlign: TextAlign.center, style: Theme.of(c).textTheme.bodyMedium),
-                const SizedBox(height: 4),
-                Text(number, style: Theme.of(c).textTheme.titleMedium),
+
               ])),
           )));
       return Padding(padding: const EdgeInsets.only(bottom: 20),child: Row(children: [
-        if (b.enabled) tile(0, LucideIcons.gift, tr(c,'Recompensas','Rewards'), '${b.balance(stats.earned)}'),
+        if (b.enabled) tile(0, LucideIcons.gift, tr(c,'Recompensas','Rewards')),
         if (b.enabled && b.achievementsEnabled) const SizedBox(width: 12),
-        if (b.achievementsEnabled) tile(1, LucideIcons.trophy, tr(c,'Conquistas','Achievements'),
-          '${b.goals.where((e) => e["won"] == true).length}/${b.goals.length}'),
+        if (b.achievementsEnabled) tile(1, LucideIcons.trophy, tr(c,'Conquistas','Achievements')),
       ]));
     },
   );
@@ -406,14 +403,43 @@ class _RewardsPageState extends State<RewardsPage> {
               ? null : t('Insira um inteiro positivo', 'Enter a positive integer'),
         );
     final oldIndex = old == null ? -1 : (goal ? book.goals : book.items).indexOf(old);
-    final result = await showDialog<Entry>(
-      context: context,
+    final result = await Navigator.of(context).push<Entry>(
+      MaterialPageRoute<Entry>(fullscreenDialog: true,
       builder: (d) => StatefulBuilder(builder: (_, change) {
         final needs = goal && (kind == 'checks' || kind == 'streak');
-        return AlertDialog(
-          scrollable: true,
-          title: Text(goal ? t('Conquista', 'Achievement') : t('Recompensa', 'Reward')),
-          content: SizedBox(width: 340, child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        return Scaffold(
+          appBar: AppBar(
+            leading: IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(d)),
+            title: Text(goal
+              ? (old == null ? t('Nova conquista', 'New achievement') : t('Editar conquista', 'Edit achievement'))
+              : (old == null ? t('Nova recompensa', 'New reward') : t('Editar recompensa', 'Edit reward'))),
+            actions: [Padding(padding: const EdgeInsets.only(right: 12), child:
+              FilledButton(onPressed: () {
+              if (!form.currentState!.validate()) return;
+              Navigator.pop(d, <String, dynamic>{
+                ...?old, 'icon': icon, 'group': group,
+                if (!goal) 'uid': old?['uid'] ?? DateTime.now().microsecondsSinceEpoch.toString(),
+                if (!goal) 'limit': int.parse(limit),
+                if (!goal) 'period': period,
+                if (!goal) 'minutes': int.parse(minutes),
+                if (!goal) 'stock': int.tryParse(stock) ?? -1,
+                'name': name, 'price': int.parse(price),
+                'habit': needs || !goal ? id : '',
+                if (goal) 'kind': kind,
+                if (goal) 'target': int.parse(target),
+              });
+            }, child: Text(t('Salvar', 'Save'))))],
+          ),
+          body: SafeArea(child: Form(key: form,
+            child: SingleChildScrollView(padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            TextFormField(
+              initialValue: name, maxLength: 60,
+              decoration: InputDecoration(labelText: t('Nome', 'Name')),
+              onChanged: (v) => name = v.trim(),
+              validator: (v) => (v ?? '').trim().isEmpty ? t('Informe o nome', 'Enter a name') : null,
+            ),
+            const SizedBox(height: 12),
             ExpansionTile(
               leading: HabitIcons.isIcon(icon) ? Icon(HabitIcons.resolve(icon)) : Text(icon),
               title: Text(t('Ícone','Icon')),
@@ -449,12 +475,6 @@ class _RewardsPageState extends State<RewardsPage> {
                 onChanged: (v) => minutes = v,
                 validator: (v) => (int.tryParse(minutes) ?? -1) >= 0 && int.parse(minutes) <= 1440 ? null : '0–1440'),
             ],
-            TextFormField(
-              initialValue: name, maxLength: 60,
-              decoration: InputDecoration(labelText: t('Nome', 'Name')),
-              onChanged: (v) => name = v.trim(),
-              validator: (v) => (v ?? '').trim().isEmpty ? t('Informe o nome', 'Enter a name') : null,
-            ),
             if (goal) ...[
               DropdownButtonFormField<String>(
                 initialValue: kind, isExpanded: true,
@@ -483,28 +503,9 @@ class _RewardsPageState extends State<RewardsPage> {
               'Optional. Linking requires coins for manual check-ins once per date. Simple positive or timed habits.',
             )),
             number(goal ? t('Bônus', 'Bonus') : t('Custo', 'Cost'), price, (v) => price = v),
-          ]))),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(d),
-              child: Text(MaterialLocalizations.of(d).cancelButtonLabel)),
-            FilledButton(onPressed: () {
-              if (!form.currentState!.validate()) return;
-              Navigator.pop(d, <String, dynamic>{
-                ...?old, 'icon': icon, 'group': group,
-                if (!goal) 'uid': old?['uid'] ?? DateTime.now().microsecondsSinceEpoch.toString(),
-                if (!goal) 'limit': int.parse(limit),
-                if (!goal) 'period': period,
-                if (!goal) 'minutes': int.parse(minutes),
-                if (!goal) 'stock': int.tryParse(stock) ?? -1,
-                'name': name, 'price': int.parse(price),
-                'habit': needs || !goal ? id : '',
-                if (goal) 'kind': kind,
-                if (goal) 'target': int.parse(target),
-              });
-            }, child: Text(t('Salvar', 'Save'))),
-          ],
+          ])))),
         );
-      }),
+      })),
     );
     if (!mounted || result == null) return;
     final list = goal ? book.goals : book.items;
@@ -652,7 +653,7 @@ class _RewardsPageState extends State<RewardsPage> {
         ])))) : null,
       body: SafeArea(child: AbsorbPointer(absorbing: busy, child: ListView(
         padding: const EdgeInsets.all(16), children: [
-          ListTile(leading: Icon(Icons.stars,color: Theme.of(context).colorScheme.primary),
+          if (!goal && !history) ListTile(leading: Icon(Icons.stars,color: Theme.of(context).colorScheme.primary),
             title: Text('$coins ${t("moedas disponíveis","available coins")}')),
           if (!history) ...[
             if (!goal) SegmentedButton<int>(segments: [

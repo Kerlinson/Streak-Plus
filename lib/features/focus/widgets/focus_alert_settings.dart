@@ -1,6 +1,8 @@
 import 'dart:io';
 import '../data/focus_vibration.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../state/focus_controller.dart';
 import 'package:streak/core/i18n/l10n.dart';
 import 'package:streak/features/focus/data/focus_alert_preferences.dart';
 
@@ -35,6 +37,12 @@ class _FocusAlertSettingsState extends State<FocusAlertSettings> {
         SwitchListTile(contentPadding: EdgeInsets.zero,
           title: Text(pt ? 'Vibrar ao terminar o descanso' : 'Vibrate after break'),
           value: _value.vibrates(true), onChanged: (v) => _update(_value.copyWith(breakVibration: v))),
+        if (Platform.isAndroid)
+          SwitchListTile(contentPadding: EdgeInsets.zero,
+            title: Text(pt ? 'Repetir até tocar' : 'Repeat until acknowledged'),
+            subtitle: Text(pt ? 'Repete quando a sessão aguarda uma ação.' : 'Repeats while the session waits for an action.'),
+            value: _value.repeatVibration,
+            onChanged: (v) => _update(_value.copyWith(repeatVibration: v))),
         OutlinedButton.icon(icon: const Icon(Icons.vibration), onPressed: () async {
           final available = await vibrateForFocus();
           if (!available && context.mounted) {
@@ -43,6 +51,11 @@ class _FocusAlertSettingsState extends State<FocusAlertSettings> {
           }
         }, label: Text(pt ? 'Testar vibração' : 'Test vibration')),
         ],
+        SwitchListTile(contentPadding: EdgeInsets.zero,
+          title: Text(pt ? 'Mostrar +1 min' : 'Show +1 min'),
+          subtitle: Text(pt ? 'Pede confirmação antes de adicionar tempo.' : 'Requests confirmation before adding time.'),
+          value: _value.showMinute,
+          onChanged: (v) => _update(_value.copyWith(showMinute: v))),
         const SizedBox(height: 12),
         Text('${t.plus_focus_alert_volume} · ${(_value.volume * 100).round()}%'),
         Slider(value: _value.volume, onChanged: (v) => _update(_value.copyWith(volume: v))),
@@ -50,7 +63,10 @@ class _FocusAlertSettingsState extends State<FocusAlertSettings> {
         const SizedBox(height: 16),
         FilledButton(onPressed: () async {
           await _value.save();
-          if (context.mounted) Navigator.pop(context);
+          if (context.mounted) {
+            context.read<FocusController?>()?.refreshAlertSettings();
+            Navigator.pop(context);
+          }
         }, child: Text(t.save)),
       ]),
     ));

@@ -173,6 +173,8 @@ class _FocusTaskListState extends State<FocusTaskList> {
                             focusNode: _nodeFor(step),
                             onChanged: (_) => _save(),
                             onEditingComplete: _save,
+                            minLines: 1, maxLines: null,
+                            keyboardType: TextInputType.multiline,
                             textCapitalization: TextCapitalization.sentences,
                             cursorColor: Colors.white,
                             style: TextStyle(
@@ -310,9 +312,12 @@ class _FocusFreeTaskListState extends State<FocusFreeTaskList> {
                         const SizedBox(width: 14),
                         Expanded(
                           child: TextFormField(
+                            key: ValueKey(task.id),
                             initialValue: task.title,
                             onChanged: (value) =>
                                 focus.setTaskTitle(task.id, value),
+                            minLines: 1, maxLines: null,
+                            keyboardType: TextInputType.multiline,
                             textCapitalization: TextCapitalization.sentences,
                             cursorColor: Colors.white,
                             style: TextStyle(

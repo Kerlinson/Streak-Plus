@@ -56,24 +56,31 @@ class SettingRow extends StatelessWidget {
       LayoutBuilder(builder: (context, box) => _row(context, box.maxWidth));
 
   Widget _row(BuildContext context, double width) {
+    if (trailing case final Segmented choices) {
+      return IgnorePointer(ignoring: !enabled, child: Opacity(
+        opacity: enabled ? 1 : 0.45,
+        child: ListTile(
+          leading: IconBadge(icon: icon),
+          title: Text(title),
+          subtitle: subtitle == null ? null : Text(subtitle!),
+          trailing: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 140),
+            child: Text(choices.options[choices.index.clamp(0, choices.options.length - 1)],
+              maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: context.colors.primary, fontWeight: FontWeight.w600)),
+          ),
+          onTap: () => showOptionSheet(context, title: title,
+            description: subtitle, headingIcon: icon,
+            options: choices.options, index: choices.index,
+            onSelected: choices.onChanged),
+        ),
+      ));
+    }
     final stacked = stackedRows(context);
     final inner = width - 32;
-    final segmented = trailing is Segmented ? trailing as Segmented : null;
     final longest = _longestWord(context);
-    final heading = textWidth(context, title, _titleStyle);
-    final compact = segmented != null &&
-        (stacked
-            ? segmented.naturalWidth(context) > inner - 44
-            : inner - 56 - segmented.naturalWidth(context) <
-                (heading > 100 ? heading : 100));
-    final shown = compact
-        ? SegmentedSelect(segmented: segmented, title: title)
-        : trailing;
-    final side = stacked
-        ? 0.0
-        : compact
-            ? SegmentedSelect.width
-            : segmented?.naturalWidth(context) ?? 64;
+    final shown = trailing;
+    final side = stacked ? 0.0 : 64.0;
     final bare = bareRows(context) ||
         longest > inner - 44 - (stacked ? 0 : side + 12);
     final row = Padding(

@@ -341,6 +341,7 @@ class FocusController extends ChangeNotifier {
   }
 
   void pause({DateTime? at}) {
+    silenceVibration();
     unawaited(FocusAudio.stopAlert());
     if (!_open || _since == null || _awaiting || _switchIn > 0 ||
         (!isFlow && elapsedAt(at ?? DateTime.now()) >= targetSeconds)) return;
@@ -370,6 +371,7 @@ class FocusController extends ChangeNotifier {
   void continueNow({DateTime? at}) {
     if (!_open || (!_awaiting && !(isPomodoro && reachedTarget))) return;
     _awaiting = false;
+    silenceVibration();
     unawaited(FocusAudio.stopAlert(resume: _isBreak));
     _advancePhase(at: at);
   }
@@ -378,6 +380,7 @@ class FocusController extends ChangeNotifier {
     if (!_open) return;
     _awaiting = false;
     _switchIn = 0;
+    silenceVibration();
     unawaited(FocusAudio.stopAlert());
     _accumulated = 0;
     _since = isRunning ? DateTime.now() : null;
@@ -390,10 +393,21 @@ class FocusController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void refreshAlertSettings() {
+    if (!FocusAlertPreferences.load().repeatVibration) silenceVibration();
+    _sync();
+    notifyListeners();
+  }
+
+  void silenceVibration() {
+    unawaited(stopFocusVibration());
+  }
+
   void addMinute() {
     if (!_open || isFlow || _isBreak) return;
     _awaiting = false;
     _switchIn = 0;
+    silenceVibration();
     unawaited(FocusAudio.stopAlert());
     if (reachedTarget) {
       _accumulated = targetSeconds;
@@ -411,6 +425,7 @@ class FocusController extends ChangeNotifier {
     if (!_open || _isBreak) return;
     _awaiting = false;
     _switchIn = 0;
+    silenceVibration();
     unawaited(FocusAudio.stopAlert());
     final at = DateTime.now();
     final raw = _accumulated + (_since == null ? 0 : at.difference(_since!).inSeconds);
@@ -429,6 +444,7 @@ class FocusController extends ChangeNotifier {
   void skipBreak({DateTime? at}) {
     if (!_open || !_isBreak) return;
     _awaiting = false;
+    silenceVibration();
     unawaited(FocusAudio.stopAlert());
     if (_isBreak) _advancePhase(at: at);
   }
@@ -478,7 +494,7 @@ class FocusController extends ChangeNotifier {
     return null;
   }
 
-  Future<FocusSession?> stop({required bool completed, DateTime? at}) async {
+  Future<FocusSession?> stop({required bool completed, DateTime? at, bool discard = false}) async {
     if (!_open) return null;
     final endedAt = at ?? DateTime.now();
     final dropped = isPomodoro &&
@@ -494,6 +510,7 @@ class FocusController extends ChangeNotifier {
     _stopTicker();
     _awaiting = false;
     _switchIn = 0;
+    silenceVibration();
     unawaited(FocusAudio.stopAlert());
     if (FocusAudio.current.value.isNotEmpty) unawaited(FocusAudio.stop());
     _accumulated = 0;
@@ -514,7 +531,7 @@ class FocusController extends ChangeNotifier {
     _persist();
     _sync();
 
-    if (seconds < 30) {
+    if (discard || seconds < 30) {
       notifyListeners();
       return null;
     }
@@ -543,6 +560,7 @@ class FocusController extends ChangeNotifier {
   }
 
   void _advancePhase({DateTime? at}) {
+    silenceVibration();
     final endedAt = _phaseEnd;
     if (!_isBreak) {
       final seconds = elapsedAt(endedAt);
@@ -627,7 +645,7 @@ class FocusController extends ChangeNotifier {
         final hold = always || (isPomodoro && _isBreak && !_autoNext);
         if (DateTime.now().difference(_phaseEnd).inSeconds < 60) {
           if (isMobile && preferences.vibrates(_isBreak)) {
-            unawaited(vibrateForFocus().then<void>((_) {}));
+            unawaited(vibrateForFocus(repeat: preferences.repeatVibration && (!isPomodoro || hold)).then<void>((_) {}));
           }
           if (preferences.soundFor(breakEnded: _isBreak)) {
           unawaited(
@@ -796,6 +814,7 @@ class FocusController extends ChangeNotifier {
         hold: always || (isPomodoro && _isBreak && !_autoNext),
         endSound: alertEnabled && preferences.soundFor(breakEnded: _isBreak),
         endVibration: preferences.vibrates(_isBreak),
+        repeatVibration: preferences.repeatVibration,
         upcoming: isPomodoro ? _upcoming(strings, always: always) : const [],
       );
     } catch (e) {
@@ -836,6 +855,7 @@ class FocusController extends ChangeNotifier {
         'endSound': LocalStore.setting('focusAlert', '') != FocusAudio.silentAlert &&
             FocusAlertPreferences.load().soundFor(breakEnded: onBreak),
         'endVibration': FocusAlertPreferences.load().vibrates(onBreak),
+        'repeatVibration': FocusAlertPreferences.load().repeatVibration,
       });
     }
     return phases;
@@ -912,6 +932,7 @@ class FocusController extends ChangeNotifier {
 
   @override
   void dispose() {
+    silenceVibration();
     _stopTicker();
     super.dispose();
   }

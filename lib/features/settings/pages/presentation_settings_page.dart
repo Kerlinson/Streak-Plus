@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../habits/widgets/today_layout_sheet.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:streak/core/i18n/l10n.dart';
@@ -29,36 +30,35 @@ class PresentationSettings extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsController>();
     final t = context.l10n;
+    final pt = Localizations.localeOf(context).languageCode == 'pt';
     Widget layout(bool habits) {
       final value = habits ? settings.habitLayout : settings.todoLayout;
+      final label = habits && settings.autoToday || !habits && value == ItemLayout.automatic
+          ? (pt ? 'Estilo do app' : 'App style')
+          : habits && value == ItemLayout.automatic
+              ? (pt ? 'Calendário' : 'Calendar')
+              : layoutLabel(context, value);
       return ListTile(
         leading: Icon(habits ? LucideIcons.layoutGrid : LucideIcons.listChecks),
         title: Text(habits ? t.plus_layout_habits : t.plus_layout_todos),
-        subtitle: Text(layoutLabel(context, value)),
+        subtitle: Text(label),
         trailing: const Icon(LucideIcons.chevronRight),
-        onTap: () async {
-          final selected = await showModalBottomSheet<ItemLayout>(
-            context: context, showDragHandle: true,
-            builder: (sheet) => SafeArea(child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final option in ItemLayout.values)
-                  ListTile(
-                    title: Text(layoutLabel(sheet, option)),
-                    trailing: option == value ? const Icon(LucideIcons.check) : null,
-                    onTap: () => Navigator.pop(sheet, option)),
-              ],
-            )),
-          );
-          if (selected != null && context.mounted) {
-            await settings.setItemLayout(selected, habits: habits);
-          }
-        },
+        onTap: () => showItemLayouts(context, habits: habits),
       );
     }
     return Column(children: [
-      layout(true),
-      layout(false),
+      SwitchListTile(
+        title: Text(pt ? 'Seletor na tela Hoje' : 'Layout selector in Today'),
+        value: settings.todayLayoutShortcut,
+        onChanged: (v) => settings.setLayoutShortcut(v, habits: true),
+      ),
+      if (settings.todosEnabled) SwitchListTile(
+        title: Text(pt ? 'Seletor na tela Tarefa' : 'Layout selector in Tasks'),
+        value: settings.todoLayoutShortcut,
+        onChanged: (v) => settings.setLayoutShortcut(v, habits: false),
+      ),
+      if (!settings.todayLayoutShortcut) layout(true),
+      if (settings.todosEnabled && !settings.todoLayoutShortcut) layout(false),
       ListTile(
         leading: const Icon(LucideIcons.menu),
         title: Text(t.plus_navigation),

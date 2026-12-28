@@ -515,7 +515,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
             : null,
         actions: minimal && !railed && !_reordering
             ? [
-                layoutButton,
+                if (settings.todayLayoutShortcut) layoutButton,
                 if (settings.focusEnabled &&
                     context.select<FocusController, bool>((f) => f.isActive)) ...[
                   const FocusPill(compact: true),
@@ -555,9 +555,11 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                   ),
                   const SizedBox(width: 8),
                 ],
-                GlassIconButton(icon: LucideIcons.menu, tooltip: layoutTitle,
-                  onTap: () => showTodayLayouts(context)),
-                const SizedBox(width: 8),
+                if (settings.todayLayoutShortcut) ...[
+                  GlassIconButton(icon: LucideIcons.menu, tooltip: layoutTitle,
+                    onTap: () => showTodayLayouts(context)),
+                  const SizedBox(width: 8),
+                ],
                 const FocusPill(glass: true),
                 const SizedBox(width: 8),
                 if (bigText)
@@ -607,7 +609,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
               visualDensity: VisualDensity.compact,
               onPressed: () => AppNavigator.push(const AllNotesPage()),
             ),
-          if (!_reordering) layoutButton,
+          if (!_reordering && settings.todayLayoutShortcut) layoutButton,
           if (!_reordering)
             FocusPill(compact: minimal || express),
           if (minimal && !railed && !_reordering && settings.todosEnabled && settings.tabVisible('todos'))

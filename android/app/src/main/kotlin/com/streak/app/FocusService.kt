@@ -34,7 +34,12 @@ class FocusService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    private fun cancelVibration() {
+        (getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator)?.cancel()
+    }
+
     override fun onDestroy() {
+        cancelVibration()
         main.removeCallbacks(tick)
         super.onDestroy()
     }
@@ -46,6 +51,7 @@ class FocusService : Service() {
             return START_NOT_STICKY
         }
 
+        if (intent?.action in listOf(ACTION_PAUSE, ACTION_RESUME, ACTION_STOP, ACTION_MINUTE, ACTION_SKIP, ACTION_NEXT)) cancelVibration()
         when (intent?.action) {
             ACTION_PAUSE -> {
                 FocusState.save(this, FocusState.paused(state))
@@ -126,6 +132,21 @@ class FocusService : Service() {
         val manager = getSystemService(NotificationManager::class.java) ?: return
         val sound = state.optBoolean("endSound", true)
         val vibration = state.optBoolean("endVibration", false)
+        val repeating = vibration && state.optBoolean("repeatVibration") &&
+            (state.optBoolean("hold") || state.optJSONArray("upcoming")?.length() == 0)
+        if (repeating && !FocusBridge.attached) {
+            val motor = getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+            val pattern = longArrayOf(0, 240, 110, 240, 1200)
+            val audio = android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_ALARM).build()
+            if (motor?.hasVibrator() == true) {
+                if (Build.VERSION.SDK_INT >= 26) {
+                    motor.vibrate(android.os.VibrationEffect.createWaveform(pattern, 0), audio)
+                } else {
+                    motor.vibrate(pattern, 0, audio)
+                }
+            }
+        }
         // Separate stable channels: Android channel alert behavior is immutable
         // after creation. The OS can still override channel preferences.
         val channelId = "${END_CHANNEL_ID}_v2_${if (sound) 1 else 0}_${if (vibration) 1 else 0}"
@@ -310,20 +331,18 @@ class FocusService : Service() {
     }
 
     private fun buttons(state: JSONObject, running: Boolean, done: Boolean): List<Button> {
-        val timed = state.optBoolean("countDown")
         val pause = Button(R.drawable.ic_focus_pause, state.optString("pauseLabel"), ACTION_PAUSE, REQUEST_TOGGLE)
         val resume = Button(R.drawable.ic_focus_play, state.optString("resumeLabel"), ACTION_RESUME, REQUEST_TOGGLE)
-        val minute = Button(R.drawable.ic_focus_plus, state.optString("minuteLabel"), ACTION_MINUTE, REQUEST_MINUTE)
         val skip = Button(R.drawable.ic_focus_skip, state.optString("skipLabel"), ACTION_SKIP, REQUEST_SKIP)
         val next = Button(R.drawable.ic_focus_play, state.optString("continueLabel"), ACTION_NEXT, REQUEST_NEXT)
         val end = Button(R.drawable.ic_focus_stop, state.optString("stopLabel"), ACTION_STOP, REQUEST_STOP)
         return when {
             state.optString("phase") == PHASE_WAITING -> listOf(next, end)
             done && state.optBoolean("hold") -> listOf(next, end)
-            done -> listOfNotNull(minute.takeIf { timed }, end)
+            done -> listOf(end)
             !running -> listOf(resume, end)
             state.optString("phase") == PHASE_BREAK -> listOf(skip, pause, end)
-            else -> listOfNotNull(pause, minute.takeIf { timed }, end)
+            else -> listOf(pause, end)
         }
     }
 

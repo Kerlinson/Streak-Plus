@@ -72,6 +72,8 @@ class SettingsController extends ChangeNotifier {
     _initialTab = LocalStore.setting('plusInitialTab', 'today');
     _habitLayout = PresentationPreferences.layout(LocalStore.setting('plusHabitLayout', 'automatic'));
     _autoToday = LocalStore.setting('plusAutoToday', _habitLayout == ItemLayout.automatic);
+    _todayLayoutShortcut = LocalStore.setting('plusTodayLayoutShortcut', true);
+    _todoLayoutShortcut = LocalStore.setting('plusTodoLayoutShortcut', true);
     _markConfirmation = LocalStore.setting('plusConfirmMark', 1).clamp(0, 2).toInt();
     _todoLayout = PresentationPreferences.layout(LocalStore.setting('plusTodoLayout', 'automatic'));
     showSupport = LocalStore.setting('plusShowSupport', true);
@@ -203,6 +205,21 @@ class SettingsController extends ChangeNotifier {
   late Set<String> _hiddenTabs;
   late List<String> _tabOrder;
   late String _initialTab;
+  late bool _todayLayoutShortcut, _todoLayoutShortcut;
+  bool get todayLayoutShortcut => _todayLayoutShortcut;
+  bool get todoLayoutShortcut => _todoLayoutShortcut;
+
+  Future<void> setLayoutShortcut(bool value, {required bool habits}) async {
+    if (habits) {
+      _todayLayoutShortcut = value;
+    } else {
+      _todoLayoutShortcut = value;
+    }
+    notifyListeners();
+    await LocalStore.writeSetting(
+      habits ? 'plusTodayLayoutShortcut' : 'plusTodoLayoutShortcut', value);
+  }
+
   late bool _autoToday;
   bool get autoToday => _autoToday;
   Future<void> setAutoToday(bool value) async {

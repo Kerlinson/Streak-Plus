@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../../habits/widgets/today_layout_sheet.dart';
 import 'package:streak/core/shortcuts/app_shortcuts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -1038,6 +1039,12 @@ class _TodosPageState extends State<TodosPage>
               )
             : null,
         actions: [
+          if (style.todoLayoutShortcut && !_selecting)
+            _HeaderAction(glass: classic,
+              tooltip: Localizations.localeOf(context).languageCode == 'pt'
+                ? 'Layout de Tarefa' : 'Task layout',
+              icon: const Icon(LucideIcons.menu, size: 20),
+              onTap: () => showItemLayouts(context, habits: false)),
           if (papers)
           _HeaderAction(
             glass: classic,

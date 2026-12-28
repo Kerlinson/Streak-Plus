@@ -184,6 +184,8 @@ Future<void> showOptionSheet(
   required int index,
   required ValueChanged<int> onSelected,
   List<IconData>? icons,
+  String? description,
+  IconData? headingIcon,
 }) {
   final note = SheetNote.take();
   return showModalBottomSheet<void>(
@@ -202,8 +204,14 @@ Future<void> showOptionSheet(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, style: sheetTitleStyle(sheet)),
-            if (note != null) sheetNote(sheet, note),
+            Row(children: [
+              if (headingIcon != null) ...[
+                Icon(headingIcon, color: sheet.colors.primary),
+                const SizedBox(width: 12),
+              ],
+              Expanded(child: Text(title, style: sheetTitleStyle(sheet))),
+            ]),
+            if ((description ?? note) case final text?) sheetNote(sheet, text),
             const SizedBox(height: 10),
             Flexible(
               child: SingleChildScrollView(
