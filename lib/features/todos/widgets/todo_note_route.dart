@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:streak/core/utils/responsive.dart';
 
 class TodoNoteRoute extends PageRoute<bool> {
   TodoNoteRoute({required this.page});
@@ -18,10 +19,12 @@ class TodoNoteRoute extends PageRoute<bool> {
   bool get opaque => true;
 
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 320);
+  Duration get transitionDuration =>
+      desktopLayout ? Duration.zero : const Duration(milliseconds: 320);
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 240);
+  Duration get reverseTransitionDuration =>
+      desktopLayout ? Duration.zero : const Duration(milliseconds: 240);
 
   @override
   Widget buildPage(
@@ -38,6 +41,7 @@ class TodoNoteRoute extends PageRoute<bool> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    if (desktopLayout) return child;
     final eased = CurvedAnimation(
       parent: animation,
       curve: Curves.easeOutCubic,

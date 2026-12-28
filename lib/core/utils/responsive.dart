@@ -1,6 +1,16 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+
+bool get desktopLayout => !kIsWeb &&
+    const {
+      TargetPlatform.linux,
+      TargetPlatform.windows,
+      TargetPlatform.macOS,
+    }.contains(defaultTargetPlatform);
+
+const desktopSplitWidth = 1200.0;
 
 const phoneWidth = 560.0;
 
@@ -32,10 +42,12 @@ bool hasRoom(BuildContext context) =>
 bool _roomy(BuildContext context) => !Platform.isAndroid || isTablet(context);
 
 bool isWideLayout(BuildContext context) =>
-    _roomy(context) && MediaQuery.sizeOf(context).width >= splitWidth;
+    desktopLayout
+        ? MediaQuery.sizeOf(context).width >= desktopSplitWidth
+        : _roomy(context) && MediaQuery.sizeOf(context).width >= splitWidth;
 
 bool hasSideRail(BuildContext context) =>
-    _roomy(context) && MediaQuery.sizeOf(context).width >= railWidth;
+    desktopLayout || (_roomy(context) && MediaQuery.sizeOf(context).width >= railWidth);
 
 bool isCompactRail(BuildContext context) =>
     MediaQuery.sizeOf(context).width < wideWidth;

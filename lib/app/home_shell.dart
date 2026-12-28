@@ -22,6 +22,7 @@ import 'package:streak/core/extensions/date_extensions.dart';
 import 'package:streak/core/routing/back_handlers.dart';
 import 'package:streak/core/shortcuts/app_shortcuts.dart';
 import 'package:streak/core/utils/responsive.dart';
+import 'package:streak/core/widgets/desktop_panes.dart';
 import 'package:streak/core/widgets/page_motion.dart';
 import 'package:streak/core/widgets/glass.dart';
 import 'package:streak/features/focus/state/focus_actions.dart';
@@ -279,7 +280,7 @@ class _HomeShellState extends State<HomeShell>
     int style,
   ) {
     final index = tabs.indexOf(current);
-    final compact = isCompactRail(context);
+    final compact = desktopLayout || isCompactRail(context);
     if (style == 2) {
       return ExpressNavRail(
         items: [
@@ -609,7 +610,8 @@ class _SplitScaffoldState extends State<_SplitScaffold> {
   }
 
   bool _onKey(KeyEvent event) {
-    if (event is! KeyDownEvent) return false;
+    // AppShortcuts handles desktop Escape through maybePop and PopScope.
+    if (desktopLayout || event is! KeyDownEvent) return false;
     if (event.logicalKey != LogicalKeyboardKey.escape) return false;
     final root = AppNavigator.key.currentState;
     if (root == null || root.canPop()) return false;
@@ -622,6 +624,22 @@ class _SplitScaffoldState extends State<_SplitScaffold> {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsController>();
+    if (desktopLayout && widget.rail != null) {
+      return Scaffold(
+        body: ValueListenableBuilder<bool>(
+          valueListenable: AppNavigator.paneOpen,
+          child: const _DetailPane(),
+          builder: (_, open, detail) => DesktopPanes(
+            rail: widget.rail!,
+            list: widget.page,
+            divider: const _Line(),
+            detail: detail!,
+            open: open,
+            split: !widget.single && !widget.full,
+          ),
+        ),
+      );
+    }
     final tint = settings.isMinimalStyle
         ? minimalSurface(context).withValues(alpha: 0.5)
         : settings.isExpressStyle

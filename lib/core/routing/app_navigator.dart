@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:streak/core/utils/responsive.dart';
 import 'package:streak/app/app_background.dart';
 import 'package:streak/core/routing/morph_route.dart';
 import 'package:streak/core/widgets/page_motion.dart';
@@ -73,6 +74,7 @@ class AppNavigator {
     required Color ink,
     required Color edge,
   }) {
+    if (desktopLayout) return push<T>(page);
     final box = from.findRenderObject()! as RenderBox;
     return key.currentState!.push<T>(
       MorphRoute<T>(
@@ -120,15 +122,16 @@ class AppNavigator {
     bool fade = false,
     String? name,
   }) {
+    final instant = desktopLayout && page is! FullWidthPage;
     return PageRouteBuilder<T>(
       settings: RouteSettings(name: name),
       fullscreenDialog: fullscreenDialog,
-      transitionDuration: const Duration(milliseconds: 340),
-      reverseTransitionDuration: const Duration(milliseconds: 250),
+      transitionDuration: instant ? Duration.zero : const Duration(milliseconds: 340),
+      reverseTransitionDuration: instant ? Duration.zero : const Duration(milliseconds: 250),
       opaque: true,
       pageBuilder: (_, __, ___) => AppBackground(child: page),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        if (MediaQuery.disableAnimationsOf(context)) return child;
+        if (instant || MediaQuery.disableAnimationsOf(context)) return child;
         final route = ModalRoute.of(context)! as PageRoute<T>;
         if (Platform.isIOS && !fade && !fullscreenDialog) {
           return const CupertinoPageTransitionsBuilder().buildTransitions(
