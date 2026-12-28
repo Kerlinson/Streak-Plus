@@ -16,6 +16,13 @@ import 'support/app_harness.dart';
 void main() {
   useEmptyStore();
 
+  testWidgets('projects stay accessible outside papers', (tester) async {
+    await pumpScreen(tester, const TodosPage(), settings: {'todoPapers': false});
+    await tester.tap(find.byTooltip('Change view'));
+    await tester.pumpAndSettle();
+    expect(find.text('Manage projects and tags'), findsOneWidget);
+  });
+
   final today = AppClock.now();
 
   Future<void> seedFour(WidgetTester tester) => seedTodos(tester, [

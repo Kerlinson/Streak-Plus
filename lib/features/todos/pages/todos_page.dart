@@ -69,15 +69,14 @@ class _TodosPageState extends State<TodosPage>
 
   Future<void> _newProject() async {
     await createProject(context);
-    if (mounted) setState(() => _folders = context.read<SettingsController>().todoPapers);
+    if (mounted) setState(() => _folders = true);
   }
 
   bool _showCompleted = false;
   bool _searching = false;
   TodoPeriod _period = TodoPeriod.all;
   late bool _folders = context.read<TodoTagsController>().projects.isNotEmpty &&
-      context.read<SettingsController>().todoPapers &&
-      LocalStore.setting('todoFolders', true);
+      LocalStore.setting('todoFolders', context.read<SettingsController>().todoPapers);
   String _query = '';
   String? _tagFilter;
   String? _projectFilter;
@@ -967,7 +966,7 @@ class _TodosPageState extends State<TodosPage>
     if (!mounted || picked == null) return;
     if (picked == 1) return _compose();
     await createProject(context);
-    if (mounted) setState(() => _folders = context.read<SettingsController>().todoPapers);
+    if (mounted) setState(() => _folders = true);
   }
 
   Future<void> _delete(Todo todo) => _confirmTrash([todo]);
@@ -994,11 +993,13 @@ class _TodosPageState extends State<TodosPage>
     final tags = context.watch<TodoTagsController>();
     final papers = style.todoPapers;
     final classic = !minimal && !express;
-    if (!papers) _folders = false;
+    if (_tagFilter != null && _tagFilter!.isNotEmpty && tags.byId(_tagFilter!) == null) {
+      _tagFilter = null;
+    }
     if (_projectFilter case final id? when id.isNotEmpty && tags.byId(id) == null) {
       _projectFilter = null;
       _tagFilter = null;
-      _folders = papers;
+      _folders = true;
     }
     final labels = _projectFilter == null
         ? tags.labels
@@ -1048,13 +1049,13 @@ class _TodosPageState extends State<TodosPage>
             _HeaderAction(glass: classic,
               tooltip: Localizations.localeOf(context).languageCode == 'pt'
                 ? 'Layout de Tarefa' : 'Task layout',
-              icon: const Icon(LucideIcons.menu, size: 20),
+              icon: const Icon(Icons.grid_view_rounded, size: 20),
               onTap: () => showItemLayouts(context, habits: false)),
-          if (papers)
+          if (!_selecting)
           _HeaderAction(
             glass: classic,
             tooltip: context.l10n.todo_switch_view,
-            icon: Icon(_folders ? LucideIcons.list : LucideIcons.folder,
+            icon: Icon(_folders ? LucideIcons.listChecks : LucideIcons.folder,
                 size: 20),
             onTap: () => !_folders && _projectFilter != null
                 ? _closeFolder()
@@ -1146,7 +1147,7 @@ class _TodosPageState extends State<TodosPage>
                     ],
                   ),
                 ),
-              if (papers && !_folders && _projectFilter != null)
+              if (!_folders && _projectFilter != null)
                 FadeTransition(
                   opacity: ReverseAnimation(_ghost),
                   child: TodoProjectBar(
@@ -1204,10 +1205,14 @@ class _TodosPageState extends State<TodosPage>
                           minimal ? 22 : 16,
                           minimal ? 96 : 148,
                         ),
-                        child: TodoProjects(
-                          onOpen: _openFolder,
-                          returning: _returning,
-                        ),
+                        child: Column(children: [
+                          TextButton.icon(
+                            icon: const Icon(Icons.folder_open),
+                            label: Text(context.l10n.plus_manage_tags),
+                            onPressed: () => manageTodoTags(context),
+                          ),
+                          TodoProjects(onOpen: _openFolder, returning: _returning),
+                        ]),
                       )
                     : papers &&
                         sections.isEmpty &&

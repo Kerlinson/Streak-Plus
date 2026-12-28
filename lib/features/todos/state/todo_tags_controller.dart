@@ -70,6 +70,13 @@ class TodoTagsController extends ChangeNotifier {
     await LocalStore.writeTodoTag(tag);
   }
 
+  Future<void> restore(TodoTag tag) async {
+    if (byId(tag.id) != null) return;
+    _tags.add(tag);
+    notifyListeners();
+    await LocalStore.writeTodoTag(tag);
+  }
+
   Future<void> remove(String id) async {
     _tags.removeWhere((t) => t.id == id);
     notifyListeners();

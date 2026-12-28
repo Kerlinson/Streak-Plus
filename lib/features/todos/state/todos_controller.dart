@@ -266,6 +266,14 @@ class TodosController extends ChangeNotifier {
     await _notifications.scheduleTodo(todo);
   }
 
+  Future<void> restoreLinks(Set<String> ids, String id, {required bool project}) =>
+      _rewrite(
+        (todo) => ids.contains(todo.id) &&
+            (project ? todo.project.isEmpty : !todo.tags.contains(id)),
+        (todo) => project ? todo.copyWith(project: id)
+            : todo.copyWith(tags: [...todo.tags, id]),
+      );
+
   Future<void> forgetTag(String tagId) => _rewrite(
         (todo) => todo.tags.contains(tagId),
         (todo) => todo.copyWith(tags: [...todo.tags]..remove(tagId)),

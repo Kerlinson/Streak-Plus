@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:streak/core/utils/app_snackbar.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:streak/app/theme/app_tokens.dart';
@@ -191,12 +192,53 @@ Future<bool> confirmDeleteTag(BuildContext context, TodoTag tag) async {
 Future<void> removeTag(BuildContext context, TodoTag tag) async {
   final tags = context.read<TodoTagsController>();
   final todos = context.read<TodosController>();
+  final affected = {
+    for (final todo in todos.all)
+      if (tag.isProject ? todo.project == tag.id : todo.tags.contains(tag.id)) todo.id,
+  };
   if (tag.isProject) {
     await todos.forgetProject(tag.id);
   } else {
     await todos.forgetTag(tag.id);
   }
   await tags.remove(tag.id);
+  if (!context.mounted) return;
+  AppSnackbar.action(context, '${context.l10n.delete} · ${tag.name}',
+    label: context.l10n.undo,
+    onPressed: () async {
+      await tags.restore(tag);
+      await todos.restoreLinks(affected, tag.id, project: tag.isProject);
+    },
+  );
+}
+
+Future<void> manageTodoTags(BuildContext context) async {
+  await Navigator.of(context).push<void>(MaterialPageRoute(builder: (page) {
+    final controller = page.watch<TodoTagsController>();
+    return Scaffold(
+      appBar: AppBar(title: Text(page.l10n.plus_manage_tags)),
+      body: Align(alignment: Alignment.topCenter, child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: ListView(padding: const EdgeInsets.all(16), children: [
+          for (final group in [
+            (page.l10n.todo_projects, controller.projects),
+            (page.l10n.todo_tags, controller.labels),
+          ]) ...[
+            ListTile(title: Text(group.$1, style: Theme.of(page).textTheme.titleMedium)),
+            for (final tag in group.$2)
+              ListTile(
+                leading: Icon(tag.isProject ? Icons.folder_outlined : Icons.label_outline,
+                    color: tag.color),
+                title: Text(tag.name),
+                trailing: IconButton(icon: const Icon(Icons.more_horiz),
+                  tooltip: tag.name, onPressed: () => editOrDeleteTag(page, tag)),
+                onTap: () => editOrDeleteTag(page, tag),
+              ),
+          ],
+        ]),
+      )),
+    );
+  }));
 }
 
 class _SheetHeading extends StatelessWidget {

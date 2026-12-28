@@ -1153,7 +1153,7 @@
   "todo_project_arrange_hint": "Solte os arquivos na posição que você quiser.",
   "todo_project_pick": "Escolha um projeto",
   "todo_project_none": "Sem projeto",
-  "todo_project_delete_body": "O projeto vai embora. As atividades ficam.",
+  "todo_project_delete_body": "Excluir este projeto? As tarefas serão movidas para Sem projeto.",
   "todo_tag": "Etiqueta",
   "todo_tag_new": "Nova etiqueta",
   "todo_tag_name": "Nome da etiqueta",
@@ -2620,5 +2620,6 @@
   "plus_focus_phase_end": "Termina às",
   "plus_zero_auto": "0 · Automático",
   "plus_no_entry": "Sem registro",
-  "plus_save_end": "Salvar e encerrar"
+  "plus_save_end": "Salvar e encerrar",
+  "plus_manage_tags": "Gerenciar projetos e etiquetas"
 }
