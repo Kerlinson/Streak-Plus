@@ -266,7 +266,7 @@ Future<void> _startFocus(BuildContext context, Habit? habit) async {
     return;
   }
   final minutes = habit.askFocusDuration
-      ? await chooseSessionMinutes(context, habit.name, habit.focusMinutes)
+      ? await chooseSessionMinutes(context, habit, habit.focusMinutes)
       : habit.focusMinutes;
   if (minutes == null || !context.mounted || focus.isActive) return;
   focus.start(

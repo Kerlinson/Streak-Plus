@@ -119,7 +119,7 @@ class _FocusPageState extends State<FocusPage> with ShortcutHost {
     var requested = widget.startMinutes!;
     final habit = context.read<HabitsController>().byId(widget.startHabitId ?? '');
     if (!widget.durationChosen && habit != null && habit.askFocusDuration) {
-      final chosen = await chooseSessionMinutes(context, habit.name, requested);
+      final chosen = await chooseSessionMinutes(context, habit, requested);
       if (!mounted) return;
       if (chosen == null) {
         Navigator.of(context).pop();
