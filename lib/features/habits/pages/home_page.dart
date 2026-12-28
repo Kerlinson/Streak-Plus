@@ -413,7 +413,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
     final layoutButton = IconButton(icon: const Icon(LucideIcons.menu),
       tooltip: layoutTitle, onPressed: () => showTodayLayouts(context));
     final calendar = !settings.autoToday && settings.habitLayout == ItemLayout.automatic;
-    final periods = calendar || (settings.autoToday && settings.cardActivity);
+    final periods = calendar || (settings.autoToday && settings.cardActivity && !settings.compactCards);
     final shortcuts = <String, MorphMenuItem>{
       if (settings.focusEnabled)
         'focus': (
@@ -1322,6 +1322,7 @@ class _CategoryBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colors;
     final filter = onFilter;
+    final settings = context.watch<SettingsController>();
     return Row(
       children: [
         Expanded(child: SizedBox(
@@ -1346,6 +1347,13 @@ class _CategoryBar extends StatelessWidget {
         ],
       ),
         )),
+        if (settings.autoToday && !settings.isMinimalStyle)
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: settings.compactCards ? context.l10n.expand_cards : context.l10n.collapse_cards,
+            onPressed: () => settings.setCompactCards(!settings.compactCards),
+            icon: Icon(settings.compactCards ? LucideIcons.chevronsUpDown : LucideIcons.chevronsDownUp, size: 20),
+          ),
         if (filter != null) ...[
         const SizedBox(width: 8),
         Semantics(

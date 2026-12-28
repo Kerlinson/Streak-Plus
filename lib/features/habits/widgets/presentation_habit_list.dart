@@ -37,12 +37,12 @@ class PresentationHabitList extends StatelessWidget {
     Widget tile(Habit habit) {
       final child = _tile(context, habit);
       if (layout != ItemLayout.automatic) return child;
-      return TodayCalendarCard(child: child, calendar: HabitHeatmap(
+      return TodayCalendarCard(calendar: HabitHeatmap(
         key: ValueKey((habit.id, mode, period)), period: period,
         habit: habit, mode: mode, compact: true,
         onToggle: (day) => onDay?.call(habit, day),
         onLongPress: (day) => inspect?.call(habit, day),
-      ));
+      ), child: child);
     }
     List<Widget> rows(List<Habit> entries) => [
       for (var i = 0; i < entries.length; i += columns)
