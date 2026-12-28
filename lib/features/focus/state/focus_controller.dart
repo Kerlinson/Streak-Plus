@@ -1,4 +1,4 @@
-import 'package:flutter/services.dart';
+import '../data/focus_vibration.dart';
 import 'package:streak/features/focus/data/focus_intervals.dart';
 import 'package:streak/features/focus/data/focus_alert_preferences.dart';
 import 'package:streak/services/desktop_window.dart';
@@ -626,7 +626,9 @@ class FocusController extends ChangeNotifier {
         final always = isPomodoro && LocalStore.setting('focusHold', false);
         final hold = always || (isPomodoro && _isBreak && !_autoNext);
         if (DateTime.now().difference(_phaseEnd).inSeconds < 60) {
-          if (isMobile && preferences.vibration) unawaited(HapticFeedback.vibrate());
+          if (isMobile && preferences.vibrates(_isBreak)) {
+            unawaited(vibrateForFocus().then<void>((_) {}));
+          }
           if (preferences.soundFor(breakEnded: _isBreak)) {
           unawaited(
             FocusAudio.alert(
@@ -793,7 +795,7 @@ class FocusController extends ChangeNotifier {
         endBody: endBody,
         hold: always || (isPomodoro && _isBreak && !_autoNext),
         endSound: alertEnabled && preferences.soundFor(breakEnded: _isBreak),
-        endVibration: preferences.vibration,
+        endVibration: preferences.vibrates(_isBreak),
         upcoming: isPomodoro ? _upcoming(strings, always: always) : const [],
       );
     } catch (e) {
@@ -833,7 +835,7 @@ class FocusController extends ChangeNotifier {
         'endBody': onBreak ? strings.focus_notif_back : strings.focus_notif_break,
         'endSound': LocalStore.setting('focusAlert', '') != FocusAudio.silentAlert &&
             FocusAlertPreferences.load().soundFor(breakEnded: onBreak),
-        'endVibration': FocusAlertPreferences.load().vibration,
+        'endVibration': FocusAlertPreferences.load().vibrates(onBreak),
       });
     }
     return phases;

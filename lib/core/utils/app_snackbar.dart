@@ -91,13 +91,13 @@ class AppSnackbar {
             },
             child: Row(
             children: [
-              Icon(icon, color: Colors.white, size: 20),
+              Icon(icon, color: label == null ? Colors.white : Theme.of(context).colorScheme.onInverseSurface, size: 20),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   message,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: label == null ? Colors.white : Theme.of(context).colorScheme.onInverseSurface,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -115,22 +115,24 @@ class AppSnackbar {
             ],
           ),
           ),
-          backgroundColor: color,
+          backgroundColor: label == null ? color : Theme.of(context).colorScheme.inverseSurface,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
           width: wide ? paneWidth : null,
-          margin: wide ? null : const EdgeInsets.all(16),
+          margin: wide ? null : EdgeInsets.fromLTRB(16, 8, 16,
+            MediaQuery.viewInsetsOf(context).bottom > 0 ? 12 :
+            (MediaQuery.sizeOf(context).height * .26).clamp(96.0, 184.0).toDouble()),
           duration: sticky
               ? const Duration(days: 1)
-              : duration ?? Duration(milliseconds: label == null ? 3000 : 2500),
+              : duration ?? Duration(milliseconds: label == null ? 3000 : 6000),
           persist: false,
           action: label == null
               ? null
               : SnackBarAction(
                   label: label,
-                  textColor: Colors.white,
+                  textColor: Theme.of(context).colorScheme.inversePrimary,
                   onPressed: onPressed ?? () {},
                 ),
         ),

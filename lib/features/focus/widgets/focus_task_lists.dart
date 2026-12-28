@@ -124,7 +124,7 @@ class _FocusTaskListState extends State<FocusTaskList> {
             child: Column(
               children: [
                 for (final step in steps) ...[
-                  if (_showDone && step == done.first) toggle,
+                  if (_showDone && done.isNotEmpty && step == done.first) toggle,
                   Padding(
                     key: ValueKey(step.id),
                     padding: const EdgeInsets.only(bottom: 4),
@@ -272,7 +272,7 @@ class _FocusFreeTaskListState extends State<FocusFreeTaskList> {
             child: Column(
               children: [
                 for (final task in tasks) ...[
-                  if (_showDone && task == done.first) toggle,
+                  if (_showDone && done.isNotEmpty && task == done.first) toggle,
                   Padding(
                     key: ValueKey(task.id),
                     padding: const EdgeInsets.only(bottom: 4),

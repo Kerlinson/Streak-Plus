@@ -81,6 +81,7 @@ class Habit {
     this.focusMinutes = 25,
     this.focusBreakMinutes = 0,
     this.focusLongBreakMinutes = -1,
+    this.askFocusDuration = false,
     this.focusCycleRounds = 0,
     this.focusOnly = false,
     this.tracking = false,
@@ -317,6 +318,7 @@ class Habit {
   final int focusMinutes;
   final int focusBreakMinutes;
   final int focusLongBreakMinutes;
+  final bool askFocusDuration;
   final int focusCycleRounds;
   final bool focusOnly;
 
@@ -1214,6 +1216,7 @@ class Habit {
     int? focusMinutes,
     int? focusBreakMinutes,
     int? focusLongBreakMinutes,
+    bool? askFocusDuration,
     int? focusCycleRounds,
     bool? focusOnly,
     bool? tracking,
@@ -1294,6 +1297,7 @@ class Habit {
       difficulty: difficulty ?? this.difficulty,
       focusBreakMinutes: focusBreakMinutes ?? this.focusBreakMinutes,
       focusLongBreakMinutes: focusLongBreakMinutes ?? this.focusLongBreakMinutes,
+      askFocusDuration: askFocusDuration ?? this.askFocusDuration,
       focusCycleRounds: focusCycleRounds ?? this.focusCycleRounds,
       startMinute: startMinute ?? this.startMinute,
       durationMinutes: durationMinutes ?? this.durationMinutes,
@@ -1364,6 +1368,7 @@ class Habit {
         'focusMinutes': focusMinutes,
         'focusBreakMinutes': focusBreakMinutes,
         if (focusLongBreakMinutes >= 0) 'focusLongBreakMinutes': focusLongBreakMinutes,
+        if (askFocusDuration) 'askFocusDuration': true,
         if (focusCycleRounds > 0) 'focusCycleRounds': focusCycleRounds,
         'focusOnly': focusOnly,
         'tracking': tracking,
@@ -1459,6 +1464,7 @@ class Habit {
         focusBreakMinutes:
             ((map['focusBreakMinutes'] ?? 0) as num).toInt(),
         focusLongBreakMinutes: ((map['focusLongBreakMinutes'] ?? -1) as num).toInt(),
+        askFocusDuration: map['askFocusDuration'] == true,
         focusCycleRounds: ((map['focusCycleRounds'] ?? 0) as num).toInt(),
         focusOnly: (map['focusOnly'] ?? false) as bool,
         tracking: (map['tracking'] ?? false) as bool,

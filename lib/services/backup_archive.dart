@@ -13,6 +13,8 @@ const backupSettingKeys = {
   'plusTabOrder',
   'plusInitialTab',
   'plusHabitLayout',
+  'plusAutoToday',
+  'plusConfirmMark',
   'plusTodoLayout',
   'plusAgendaFilter',
   'plusAgendaView',

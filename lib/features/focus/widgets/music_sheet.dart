@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'focus_alert_settings.dart';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:streak/features/settings/widgets/minimal_settings_widgets.dart';
@@ -52,7 +53,7 @@ List<FocusTrack> focusTracksOf(BuildContext context, SettingsController s) => [
         if (FocusTrack.decode(raw) != null) FocusTrack.decode(raw)!,
     ];
 
-Future<void> showMusicSheet(BuildContext context) async {
+Future<void> showMusicSheet(BuildContext context, {bool alerts = false}) async {
   await context.read<SettingsController>().pruneFocusTracks();
   if (!context.mounted) return;
   return showModalBottomSheet<void>(
@@ -63,7 +64,23 @@ Future<void> showMusicSheet(BuildContext context) async {
       maxWidth: phoneWidth,
       maxHeight: MediaQuery.sizeOf(context).height * 0.85,
     ),
-    builder: (_) => const _MusicSheet(),
+    builder: (_) => DefaultTabController(
+      length: 2, initialIndex: alerts ? 1 : 0,
+      child: Column(children: [
+        TabBar(tabs: [
+          Tab(text: Localizations.localeOf(context).languageCode == 'pt' ? 'Ambiente' : 'Ambient'),
+          Tab(text: context.l10n.plus_focus_alerts),
+        ]),
+        Expanded(child: TabBarView(children: [
+          const _MusicSheet(),
+          Builder(builder: (context) => ListView(padding: const EdgeInsets.only(top: 12), children: [
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: _AlertRow(settings: context.watch<SettingsController>())),
+            const FocusAlertSettings(),
+          ])),
+        ])),
+      ]),
+    ),
   );
 }
 
@@ -192,16 +209,6 @@ class _MusicSheet extends StatelessWidget {
                   shape: const StadiumBorder(),
                 ),
               ),
-            ),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-              decoration: BoxDecoration(
-                color: context.colors.surfaceContainerHighest
-                    .withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: _AlertRow(settings: settings),
             ),
           ],
         ),

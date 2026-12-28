@@ -52,7 +52,7 @@ void main() {
     expect(long, closeTo(short, 5));
   });
 
-  testWidgets('the pill counts up in flowtime and down in a timed session',
+  testWidgets('the pill counts up and a paused session cannot be overwritten',
       (tester) async {
     final focus = await _pumpPill(tester);
 
@@ -61,6 +61,13 @@ void main() {
     await tester.pump();
     expect(find.text('03:00'), findsOneWidget);
 
+    // Starting again must not discard a paused session.
+    focus.start(habitId: '', targetMinutes: 25);
+    expect(focus.isFlow, isTrue);
+  });
+
+  testWidgets('the timed pill counts down from the session duration', (tester) async {
+    final focus = await _pumpPill(tester);
     focus.start(habitId: '', targetMinutes: 25);
     focus.pause(at: DateTime.now().add(const Duration(minutes: 3)));
     await tester.pump();

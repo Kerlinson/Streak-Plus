@@ -1,7 +1,7 @@
 import 'package:streak/core/database/local_store.dart';
 import 'package:streak/features/focus/data/focus_intervals.dart';
 import 'package:streak/features/focus/widgets/focus_interval_editor.dart';
-import 'package:streak/features/focus/widgets/focus_alert_settings.dart';
+import 'package:streak/features/focus/widgets/music_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:streak/core/shortcuts/app_shortcuts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -233,6 +233,7 @@ class _FocusSetupPageState extends State<FocusSetupPage> with ShortcutHost {
       AppNavigator.pop();
       AppNavigator.push(
         FocusPage(
+          durationChosen: true,
           startHabitId: _habitId,
           startMinutes: _minutes,
           breakMinutes: breakMinutes,
@@ -338,9 +339,9 @@ class _FocusSetupPageState extends State<FocusSetupPage> with ShortcutHost {
         title: express || minimal ? null : Text(context.l10n.focus),
         actions: express
             ? [
-                Center(child: ExpressIconButton(icon: LucideIcons.bell,
+                Center(child: ExpressIconButton(icon: LucideIcons.volume2,
                   tooltip: context.l10n.plus_focus_alerts,
-                  onPressed: () => showFocusAlertSettings(context))),
+                  onPressed: () => showMusicSheet(context, alerts: true))),
                 const SizedBox(width: 8),
                 Center(
                   child: ExpressIconButton(
@@ -362,8 +363,8 @@ class _FocusSetupPageState extends State<FocusSetupPage> with ShortcutHost {
               ]
             : [
                 IconButton(tooltip: context.l10n.plus_focus_alerts,
-                  icon: const Icon(LucideIcons.bell),
-                  onPressed: () => showFocusAlertSettings(context)),
+                  icon: const Icon(LucideIcons.volume2),
+                  onPressed: () => showMusicSheet(context, alerts: true)),
                 IconButton(
                   tooltip: context.l10n.focus_stats,
                   icon: const Icon(LucideIcons.chartColumn),

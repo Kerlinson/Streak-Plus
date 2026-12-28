@@ -1,3 +1,4 @@
+import '../../habits/widgets/mark_confirmation.dart';
 import 'package:streak/features/rewards/rewards_page.dart';
 import 'package:streak/features/todos/widgets/todo_cleanup.dart';
 import 'dart:io';
@@ -739,7 +740,8 @@ List<Widget> _preferenceTiles(BuildContext context) {
           value: settings.hideDone,
           onChanged: settings.setHideDone,
         ),
-        _Toggle(
+        const MarkPreference(),
+          _Toggle(
           icon: LucideIcons.history,
           title: context.l10n.past_first,
           subtitle: context.l10n.past_first_sub,

@@ -1,6 +1,7 @@
 import 'package:streak/features/focus/widgets/focus_phase_overview.dart';
 import 'package:streak/features/rewards/rewards.dart';
 import 'dart:async';
+import '../widgets/session_minutes.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -51,6 +52,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 class FocusPage extends StatefulWidget implements FullWidthPage {
   const FocusPage({
     super.key,
+    this.durationChosen = false,
     this.startHabitId,
     this.startMinutes,
     this.breakMinutes,
@@ -58,6 +60,7 @@ class FocusPage extends StatefulWidget implements FullWidthPage {
     this.startTodoId = '',
   });
 
+  final bool durationChosen;
   final String? startHabitId;
   final int? startMinutes;
   final int? breakMinutes;
@@ -79,6 +82,7 @@ class _FocusPageState extends State<FocusPage> with ShortcutHost {
   late final FocusController _focus = context.read<FocusController>();
 
   Timer? _lead;
+  int? _chosenMinutes;
   int _leadValue = 0;
   bool _immersive = false;
   bool _big = false;
@@ -111,13 +115,24 @@ class _FocusPageState extends State<FocusPage> with ShortcutHost {
   Future<void> _begin() async {
     await NotificationService().requestNotifications();
     if (!mounted) return;
-    final requested = widget.startMinutes!;
+    var requested = widget.startMinutes!;
+    final habit = context.read<HabitsController>().byId(widget.startHabitId ?? '');
+    if (!widget.durationChosen && habit != null && habit.askFocusDuration) {
+      final chosen = await chooseSessionMinutes(context, habit.name, requested);
+      if (!mounted) return;
+      if (chosen == null) {
+        Navigator.of(context).pop();
+        return;
+      }
+      requested = chosen;
+    }
     final minutes = await rewardFocus(context, widget.startHabitId ?? '', requested);
     if (!mounted) return;
     if (minutes == null) {
       Navigator.of(context).pop();
       return;
     }
+    _chosenMinutes = minutes;
     _tapsFrom = DateTime.now().add(const Duration(milliseconds: 800));
     _runLead(() {
       _focus.start(
@@ -357,7 +372,7 @@ class _FocusPageState extends State<FocusPage> with ShortcutHost {
         ? tag
         : '${habit.name} · $tag';
     final leadMinutes =
-        starting ? (widget.startMinutes ?? focus.targetMinutes) : focus.targetMinutes;
+        starting ? (_chosenMinutes ?? widget.startMinutes ?? focus.targetMinutes) : focus.targetMinutes;
     final inset = MediaQuery.viewInsetsOf(context).bottom;
     final active = context.select<FocusController, bool>((f) => f.isActive);
 
@@ -1140,6 +1155,7 @@ class _Controls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (finished) return _FinishedControls(onFinish: onToggle, onExtend: onAddMinute);
     final skip = onSkip;
     final icon = _toggleIcon(running: running, awaiting: awaiting, finished: finished);
     final buttons = Row(
@@ -1371,6 +1387,7 @@ class _ZenControls extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (finished) return _FinishedControls(onFinish: onToggle, onExtend: onAddMinute);
     final skip = onSkip;
     final minute = onAddMinute;
     final items = <Widget>[
@@ -1509,4 +1526,23 @@ class _LeadIn extends StatelessWidget {
       ),
     );
   }
+}
+
+class _FinishedControls extends StatelessWidget {
+  const _FinishedControls({required this.onFinish, required this.onExtend});
+  final VoidCallback onFinish;
+  final VoidCallback? onExtend;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.center, spacing: 12, runSpacing: 8,
+    children: [
+      FilledButton.icon(onPressed: onFinish, icon: const Icon(Icons.check),
+        label: Text(Localizations.localeOf(context).languageCode == 'pt' ? 'Concluir sessão' : 'Finish session')),
+      if (onExtend != null)
+        OutlinedButton.icon(onPressed: onExtend, icon: const Icon(Icons.add),
+          style: OutlinedButton.styleFrom(foregroundColor: Colors.white),
+          label: Text(context.l10n.minutes_short('1'))),
+    ],
+  );
 }

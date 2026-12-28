@@ -71,6 +71,8 @@ class SettingsController extends ChangeNotifier {
       List<String>.from(LocalStore.setting('plusTabOrder', const <String>[])));
     _initialTab = LocalStore.setting('plusInitialTab', 'today');
     _habitLayout = PresentationPreferences.layout(LocalStore.setting('plusHabitLayout', 'automatic'));
+    _autoToday = LocalStore.setting('plusAutoToday', _habitLayout == ItemLayout.automatic);
+    _markConfirmation = LocalStore.setting('plusConfirmMark', 1).clamp(0, 2).toInt();
     _todoLayout = PresentationPreferences.layout(LocalStore.setting('plusTodoLayout', 'automatic'));
     showSupport = LocalStore.setting('plusShowSupport', true);
     showAbout = LocalStore.setting('plusShowAbout', true);
@@ -201,6 +203,22 @@ class SettingsController extends ChangeNotifier {
   late Set<String> _hiddenTabs;
   late List<String> _tabOrder;
   late String _initialTab;
+  late bool _autoToday;
+  bool get autoToday => _autoToday;
+  Future<void> setAutoToday(bool value) async {
+    _autoToday = value;
+    notifyListeners();
+    await LocalStore.writeSetting('plusAutoToday', value);
+  }
+
+  late int _markConfirmation;
+  int get markConfirmation => _markConfirmation;
+  Future<void> setMarkConfirmation(int value) async {
+    _markConfirmation = value;
+    notifyListeners();
+    await LocalStore.writeSetting('plusConfirmMark', value);
+  }
+
   late ItemLayout _habitLayout;
   late ItemLayout _todoLayout;
 
@@ -245,6 +263,8 @@ class SettingsController extends ChangeNotifier {
   Future<void> setItemLayout(ItemLayout layout, {required bool habits}) async {
     if (habits) {
       _habitLayout = layout;
+      _autoToday = false;
+      await LocalStore.writeSetting('plusAutoToday', false);
     } else {
       _todoLayout = layout;
     }

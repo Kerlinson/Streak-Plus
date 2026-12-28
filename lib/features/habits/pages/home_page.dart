@@ -1,3 +1,5 @@
+import '../widgets/today_layout_sheet.dart';
+import '../widgets/mark_confirmation.dart';
 import 'package:streak/features/habits/widgets/presentation_habit_list.dart';
 import 'package:streak/features/settings/data/presentation_preferences.dart';
 import 'package:streak/features/settings/pages/archived_habits_page.dart';
@@ -155,7 +157,8 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
   }
 
   void _openFilter(SettingsController settings) {
-    final modes = !settings.viewSwitcher &&
+    final modes = (settings.autoToday || settings.habitLayout == ItemLayout.automatic) &&
+        !settings.viewSwitcher &&
         (settings.isMinimalStyle || settings.cardActivity);
     showTodayFilterSheet(
       context,
@@ -403,6 +406,12 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
     final railed = minimal && wide;
     final bigText = MediaQuery.textScalerOf(context).scale(14) > 20;
     final classic = !minimal && !express;
+    final layoutTitle = Localizations.localeOf(context).languageCode == 'pt'
+        ? 'Layout de hoje' : 'Today layout';
+    final layoutButton = IconButton(icon: const Icon(LucideIcons.menu),
+      tooltip: layoutTitle, onPressed: () => showTodayLayouts(context));
+    final calendar = !settings.autoToday && settings.habitLayout == ItemLayout.automatic;
+    final periods = calendar || (settings.autoToday && settings.cardActivity);
     final shortcuts = <String, MorphMenuItem>{
       if (settings.focusEnabled)
         'focus': (
@@ -453,6 +462,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
             )
           : null,
       appBar: AppBar(
+        backgroundColor: classic ? Theme.of(context).scaffoldBackgroundColor : null,
         title: _reordering
             ? Text(context.l10n.reorder)
             : minimal || express || stackedRows(context)
@@ -503,6 +513,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
             : null,
         actions: minimal && !railed && !_reordering
             ? [
+                layoutButton,
                 if (settings.focusEnabled &&
                     context.select<FocusController, bool>((f) => f.isActive)) ...[
                   const FocusPill(compact: true),
@@ -542,15 +553,8 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                   ),
                   const SizedBox(width: 8),
                 ],
-                GlassIconButton(
-                  icon: settings.compactCards
-                      ? LucideIcons.chevronsUpDown
-                      : LucideIcons.chevronsDownUp,
-                  tooltip: settings.compactCards
-                      ? context.l10n.expand_cards
-                      : context.l10n.collapse_cards,
-                  onTap: () => settings.setCompactCards(!settings.compactCards),
-                ),
+                GlassIconButton(icon: LucideIcons.menu, tooltip: layoutTitle,
+                  onTap: () => showTodayLayouts(context)),
                 const SizedBox(width: 8),
                 const FocusPill(glass: true),
                 const SizedBox(width: 8),
@@ -601,20 +605,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
               visualDensity: VisualDensity.compact,
               onPressed: () => AppNavigator.push(const AllNotesPage()),
             ),
-          if (!minimal && !_reordering)
-            IconButton(
-              tooltip: settings.compactCards
-                  ? context.l10n.expand_cards
-                  : context.l10n.collapse_cards,
-              onPressed: () =>
-                  settings.setCompactCards(!settings.compactCards),
-              icon: Icon(
-                settings.compactCards
-                    ? LucideIcons.chevronsUpDown
-                    : LucideIcons.chevronsDownUp,
-                size: 20,
-              ),
-            ),
+          if (!_reordering) layoutButton,
           if (!_reordering)
             FocusPill(compact: minimal || express),
           if (minimal && !railed && !_reordering && settings.todosEnabled && settings.tabVisible('todos'))
@@ -775,7 +766,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                       mode: _mode,
                       onMode: _changeMode,
                       showModes:
-                          settings.cardActivity && settings.viewSwitcher,
+                          periods && settings.viewSwitcher,
                       categories: categories,
                       category: _category,
                       onCategory: _pickCategory,
@@ -820,7 +811,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                                 ],
                                 Row(
                                   children: [
-                                    if (settings.cardActivity &&
+                                    if (periods &&
                                         settings.viewSwitcher) ...[
                                       SizedBox(
                                         width: 380,
@@ -855,7 +846,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                         if (!minimal && settings.showTodayProgress)
                           TodayProgress(done: done, total: total, ratio: ratio),
                         if (!minimal &&
-                            settings.cardActivity &&
+                            periods &&
                             settings.viewSwitcher) ...[
                           SizedBox(height: settings.showTodayProgress ? 20 : 6),
                           _ViewSelector(mode: _mode, onChanged: _changeMode),
@@ -913,9 +904,12 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                       const Duration(milliseconds: 300));
                   controller.reload();
                 },
-                child: !_reordering && settings.habitLayout != ItemLayout.automatic
+                child: !_reordering && !settings.autoToday
                     ? PresentationHabitList(
                         layout: settings.habitLayout, habits: visible, header: headed,
+                        mode: _mode, onDay: _toggle,
+                        inspect: (habit, day) => showDayActionsSheet(context,
+                          habit: habit, date: day, notesEnabled: settings.notesEnabled),
                         fold: fold, more: more,
                         onOpen: _openDetails, onToggle: (habit) => _toggle(habit, today),
                         onLongPress: (habit) => _showHabitActions(controller, habit),
@@ -976,7 +970,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
           ),
           ),
           if (classic) HeaderBlur(scrolled: _scrolled),
-          if (minimal && !_reordering && settings.viewSwitcher && settings.habitLayout == ItemLayout.automatic)
+          if (minimal && !_reordering && settings.viewSwitcher && (settings.autoToday || calendar))
             Positioned(
               left: 0,
               right: 0,
@@ -1040,6 +1034,12 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
     final id = habit.id;
     final wasSettled = habit.isDoneForNow;
     final wasDone = habit.isCompletedOn(date);
+    if (!wasDone && (settings.markConfirmation == 2 ||
+        (settings.markConfirmation == 1 && date.atMidnight.isBefore(AppClock.today())))) {
+      if (!mounted || !await confirmHabitMark(context, habit.name, date) || !mounted) return;
+      final current = controller.byId(id);
+      if (current == null || current.isCompletedOn(date)) return;
+    }
     final today = date.dayKey == AppClock.now().dayKey;
     final animate = today && !_moving(id);
     animate ? _frozen[id] = wasSettled : _stopMoving(id);

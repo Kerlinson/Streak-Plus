@@ -113,6 +113,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
   double _quantIncrement = 1;
   String _bookCover = '';
   double _bookPages = 0;
+  bool _askDuration = false;
   bool _focusOnly = false;
   bool _tracking = false;
   bool _anyAmount = false;
@@ -275,6 +276,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
       _quantIncrement = habit.incrementAmount;
       _bookCover = habit.bookCoverPath;
       _bookPages = habit.bookPages;
+      _askDuration = habit.askFocusDuration;
       _focusOnly = habit.focusOnly;
       _tracking = habit.tracking;
       _anyAmount = habit.anyAmount;
@@ -357,6 +359,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         _pomodoro,
         _breakMinutes,
         _intervals.longBreak,
+        _askDuration,
         _intervals.rounds,
         _startMinute,
         _durationMinutes,
@@ -509,6 +512,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         difficulty: _difficulty, focusMinutes: _focusMinutes,
         focusBreakMinutes: _pomodoro ? _breakMinutes : 0,
         focusLongBreakMinutes: _intervals.longBreak,
+        askFocusDuration: _askDuration,
         focusCycleRounds: _intervals.rounds,
         startMinute: negative ? -1 : _startMinute,
         durationMinutes: negative ? 0 : _durationMinutes,
@@ -572,6 +576,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
           focusMinutes: _focusMinutes,
           focusBreakMinutes: _pomodoro ? _breakMinutes : 0,
         focusLongBreakMinutes: _intervals.longBreak,
+        askFocusDuration: _askDuration,
         focusCycleRounds: _intervals.rounds,
           startMinute: negative ? -1 : _startMinute,
           durationMinutes: negative ? 0 : _durationMinutes,
@@ -639,6 +644,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         focusMinutes: _focusMinutes,
         focusBreakMinutes: _pomodoro ? _breakMinutes : 0,
         focusLongBreakMinutes: _intervals.longBreak,
+        askFocusDuration: _askDuration,
         focusCycleRounds: _intervals.rounds,
         startMinute: negative ? -1 : _startMinute,
         durationMinutes: negative ? 0 : _durationMinutes,
@@ -1010,7 +1016,12 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         if (_focusOnly) ...[
           const SizedBox(height: 20),
           SectionLabel(context.l10n.focus_duration),
-          FocusDurationChips(
+          SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(Localizations.localeOf(context).languageCode == 'pt'
+                ? 'Escolher duração ao iniciar' : 'Ask for duration when starting'),
+              value: _askDuration, onChanged: (v) => setState(() => _askDuration = v)),
+            FocusDurationChips(
             minutes: _focusMinutes,
             onChanged: (v) => setState(() => _focusMinutes = v),
           ),
@@ -1378,7 +1389,12 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         if (_focusOnly) ...[
           const SizedBox(height: 16),
           SectionLabel(context.l10n.focus_duration),
-          FocusDurationChips(
+          SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(Localizations.localeOf(context).languageCode == 'pt'
+                ? 'Escolher duração ao iniciar' : 'Ask for duration when starting'),
+              value: _askDuration, onChanged: (v) => setState(() => _askDuration = v)),
+            FocusDurationChips(
             minutes: _focusMinutes,
             onChanged: (v) => setState(() => _focusMinutes = v),
           ),
@@ -1593,7 +1609,12 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
       onChanged: (v) => setState(() => _focusOnly = v),
     ),
     const SizedBox(height: 12),
-    FocusDurationChips(
+    SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(Localizations.localeOf(context).languageCode == 'pt'
+                ? 'Escolher duração ao iniciar' : 'Ask for duration when starting'),
+              value: _askDuration, onChanged: (v) => setState(() => _askDuration = v)),
+            FocusDurationChips(
       minutes: _focusMinutes,
       onChanged: (v) => setState(() => _focusMinutes = v),
     ),
@@ -1835,7 +1856,12 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
               if (_focusOnly) ...[
                 const SizedBox(height: 20),
                 SectionLabel(context.l10n.focus_duration),
-                FocusDurationChips(
+                SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(Localizations.localeOf(context).languageCode == 'pt'
+                ? 'Escolher duração ao iniciar' : 'Ask for duration when starting'),
+              value: _askDuration, onChanged: (v) => setState(() => _askDuration = v)),
+            FocusDurationChips(
                   minutes: _focusMinutes,
                   onChanged: (v) => setState(() => _focusMinutes = v),
                 ),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'habit_heatmap.dart';
+import 'today_layout_sheet.dart';
 import 'package:streak/core/extensions/date_extensions.dart';
 import 'package:streak/core/extensions/color_extensions.dart';
 import 'package:streak/core/extensions/inset_extensions.dart';
@@ -14,8 +16,11 @@ class PresentationHabitList extends StatelessWidget {
   const PresentationHabitList({super.key, required this.layout,
     required this.habits, required this.header, required this.onOpen,
     required this.onToggle, required this.onLongPress, this.onSwipe,
+    this.mode = HeatmapMode.week, this.onDay, this.inspect,
     this.fold, this.more = const []});
 
+  final HeatmapMode mode;
+  final void Function(Habit, DateTime)? onDay, inspect;
   final ItemLayout layout;
   final List<Habit> habits;
   final Widget header;
@@ -28,13 +33,21 @@ class PresentationHabitList extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
     final columns = layout == ItemLayout.grid && box.maxWidth >= 320
         ? (box.maxWidth >= 850 ? 3 : 2) : 1;
-    Widget tile(Habit habit) => _tile(context, habit);
+    Widget tile(Habit habit) {
+      final child = _tile(context, habit);
+      if (layout != ItemLayout.automatic) return child;
+      return TodayCalendarCard(child: child, calendar: HabitHeatmap(
+        key: ValueKey(habit.id), habit: habit, mode: mode, compact: true,
+        onToggle: (day) => onDay?.call(habit, day),
+        onLongPress: (day) => inspect?.call(habit, day),
+      ));
+    }
     List<Widget> rows(List<Habit> entries) => [
       for (var i = 0; i < entries.length; i += columns)
-        Padding(padding: const EdgeInsets.only(bottom: 8),
+        Padding(padding: const EdgeInsets.only(bottom: 12),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             for (var j = 0; j < columns; j++) ...[
-              if (j > 0) const SizedBox(width: 8),
+              if (j > 0) const SizedBox(width: 12),
               Expanded(child: i + j < entries.length
                   ? tile(entries[i + j]) : const SizedBox.shrink()),
             ],
@@ -83,7 +96,7 @@ class PresentationHabitList extends StatelessWidget {
         child: InkWell(
           borderRadius: corners, onTap: () => onOpen(habit),
           onLongPress: () => onLongPress(habit),
-          child: Padding(padding: EdgeInsets.all(compact ? 6 : 12),
+          child: Padding(padding: EdgeInsets.all(compact ? 8 : 16),
             child: grid
                 ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [icon, const Spacer(), check]), details,

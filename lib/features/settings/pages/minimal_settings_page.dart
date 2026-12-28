@@ -1,3 +1,4 @@
+import '../../habits/widgets/mark_confirmation.dart';
 import 'package:streak/features/rewards/rewards_page.dart';
 import 'package:streak/features/todos/widgets/todo_cleanup.dart';
 import 'dart:io';
@@ -595,7 +596,8 @@ class _PreferencesPage extends StatelessWidget {
                 onChanged: settings.setHideDone,
               ),
             ),
-            SoftRow(
+            const MarkPreference(),
+          SoftRow(
               icon: LucideIcons.history,
               title: context.l10n.past_first,
               subtitle: context.l10n.past_first_sub,

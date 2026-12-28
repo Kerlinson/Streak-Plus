@@ -33,6 +33,27 @@ class MainActivity : FlutterFragmentActivity() {
                 .also { FocusBridge.attach(applicationContext, it) }
         HealthBridge.attach(this, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, HealthBridge.CHANNEL))
         SoundBridge.attach(applicationContext, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SoundBridge.CHANNEL))
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "streak/focus_vibration")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "pulse") {
+                    result.notImplemented()
+                } else {
+                    val motor = getSystemService(android.content.Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+                    if (motor == null || !motor.hasVibrator()) {
+                        result.success(false)
+                    } else {
+                        val pattern = longArrayOf(0, 240, 110, 240)
+                        val audio = android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_ALARM).build()
+                        if (android.os.Build.VERSION.SDK_INT >= 26) {
+                            motor.vibrate(android.os.VibrationEffect.createWaveform(pattern, -1), audio)
+                        } else {
+                            motor.vibrate(pattern, -1, audio)
+                        }
+                        result.success(true)
+                    }
+                }
+            }
         live = this
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName).apply {
             setMethodCallHandler { call, result ->

@@ -1,3 +1,5 @@
+import 'dart:io';
+import '../data/focus_vibration.dart';
 import 'package:flutter/material.dart';
 import 'package:streak/core/i18n/l10n.dart';
 import 'package:streak/features/focus/data/focus_alert_preferences.dart';
@@ -16,6 +18,7 @@ class _FocusAlertSettingsState extends State<FocusAlertSettings> {
 
   @override
   Widget build(BuildContext context) {
+    final pt = Localizations.localeOf(context).languageCode == 'pt';
     final t = context.l10n;
     return SafeArea(child: SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -26,8 +29,20 @@ class _FocusAlertSettingsState extends State<FocusAlertSettings> {
           value: _value.focusSound, onChanged: (v) => _update(_value.copyWith(focusSound: v))),
         SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(t.plus_break_end_sound),
           value: _value.breakSound, onChanged: (v) => _update(_value.copyWith(breakSound: v))),
-        SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(t.plus_focus_vibration),
+        if (Platform.isAndroid || Platform.isIOS) ...[
+        SwitchListTile(contentPadding: EdgeInsets.zero, title: Text(pt ? 'Vibrar ao terminar o foco' : 'Vibrate after focus'),
           value: _value.vibration, onChanged: (v) => _update(_value.copyWith(vibration: v))),
+        SwitchListTile(contentPadding: EdgeInsets.zero,
+          title: Text(pt ? 'Vibrar ao terminar o descanso' : 'Vibrate after break'),
+          value: _value.vibrates(true), onChanged: (v) => _update(_value.copyWith(breakVibration: v))),
+        OutlinedButton.icon(icon: const Icon(Icons.vibration), onPressed: () async {
+          final available = await vibrateForFocus();
+          if (!available && context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(
+              pt ? 'Vibração indisponível' : 'Vibration unavailable')));
+          }
+        }, label: Text(pt ? 'Testar vibração' : 'Test vibration')),
+        ],
         const SizedBox(height: 12),
         Text('${t.plus_focus_alert_volume} · ${(_value.volume * 100).round()}%'),
         Slider(value: _value.volume, onChanged: (v) => _update(_value.copyWith(volume: v))),
@@ -42,7 +57,3 @@ class _FocusAlertSettingsState extends State<FocusAlertSettings> {
   }
 }
 
-Future<void> showFocusAlertSettings(BuildContext context) => showModalBottomSheet<void>(
-  context: context, showDragHandle: true, isScrollControlled: true,
-  builder: (_) => const FocusAlertSettings(),
-);
