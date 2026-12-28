@@ -1,5 +1,6 @@
 import 'package:streak/features/settings/pages/presentation_settings_page.dart';
 import 'package:flutter/material.dart';
+import 'package:streak/core/utils/responsive.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:streak/core/i18n/l10n.dart';
@@ -15,6 +16,22 @@ class ShortcutVisibility extends StatelessWidget {
     final t = context.l10n;
     return Column(children: [
       const PresentationSettings(),
+      if (desktopLayout)
+        Consumer<SettingsController>(builder: (_, settings, _) => ExpansionTile(
+          leading: const Icon(Icons.aspect_ratio),
+          title: Text(t.plus_scale_ui),
+          subtitle: Text(settings.desktopScale == 0 ? t.plus_adaptive : '${settings.desktopScale}%'),
+          children: [
+            Wrap(spacing: 8, runSpacing: 4, children: [
+              for (final scale in desktopScales)
+                ChoiceChip(
+                  label: Text(scale == 0 ? t.plus_adaptive : '$scale%'),
+                  selected: scale == settings.desktopScale,
+                  onSelected: (_) => settings.setDesktopScale(scale),
+                ),
+            ]),
+          ],
+        )),
       ExpansionTile(
         leading: const Icon(Icons.visibility_outlined),
         title: Text(t.plus_visibility),

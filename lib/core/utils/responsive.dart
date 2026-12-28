@@ -77,3 +77,18 @@ bool stackedValue(BuildContext context, String? value) {
 bool bareRows(BuildContext context) =>
     MediaQuery.sizeOf(context).width <
     240 * MediaQuery.textScalerOf(context).scale(1);
+
+const desktopScales = [0, 100, 110, 125, 150];
+
+double interfaceScale(Size size, int preference) {
+  final desired = preference == 0
+      ? size.width >= 1800 && size.height >= 1000 ? 1.25
+          : size.width >= 1440 && size.height >= 800 ? 1.10 : 1.0
+      : preference / 100;
+  // Retain the split at 1200 and keep small windows usable.
+  final minimum = size.width >= desktopSplitWidth ? desktopSplitWidth : 560.0;
+  return desired.clamp(1.0, 1.5)
+      .clamp(0.0, size.width / minimum)
+      .clamp(0.0, size.height / 520)
+      .clamp(1.0, 1.5).toDouble();
+}

@@ -635,6 +635,7 @@ class _SplitScaffoldState extends State<_SplitScaffold> {
             divider: const _Line(),
             detail: detail!,
             open: open,
+            dashboard: widget.full,
             split: !widget.single && !widget.full,
           ),
         ),

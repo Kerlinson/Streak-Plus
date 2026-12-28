@@ -11,10 +11,11 @@ class DesktopPanes extends StatelessWidget {
     required this.detail,
     required this.open,
     required this.split,
+    this.dashboard = false,
   });
 
   final Widget rail, list, divider, detail;
-  final bool open, split;
+  final bool open, split, dashboard;
 
   static const railWidth = 96.0;
   static const listWidth = 440.0;
@@ -34,7 +35,7 @@ class DesktopPanes extends StatelessWidget {
               final right = split ? bounds.maxWidth - listWidth - 1 : left;
               return Row(
                 children: [
-                  _region(list, left, hideList),
+                  _region(list, left, hideList, wide: dashboard),
                   SizedBox(width: split ? 1 : 0, child: divider),
                   _region(detail, right, hideDetail),
                 ],
@@ -46,7 +47,7 @@ class DesktopPanes extends StatelessWidget {
     );
   }
 
-  Widget _region(Widget child, double width, bool hidden) => Offstage(
+  Widget _region(Widget child, double width, bool hidden, {bool wide = false}) => Offstage(
         offstage: hidden,
         child: ExcludeFocus(
           excluding: hidden,
@@ -54,7 +55,7 @@ class DesktopPanes extends StatelessWidget {
             width: width,
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: contentWidth),
+                constraints: BoxConstraints(maxWidth: wide ? 1280 : contentWidth),
                 child: SizedBox.expand(child: child),
               ),
             ),

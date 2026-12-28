@@ -2099,5 +2099,7 @@
   "plus_zero_auto": "0 · Automatic",
   "plus_no_entry": "No entry",
   "plus_save_end": "Save and end",
-  "plus_manage_tags": "Manage projects and tags"
+  "plus_manage_tags": "Manage projects and tags",
+  "plus_scale_ui": "Interface scale",
+  "plus_adaptive": "Adaptive"
 }

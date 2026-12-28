@@ -2621,5 +2621,7 @@
   "plus_zero_auto": "0 · Automático",
   "plus_no_entry": "Sem registro",
   "plus_save_end": "Salvar e encerrar",
-  "plus_manage_tags": "Gerenciar projetos e etiquetas"
+  "plus_manage_tags": "Gerenciar projetos e etiquetas",
+  "plus_scale_ui": "Escala da interface",
+  "plus_adaptive": "Adaptativa"
 }

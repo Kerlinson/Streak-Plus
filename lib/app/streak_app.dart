@@ -46,7 +46,8 @@ class StreakApp extends StatelessWidget {
           () => context.read<HabitsController>().asMap,
         );
         final media = MediaQuery.of(context);
-        return MediaQuery(
+        final scale = desktopLayout ? interfaceScale(media.size, settings.desktopScale) : 1.0;
+        final content = MediaQuery(
           data: settings.animations
               ? media
               : media.copyWith(disableAnimations: true),
@@ -61,6 +62,25 @@ class StreakApp extends StatelessWidget {
             ),
           ),
         ),
+        );
+        if (!desktopLayout) return content;
+        final logical = media.size / scale;
+        return FittedBox(
+          fit: BoxFit.fill,
+          child: SizedBox.fromSize(
+            size: logical,
+            child: MediaQuery(
+              data: media.copyWith(
+                size: logical,
+                devicePixelRatio: media.devicePixelRatio * scale,
+                padding: media.padding / scale,
+                viewPadding: media.viewPadding / scale,
+                viewInsets: media.viewInsets / scale,
+                disableAnimations: !settings.animations || media.disableAnimations,
+              ),
+              child: content.child,
+            ),
+          ),
         );
       },
       locale: settings.locale,

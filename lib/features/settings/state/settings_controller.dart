@@ -69,6 +69,7 @@ class SettingsController extends ChangeNotifier {
       ..remove('settings');
     _tabOrder = PresentationPreferences.normalizeOrder(
       List<String>.from(LocalStore.setting('plusTabOrder', const <String>[])));
+    _desktopScale = LocalStore.setting('plusDesktopScale', 0);
     _initialTab = LocalStore.setting('plusInitialTab', 'today');
     _habitLayout = PresentationPreferences.layout(LocalStore.setting('plusHabitLayout', 'automatic'));
     _autoToday = LocalStore.setting('plusAutoToday', _habitLayout == ItemLayout.automatic);
@@ -204,6 +205,15 @@ class SettingsController extends ChangeNotifier {
   late int _appIcon;
   late Set<String> _hiddenTabs;
   late List<String> _tabOrder;
+  late int _desktopScale;
+  int get desktopScale => _desktopScale;
+
+  Future<void> setDesktopScale(int value) async {
+    _desktopScale = value;
+    notifyListeners();
+    await LocalStore.writeSetting('plusDesktopScale', value);
+  }
+
   late String _initialTab;
   late bool _todayLayoutShortcut, _todoLayoutShortcut;
   bool get todayLayoutShortcut => _todayLayoutShortcut;
