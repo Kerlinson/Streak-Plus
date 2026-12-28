@@ -58,7 +58,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('monthly view includes the actual recorded amount', (tester) async {
+  testWidgets('monthly card calendar includes the actual recorded amount', (tester) async {
     final today = AppClock.today();
     final habit = testHabit(id: 'study', name: 'Study',
       kind: HabitKind.quantitative, perDayTarget: 30)
@@ -66,7 +66,11 @@ void main() {
     final logged = habit.copyWith(
       completions: CompletionOps.setProgress(habit, today, 40));
     await pumpScreen(tester, Scaffold(body: SingleChildScrollView(
-      child: HabitHeatmap(habit: logged, mode: HeatmapMode.month, period: today),
+      // Today cards use the compact, numbered calendar. The other
+      // monthly layout is a color-only heatmap.
+      child: HabitHeatmap(
+        habit: logged, mode: HeatmapMode.month, period: today, compact: true,
+      ),
     )));
     expect(find.text(logged.amountText(40)), findsOneWidget);
     expect(tester.takeException(), isNull);

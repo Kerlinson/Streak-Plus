@@ -7,6 +7,7 @@ import 'package:streak/features/todos/data/todo.dart';
 import 'package:streak/features/todos/data/todo_tag.dart';
 import 'package:streak/features/todos/pages/todos_page.dart';
 import 'package:streak/features/todos/widgets/todo_tag_sheet.dart';
+import 'package:streak/features/todos/widgets/todo_paper.dart';
 import 'package:streak/features/todos/widgets/todo_tile.dart';
 import 'package:streak/features/todos/widgets/todos_page_parts.dart';
 
@@ -39,6 +40,23 @@ void main() {
     expect(find.text('SOMEDAY'), findsOneWidget);
     expect(find.text('COMPLETED'), findsOneWidget);
     expect(find.byType(TodoTile), findsNWidgets(3));
+  });
+
+  testWidgets('Today filter keeps overdue tasks and hides undated tasks',
+      (tester) async {
+    await seedFour(tester);
+    await pumpScreen(tester, const TodosPage(),
+        settings: {'todoPapers': false});
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Today'));
+    await tester.pumpAndSettle();
+    expect(find.text('Call the plumber'), findsOneWidget);
+    expect(find.text('Pay the bill'), findsOneWidget);
+    expect(find.text('Buy a lamp'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
+    await tester.pumpAndSettle();
+    expect(find.text('Buy a lamp'), findsOneWidget);
   });
 
   testWidgets('completed to-dos stay folded until you open them',
@@ -96,8 +114,13 @@ void main() {
     ]);
     await pumpScreen(tester, const TodosPage());
 
-    expect(find.text('Today'), findsOneWidget);
-    expect(find.text('9:00 AM'), findsOneWidget);
+    final taskCard = find.byWidgetPredicate((widget) =>
+        widget is TodoTile || widget is TodoPaper);
+    expect(find.descendant(of: taskCard, matching: find.text('Today')),
+        findsOneWidget);
+    expect(find.descendant(of: taskCard, matching: find.text('9:00 AM')),
+        findsOneWidget);
+    expect(find.widgetWithText(ChoiceChip, 'Today'), findsOneWidget);
   });
 
   testWidgets('writing a to-do adds it to the list', (tester) async {
