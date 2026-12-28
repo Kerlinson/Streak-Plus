@@ -130,7 +130,7 @@ class _NumberKeypadDialogState extends State<_NumberKeypadDialog> {
       _clear();
     } else if (key == LogicalKeyboardKey.enter ||
         key == LogicalKeyboardKey.numpadEnter) {
-      Navigator.of(context).pop(_value);
+      if (_text.isNotEmpty) Navigator.of(context).pop(_value);
     } else {
       return KeyEventResult.ignored;
     }
