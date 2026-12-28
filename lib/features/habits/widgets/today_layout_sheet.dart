@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import '../../settings/data/presentation_preferences.dart';
 import '../../settings/state/settings_controller.dart';
 import 'habit_heatmap.dart';
+import 'package:intl/intl.dart';
+import '../../../core/extensions/date_extensions.dart';
 
 Future<void> showTodayLayouts(BuildContext context) {
   final settings = context.read<SettingsController>();
@@ -72,4 +74,35 @@ class TodayCalendarCard extends StatelessWidget {
       child, const SizedBox(height: 12), calendar,
     ])),
   );
+}
+
+class PeriodNavigation extends StatelessWidget {
+  const PeriodNavigation({super.key, required this.mode, required this.anchor, required this.onChange});
+  final HeatmapMode mode;
+  final DateTime anchor;
+  final ValueChanged<DateTime> onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = Localizations.localeOf(context).languageCode;
+    final first = anchor.startOfWeek(context.watch<SettingsController>().weekStart);
+    final date = DateFormat.yMMMd(locale);
+    final label = switch (mode) {
+      HeatmapMode.year => '${anchor.year}',
+      HeatmapMode.month => DateFormat.yMMMM(locale).format(anchor),
+      _ => '${date.format(first)} – ${date.format(first.addDays(6))}',
+    };
+    DateTime shift(int n) => switch (mode) {
+      HeatmapMode.year => DateTime(anchor.year + n),
+      HeatmapMode.month => DateTime(anchor.year, anchor.month + n),
+      _ => first.addDays(7 * n),
+    };
+    return Row(children: [
+      IconButton(icon: const Icon(Icons.chevron_left), onPressed: () => onChange(shift(-1))),
+      Expanded(child: TextButton(onPressed: () => onChange(AppClock.today()),
+        child: Text(label, textAlign: TextAlign.center))),
+      IconButton(icon: const Icon(Icons.chevron_right),
+        onPressed: shift(1).isAfter(AppClock.today()) ? null : () => onChange(shift(1))),
+    ]);
+  }
 }

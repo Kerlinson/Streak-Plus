@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../focus/widgets/session_minutes.dart';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -252,7 +253,7 @@ int _nextLength(int minutes) {
   return lengths.firstWhere((length) => length > minutes, orElse: () => lengths.first);
 }
 
-void _startFocus(BuildContext context, Habit? habit) {
+Future<void> _startFocus(BuildContext context, Habit? habit) async {
   final focus = context.read<FocusController>();
   if (focus.isActive) return;
   if (habit == null) {
@@ -264,9 +265,13 @@ void _startFocus(BuildContext context, Habit? habit) {
     );
     return;
   }
+  final minutes = habit.askFocusDuration
+      ? await chooseSessionMinutes(context, habit.name, habit.focusMinutes)
+      : habit.focusMinutes;
+  if (minutes == null || !context.mounted || focus.isActive) return;
   focus.start(
     habitId: habit.id,
-    targetMinutes: habit.focusMinutes,
+    targetMinutes: minutes,
     breakMinutes: habit.focusBreakMinutes,
   );
 }

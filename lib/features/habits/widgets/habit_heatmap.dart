@@ -93,6 +93,7 @@ class HabitHeatmap extends StatefulWidget {
     this.compact = false,
     this.circle = false,
     this.showNotes = false,
+    this.period,
   });
 
   final Habit habit;
@@ -100,6 +101,7 @@ class HabitHeatmap extends StatefulWidget {
   final void Function(DateTime date)? onToggle;
   final void Function(DateTime date)? onLongPress;
   final bool showNotes;
+  final DateTime? period;
 
   final bool compact;
   final bool circle;
@@ -179,7 +181,7 @@ class _HabitHeatmapState extends State<HabitHeatmap> {
 
   Widget _weekRow(BuildContext context, {bool compact = false}) {
     final weekStart = context.watch<SettingsController>().weekStart;
-    final start = _today.startOfWeek(weekStart);
+    final start = (widget.period ?? _today).startOfWeek(weekStart);
     final labels = WeekdayLabels.shortFrom(
       Localizations.localeOf(context).languageCode,
       weekStart,
@@ -388,9 +390,12 @@ class _HabitHeatmapState extends State<HabitHeatmap> {
 
   Widget _monthCalendar(BuildContext context) {
     final weekStart = context.watch<SettingsController>().weekStart;
-    final monthStart = DateTime(_today.year, _today.month, 1);
-    final first = cardWeeksStart(_today, weekStart);
-    const weeks = kCardWeeks;
+    final anchor = widget.period ?? _today;
+    final monthStart = DateTime(anchor.year, anchor.month);
+    final first = widget.period == null ? cardWeeksStart(_today, weekStart)
+        : monthStart.startOfWeek(weekStart);
+    final end = DateTime(anchor.year, anchor.month + 1, 0);
+    final weeks = widget.period == null ? kCardWeeks : (end.epochDay - first.epochDay) ~/ 7 + 1;
     final path = heatmapPathOn(context);
 
     return LayoutBuilder(
@@ -419,6 +424,12 @@ class _HabitHeatmapState extends State<HabitHeatmap> {
               ),
             ),
           ),
+        if (widget.period != null)
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            for (final label in WeekdayLabels.shortFrom(Localizations.localeOf(context).languageCode, weekStart))
+              SizedBox(width: side, child: FittedBox(fit: BoxFit.scaleDown,
+                child: Text(label, style: Theme.of(context).textTheme.labelSmall))),
+          ]),
         withHeatmapPath(
           on: path,
           columns: 7,
@@ -439,6 +450,9 @@ class _HabitHeatmapState extends State<HabitHeatmap> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: List.generate(7, (d) {
                 final date = first.addDays(w * 7 + d);
+                if (widget.period != null && date.month != anchor.month) {
+                  return SizedBox(width: side, height: side);
+                }
                 final future = date.isAfter(_today);
                 final fill = future
                     ? context.colors.surfaceContainerHighest.withValues(
@@ -513,7 +527,7 @@ class _HabitHeatmapState extends State<HabitHeatmap> {
                 : context.tokens.muted;
     return Center(
       child: Text(
-        cardDayNumber(context, date),
+        widget.period == null ? cardDayNumber(context, date) : '${date.day}',
         maxLines: 1,
         overflow: TextOverflow.clip,
         style: TextStyle(
@@ -537,6 +551,9 @@ class _HabitHeatmapState extends State<HabitHeatmap> {
 
   Widget _yearCell(BuildContext context, DateTime date, double cell) {
     final mark = dayMarkOf(widget.habit, date);
+    if (widget.period != null && date.year != widget.period!.year) {
+      return SizedBox.square(dimension: cell);
+    }
     final radius = widget.circle ? cell / 2 : 3.0;
     return _tappable(
       date: date,
@@ -557,11 +574,14 @@ class _HabitHeatmapState extends State<HabitHeatmap> {
 
   Widget _yearGrid(BuildContext context) {
     final history = (_today.epochDay - _weekOf(widget.habit.startedAt).epochDay) ~/ 7 + 1;
-    final columns = history < 53 ? 53 : (history > 520 ? 520 : history);
+    final year = widget.period?.year;
+    final first = _weekOf(DateTime(year ?? _today.year));
+    final columns = year == null ? (history < 53 ? 53 : (history > 520 ? 520 : history))
+        : (DateTime(year, 12, 31).epochDay - first.epochDay) ~/ 7 + 1;
     final path = heatmapPathOn(context);
     final gap = path ? heatmapPathGap : 3.0;
     const cell = 13.0;
-    final start = _weekOf(_today).addDays(-7 * (columns - 1));
+    final start = year == null ? _weekOf(_today).addDays(-7 * (columns - 1)) : first;
     final months = DateFormat.MMM(Localizations.localeOf(context).languageCode);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -602,7 +622,7 @@ class _HabitHeatmapState extends State<HabitHeatmap> {
                           maxWidth: 40,
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            months.format(colDate),
+                            months.format(colDate.year == year || year == null ? colDate : DateTime(year)),
                             textScaler: MediaQuery.textScalerOf(context)
                                 .clamp(maxScaleFactor: 1.2),
                             style: TextStyle(

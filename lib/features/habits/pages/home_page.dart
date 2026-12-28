@@ -104,6 +104,8 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
   String? _category;
   String _search = '';
   late HeatmapMode _mode;
+  DateTime? _period;
+
   bool _reordering = false;
 
   final Map<String, bool> _frozen = {};
@@ -152,14 +154,14 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
   }
 
   void _changeMode(HeatmapMode mode) {
-    setState(() => _mode = mode);
+    setState(() { _mode = mode; _period = null; });
     context.read<SettingsController>().setHeatmapMode(mode.index);
   }
 
   void _openFilter(SettingsController settings) {
     final modes = (settings.autoToday || settings.habitLayout == ItemLayout.automatic) &&
         !settings.viewSwitcher &&
-        (settings.isMinimalStyle || settings.cardActivity);
+        (!settings.autoToday || settings.isMinimalStyle || settings.cardActivity);
     showTodayFilterSheet(
       context,
       mode: modes ? _mode : null,
@@ -906,7 +908,13 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                 },
                 child: !_reordering && !settings.autoToday
                     ? PresentationHabitList(
-                        layout: settings.habitLayout, habits: visible, header: headed,
+                        layout: settings.habitLayout, habits: visible,
+                        header: !calendar ? headed : Column(children: [
+                          headed,
+                          PeriodNavigation(mode: _mode, anchor: _period ?? AppClock.today(),
+                            onChange: (v) => setState(() => _period = v)),
+                        ]),
+                        period: calendar ? _period ?? AppClock.today() : null,
                         mode: _mode, onDay: _toggle,
                         inspect: (habit, day) => showDayActionsSheet(context,
                           habit: habit, date: day, notesEnabled: settings.notesEnabled),

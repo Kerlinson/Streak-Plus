@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:streak/features/habits/widgets/habit_heatmap.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:streak/features/focus/state/focus_controller.dart';
 import 'package:streak/features/focus/widgets/focus_task_lists.dart';
@@ -23,6 +25,16 @@ void main() {
     expect(alerts.vibrates(true), isFalse);
   });
 
+  testWidgets('calendar shows the complete selected month including week six', (tester) async {
+    await pumpScreen(tester, Scaffold(body: SingleChildScrollView(child: HabitHeatmap(
+      habit: testHabit(id: 'a', name: 'Read'), compact: true,
+      mode: HeatmapMode.month, period: DateTime(2026, 8),
+    ))), settings: {'weekStart': 1});
+    for (var day = 1; day <= 31; day++) {
+      expect(find.text('$day'), findsOneWidget);
+    }
+  });
+
   testWidgets('unchecking the last completed focus task restores its row', (tester) async {
     final focus = FocusController();
     addTearDown(focus.dispose);
@@ -33,7 +45,7 @@ void main() {
     await pumpScreen(tester, Scaffold(body: FocusFreeTaskList(focus: focus, maxHeight: 300)));
     await tester.tap(find.byType(FocusDoneToggle));
     await tester.pump();
-    await tester.tapAt(tester.getTopLeft(find.byType(TextFormField)) + const Offset(-24, 14));
+    await tester.tap(find.byIcon(LucideIcons.check));
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(focus.tasks.single.done, isFalse);

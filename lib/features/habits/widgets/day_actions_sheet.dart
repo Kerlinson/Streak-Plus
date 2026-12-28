@@ -1,4 +1,6 @@
+import '../../settings/state/settings_controller.dart';
 import 'package:flutter/material.dart';
+import 'mark_confirmation.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -161,6 +163,13 @@ class _DayStatus extends StatelessWidget {
     if (!await allowManualCheck(context, habit: habit, date: date)) return;
     if (!context.mounted) return;
     if (!await confirmUnscheduledDay(context, habit: habit, date: date)) return;
+    if (!context.mounted) return;
+    final policy = context.read<SettingsController>().markConfirmation;
+    if (!habit.isCompletedOn(date) && (policy == 2 ||
+        (policy == 1 && date.atMidnight.isBefore(AppClock.today())))) {
+      if (!await confirmHabitMark(context, habit.name, date) || !context.mounted) return;
+      if (controller.byId(habit.id)?.isCompletedOn(date) != false) return;
+    }
     await controller.toggle(habit.id, date);
   }
 

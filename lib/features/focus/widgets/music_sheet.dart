@@ -42,6 +42,7 @@ List<FocusTrack> focusTracksOf(BuildContext context, SettingsController s) => [
           FocusTrack(
             id: entry.key,
             name: switch (entry.key) {
+              'rain.mp3' => context.l10n.room_weather_rain,
               'brown_noise.mp3' => context.l10n.focus_track_brown,
               'fire.mp3' => context.l10n.focus_track_fire,
               'ticking.wav' => context.l10n.focus_track_ticking,

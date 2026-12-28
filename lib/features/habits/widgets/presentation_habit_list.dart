@@ -16,9 +16,10 @@ class PresentationHabitList extends StatelessWidget {
   const PresentationHabitList({super.key, required this.layout,
     required this.habits, required this.header, required this.onOpen,
     required this.onToggle, required this.onLongPress, this.onSwipe,
-    this.mode = HeatmapMode.week, this.onDay, this.inspect,
+    this.period, this.mode = HeatmapMode.week, this.onDay, this.inspect,
     this.fold, this.more = const []});
 
+  final DateTime? period;
   final HeatmapMode mode;
   final void Function(Habit, DateTime)? onDay, inspect;
   final ItemLayout layout;
@@ -37,7 +38,8 @@ class PresentationHabitList extends StatelessWidget {
       final child = _tile(context, habit);
       if (layout != ItemLayout.automatic) return child;
       return TodayCalendarCard(child: child, calendar: HabitHeatmap(
-        key: ValueKey(habit.id), habit: habit, mode: mode, compact: true,
+        key: ValueKey((habit.id, mode, period)), period: period,
+        habit: habit, mode: mode, compact: true,
         onToggle: (day) => onDay?.call(habit, day),
         onLongPress: (day) => inspect?.call(habit, day),
       ));

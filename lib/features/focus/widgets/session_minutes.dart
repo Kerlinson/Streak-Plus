@@ -17,26 +17,28 @@ class _Minutes extends StatefulWidget {
 }
 
 class _MinutesState extends State<_Minutes> {
-  late int value = widget.initial.clamp(0, 600).toInt();
+  late int selected = widget.initial.clamp(0, 600).toInt();
+  late int value = selected;
+  int revision = 0;
   @override
   Widget build(BuildContext context) => SafeArea(
     child: SingleChildScrollView(padding: const EdgeInsets.all(20),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Text(widget.name, style: Theme.of(context).textTheme.titleLarge),
         Text(context.l10n.focus_duration),
-        SizedBox(height: 160, child: CupertinoTheme(
+        FittedBox(fit: BoxFit.scaleDown, child: CupertinoTheme(
           data: CupertinoThemeData(brightness: Theme.of(context).brightness),
           child: CupertinoTimerPicker(
-            key: ValueKey(widget.initial),
+            key: ValueKey(revision),
             mode: CupertinoTimerPickerMode.hm,
-            initialTimerDuration: Duration(minutes: widget.initial.clamp(0, 600).toInt()),
+            initialTimerDuration: Duration(minutes: selected),
             onTimerDurationChanged: (d) => setState(() => value = d.inMinutes),
           ),
         )),
         Wrap(spacing: 8, children: [
           for (final m in [15, 25, 45, 60])
-            ActionChip(label: Text(context.l10n.minutes_short('$m')),
-              onPressed: () => Navigator.pop(context, m)),
+            ChoiceChip(label: Text(context.l10n.minutes_short('$m')), selected: m == value,
+              onSelected: (_) => setState(() { selected = value = m; revision++; })),
         ]),
         const SizedBox(height: 12),
         FilledButton(onPressed: value > 600 ? null : () => Navigator.pop(context, value),

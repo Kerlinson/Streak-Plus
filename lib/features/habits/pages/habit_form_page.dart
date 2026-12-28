@@ -1016,11 +1016,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         if (_focusOnly) ...[
           const SizedBox(height: 20),
           SectionLabel(context.l10n.focus_duration),
-          SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: Text(Localizations.localeOf(context).languageCode == 'pt'
-                ? 'Escolher duração ao iniciar' : 'Ask for duration when starting'),
-              value: _askDuration, onChanged: (v) => setState(() => _askDuration = v)),
+          _durationPrompt(),
             FocusDurationChips(
             minutes: _focusMinutes,
             onChanged: (v) => setState(() => _focusMinutes = v),
@@ -1389,11 +1385,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         if (_focusOnly) ...[
           const SizedBox(height: 16),
           SectionLabel(context.l10n.focus_duration),
-          SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: Text(Localizations.localeOf(context).languageCode == 'pt'
-                ? 'Escolher duração ao iniciar' : 'Ask for duration when starting'),
-              value: _askDuration, onChanged: (v) => setState(() => _askDuration = v)),
+          _durationPrompt(),
             FocusDurationChips(
             minutes: _focusMinutes,
             onChanged: (v) => setState(() => _focusMinutes = v),
@@ -1601,6 +1593,12 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
     ];
   }
 
+  Widget _durationPrompt() => SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(Localizations.localeOf(context).languageCode == 'pt'
+                ? 'Escolher duração ao iniciar' : 'Ask for duration when starting'),
+              value: _askDuration, onChanged: (v) => setState(() => _askDuration = v));
+
   List<Widget> _focusTimerFields() => [
     SectionLabel(context.l10n.focus),
     FocusOnlyToggle(
@@ -1609,11 +1607,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
       onChanged: (v) => setState(() => _focusOnly = v),
     ),
     const SizedBox(height: 12),
-    SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: Text(Localizations.localeOf(context).languageCode == 'pt'
-                ? 'Escolher duração ao iniciar' : 'Ask for duration when starting'),
-              value: _askDuration, onChanged: (v) => setState(() => _askDuration = v)),
+    _durationPrompt(),
             FocusDurationChips(
       minutes: _focusMinutes,
       onChanged: (v) => setState(() => _focusMinutes = v),
@@ -1856,11 +1850,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
               if (_focusOnly) ...[
                 const SizedBox(height: 20),
                 SectionLabel(context.l10n.focus_duration),
-                SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: Text(Localizations.localeOf(context).languageCode == 'pt'
-                ? 'Escolher duração ao iniciar' : 'Ask for duration when starting'),
-              value: _askDuration, onChanged: (v) => setState(() => _askDuration = v)),
+                _durationPrompt(),
             FocusDurationChips(
                   minutes: _focusMinutes,
                   onChanged: (v) => setState(() => _focusMinutes = v),
