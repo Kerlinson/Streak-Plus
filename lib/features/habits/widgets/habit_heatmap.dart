@@ -559,7 +559,7 @@ class _HabitHeatmapState extends State<HabitHeatmap> {
                 padding: const EdgeInsets.symmetric(horizontal: 2),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(habit.amountText(entry?.count ?? 0),
+                  child: Text(habit.amountText(entry.count),
                     maxLines: 1,
                     style: TextStyle(fontSize: (side * .23).clamp(7.0, 10.0),
                       height: 1.15, fontWeight: FontWeight.w600, color: color)),
