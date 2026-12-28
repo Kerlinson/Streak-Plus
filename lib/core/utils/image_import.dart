@@ -1,4 +1,5 @@
-import 'dart:ffi';
+import 'dart:ffi' hide Size;
+import 'dart:ffi' as native show Size;
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -69,7 +70,7 @@ Future<Uint8List?> _encode(File file, int limit) async {
   }
 }
 
-typedef _Encode = Size Function(Pointer<Uint8>, Int32, Int32, Int32, Float, Pointer<Pointer<Uint8>>);
+typedef _Encode = native.Size Function(Pointer<Uint8>, Int32, Int32, Int32, Float, Pointer<Pointer<Uint8>>);
 typedef _EncodeDart = int Function(Pointer<Uint8>, int, int, int, double, Pointer<Pointer<Uint8>>);
 
 Uint8List? _linuxWebp((Uint8List, int, int) input) {
