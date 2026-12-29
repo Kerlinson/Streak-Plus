@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:streak/features/todos/data/todo.dart';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show debugPrint;
@@ -33,6 +34,7 @@ class FolderSync {
       };
       final batch = incoming(Directory(folder), since, seen);
       if (batch.isEmpty) return 0;
+      if(LocalStore.setting('reviewSync',false))await BackupService.safetyCopy(requiredCopy:true);
       var brought = 0;
       var latest = since;
       for (final data in batch) {
@@ -250,6 +252,15 @@ class FolderSync {
       final mine = ours(id);
       if (mine != null &&
           (!_theirsNewer(stamps[id], id) || _same(mapOf(mine), mapOf(theirs)))) {
+        continue;
+      }
+      if(mine!=null && theirs is Todo && LocalStore.setting('reviewSync',false)){
+        final queue=LocalStore.settingMap('todoReview');
+        final old=queue[id];
+        if(old==null || (jsonDecode(old)['stamp']??0)<=(stamps[id]??0)){
+          queue[id]=jsonEncode({'todo':theirs.toMap(),'stamp':stamps[id]});
+          await LocalStore.writeSetting('todoReview',queue);
+        }
         continue;
       }
       brought++;

@@ -115,12 +115,12 @@ class BackupService {
       LocalStore.readTodos().isNotEmpty ||
       LocalStore.readFocusSessions().isNotEmpty;
 
-  static Future<void> safetyCopy() async {
+  static Future<void> safetyCopy({bool requiredCopy=false}) async {
     try {
       final habits = LocalStore.readHabits().values.toList();
       if (!_hasContent(habits)) return;
       final dir = await defaultBackupDir();
-      if (dir == null) return;
+      if (dir == null) {if(requiredCopy)throw StateError("No backup folder");return;}
       if (!dir.existsSync()) await dir.create(recursive: true);
       final stamp = DateFormat('yyyy-MM-dd_HH-mm-ss').format(DateTime.now());
       final target = '${dir.path}/streak_safety_$stamp.zip';
@@ -129,6 +129,7 @@ class BackupService {
       });
       _prune(dir, 'streak_safety_', '.zip', _kSafetyKeep);
     } catch (e) {
+      if(requiredCopy)rethrow;
       debugPrint('Safety copy failed: $e');
     }
   }

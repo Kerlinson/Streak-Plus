@@ -1,5 +1,6 @@
 import 'package:streak/features/settings/pages/wallpaper_editor.dart';
 import 'dart:io';
+import 'pages/sync_review.dart';
 
 import 'package:flutter/material.dart';
 import 'package:streak/features/settings/pages/profile_editor.dart';
@@ -310,6 +311,8 @@ class SettingsActions {
                   value: s.readableCopy,
                   onChanged: settings.setReadableCopy,
                 ),
+                if (s.autoBackupFolder.isNotEmpty)
+                  ListTile(leading:const Icon(Icons.sync),title:const Text('Sincronização · Syncthing'),onTap:()=>Navigator.push(sheetContext,MaterialPageRoute(builder:(_)=>const SyncReview()))),
                 if (s.autoBackupFolder.isNotEmpty)
                 SwitchListTile(
                   dense: true,
