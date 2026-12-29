@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:streak/app/app_background.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -63,7 +64,8 @@ class HomeShell extends StatefulWidget {
 
 enum _Tab { today, todos, plan, stats, settings, more }
 
-final _paneTab = ValueNotifier(_Tab.today);
+final ValueNotifier<_Tab> _paneTab = ValueNotifier(_Tab.today)
+  ..addListener(() => wallpaperTab.value = _paneTab.value.name);
 
 final _toSettings = ValueNotifier(0);
 

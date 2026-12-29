@@ -1,4 +1,8 @@
 import 'dart:io';
+import 'package:provider/provider.dart';
+import 'package:streak/features/settings/state/settings_controller.dart';
+import 'package:streak/features/settings/widgets/photo_frame.dart';
+import 'package:streak/core/widgets/cover_image.dart';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -62,6 +66,18 @@ class FocusBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final settings = context.watch<SettingsController?>();
+    if (!thumbnail && settings != null && settings.appBackground == 4 &&
+        settings.wallpaper.applies('focus')) {
+      final style = settings.wallpaper;
+      final path = style.pathFor(settings.bgImage, true);
+      if (CoverImage.exists(path)) {
+        return Stack(fit: StackFit.expand, children: [
+          PhotoFrame(path: path, style: style, wallpaper: true),
+          child,
+        ]);
+      }
+    }
     final hasImage = scene == kCustomScene &&
         imagePath.isNotEmpty &&
         File(imagePath).existsSync();

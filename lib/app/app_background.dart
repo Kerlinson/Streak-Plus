@@ -1,4 +1,5 @@
 import 'dart:ui' show PointMode;
+import 'package:streak/features/settings/widgets/photo_frame.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -6,8 +7,11 @@ import 'package:streak/app/theme/app_palette.dart';
 import 'package:streak/core/widgets/cover_image.dart';
 import 'package:streak/features/settings/state/settings_controller.dart';
 
+final wallpaperTab = ValueNotifier<String>('today');
+
 class AppBackground extends StatelessWidget {
-  const AppBackground({super.key, required this.child});
+  const AppBackground({super.key, required this.child, this.section});
+  final String? section;
 
   final Widget child;
 
@@ -17,6 +21,23 @@ class AppBackground extends StatelessWidget {
     final themed = settings.colorTheme != null;
     final scheme = Theme.of(context).colorScheme;
 
+    if(settings.appBackground==4 && settings.wallpaper.active) {
+      final style=settings.wallpaper;
+      return ValueListenableBuilder<String>(valueListenable:wallpaperTab,child:child,
+        builder:(context,tab,content){
+          final path=style.pathFor(settings.bgImage,Theme.of(context).brightness==Brightness.dark);
+          final enabled=style.applies(section??tab) && CoverImage.exists(path);
+          final theme=Theme.of(context);
+          return Stack(fit:StackFit.expand,children:[
+            if(enabled) PhotoFrame(path:path,style:style,wallpaper:true)
+            else ColoredBox(color:scheme.surface),
+            if(enabled && style.customCards) Theme(data:theme.copyWith(cardTheme:theme.cardTheme.copyWith(
+              color:(theme.cardTheme.color??scheme.surfaceContainer).withValues(alpha:style.cardAlpha))),
+              child:content!)
+            else content!,
+          ]);
+        });
+    }
     return Stack(
       fit: StackFit.expand,
       children: [

@@ -1,8 +1,9 @@
-import 'package:streak/core/utils/image_import.dart';
+import 'package:streak/features/settings/pages/wallpaper_editor.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:streak/core/utils/image_import.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -548,23 +549,7 @@ class SettingsActions {
   }
 
   static Future<void> pickBackgroundImage(BuildContext context) async {
-    final settings = context.read<SettingsController>();
-    final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1600,
-      imageQuality: 90,
-    );
-    if (picked == null) return;
-    final dir = await appDataDir();
-    final dest = await importImage(picked.path, '${dir.path}/bg_${DateTime.now().millisecondsSinceEpoch}.jpg', limit: 1600);
-    final old = settings.bgImage;
-    await settings.setBackgroundImage(dest);
-    await settings.setAppBackground(4);
-    if (old.isNotEmpty && old != dest) {
-      try {
-        await File(old).delete();
-      } catch (_) {}
-    }
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const WallpaperEditor()));
   }
 
   static Future<void> setVacationAll(BuildContext context, bool on) async {

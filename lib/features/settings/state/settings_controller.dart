@@ -1,3 +1,4 @@
+import 'package:streak/features/settings/data/photo_style.dart';
 import 'package:streak/core/utils/image_import.dart';
 import 'package:streak/features/settings/data/presentation_preferences.dart';
 import 'package:flutter/material.dart';
@@ -58,6 +59,7 @@ class SettingsController extends ChangeNotifier {
     _localeCode = LocalStore.setting('locale', '');
     _appBackground = LocalStore.setting('appBackground', 2);
     _bgImage = LocalStore.setting('bgImage', '');
+    _wallpaper = PhotoStyle.decode(LocalStore.setting('plusWallpaper', ''));
     _checkStyle = LocalStore.setting('checkStyle', 0);
     _profileName = LocalStore.setting('profileName', '');
     _currency = LocalStore.setting('currency', defaultCurrencySymbol());
@@ -196,6 +198,17 @@ class SettingsController extends ChangeNotifier {
   late bool _onboardingDone;
   late String _localeCode;
   late int _appBackground;
+  late PhotoStyle _wallpaper;
+  PhotoStyle get wallpaper => _wallpaper;
+  Future<void> saveWallpaper(String path, PhotoStyle style) async {
+    await LocalStore.writeSetting('plusWallpaper',style.encode());
+    await LocalStore.writeSetting('bgImage',path);
+    await LocalStore.writeSetting('appBackground',4);
+    _bgImage=path;
+    _wallpaper=style;
+    _appBackground=4;
+    notifyListeners();
+  }
   late String _bgImage;
   late int _checkStyle;
   late String _profileName;

@@ -94,7 +94,10 @@ Future<void> showBackgroundSheet(BuildContext context) {
                       selected: s.appBackground == 4,
                       imagePath: s.bgImage,
                       label: context.l10n.custom,
-                      onTap: () => SettingsActions.pickBackgroundImage(inner),
+                      onTap: () {
+                        Navigator.pop(inner);
+                        SettingsActions.pickBackgroundImage(context);
+                      },
                     ),
                   ),
                 ],

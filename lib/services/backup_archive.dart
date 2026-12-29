@@ -25,6 +25,7 @@ const backupSettingKeys = {
   'appBackground',
   'appStyle',
   'bgImage',
+  'plusWallpaper',
   'cardActivity',
   'celebration',
   'checkSound',

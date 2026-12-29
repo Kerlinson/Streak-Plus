@@ -3,6 +3,7 @@ import 'package:streak/features/focus/data/focus_intervals.dart';
 import 'package:streak/features/focus/widgets/focus_interval_editor.dart';
 import 'package:streak/features/focus/widgets/music_sheet.dart';
 import 'package:flutter/material.dart';
+import 'package:streak/app/app_background.dart';
 import 'package:streak/core/shortcuts/app_shortcuts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -318,7 +319,7 @@ class _FocusSetupPageState extends State<FocusSetupPage> with ShortcutHost {
     final accent = habit?.color.shownIn(context) ?? context.colors.primary;
     final side = express ? 18.0 : 16.0;
 
-    return Scaffold(
+    return AppBackground(section:'focus', child:Scaffold(
       appBar: AppBar(
         toolbarHeight: express ? 60 : null,
         leadingWidth: express ? 68 : null,
@@ -517,6 +518,6 @@ class _FocusSetupPageState extends State<FocusSetupPage> with ShortcutHost {
           ],
         ),
       ),
-    );
+    ));
   }
 }

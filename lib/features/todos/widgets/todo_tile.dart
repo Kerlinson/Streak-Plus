@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:streak/features/settings/state/settings_controller.dart';
+import 'package:streak/app/app_background.dart';
 import 'package:streak/core/utils/amount_format.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -43,6 +45,9 @@ class TodoTile extends StatelessWidget {
     final accent = todoPriorityColor(context, todo.priority);
     final due = todo.due;
     final done = todo.done || checking;
+    final settings=context.watch<SettingsController>();
+    final style=settings.wallpaper;
+    final custom=settings.appBackground==4 && style.customCards && style.applies(wallpaperTab.value);
     final project = showProject && todo.project.isNotEmpty
         ? context.watch<TodoTagsController>().byId(todo.project)
         : null;
@@ -54,7 +59,7 @@ class TodoTile extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(14, compact ? 5 : 12, 14, compact ? 5 : 12),
         decoration: BoxDecoration(
           color: plain ? Colors.transparent : scheme.surfaceContainerHighest
-              .withValues(alpha: todo.done ? 0.3 : 0.55),
+              .withValues(alpha: custom ? style.cardAlpha : todo.done ? 0.3 : 0.55),
           borderRadius: corners ?? BorderRadius.circular(18),
           border: Border.all(color: scheme.onSurface.withValues(alpha: 0.05)),
         ),
