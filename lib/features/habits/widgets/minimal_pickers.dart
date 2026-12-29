@@ -438,8 +438,8 @@ class CompactCategoryPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final categories = context.watch<CategoriesController>().categories;
     return Wrap(
-      spacing: 7,
-      runSpacing: 7,
+      spacing: 8,
+      runSpacing: 8,
       children: [
         for (final category in categories)
           Semantics(

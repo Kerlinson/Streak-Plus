@@ -1149,7 +1149,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         selected: _category,
         onSelected: _chooseCategory,
       ),
-      if (_category.isNotEmpty) _categorySwitch(),
+      if (_category.isNotEmpty) ...[const SizedBox(height: 16), _categorySwitch()],
       if (_gate.enabled && (_kind == HabitKind.positive ||
           (_kind == HabitKind.quantitative && _quantKind == QuantKind.time))) ...[
         const SizedBox(height: 24),
@@ -1560,7 +1560,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         selected: _category,
         onSelected: _chooseCategory,
       ),
-      if (_category.isNotEmpty) _categorySwitch(),
+      if (_category.isNotEmpty) ...[const SizedBox(height: 16), _categorySwitch()],
       if (_gate.enabled && (_kind == HabitKind.positive ||
           (_kind == HabitKind.quantitative && _quantKind == QuantKind.time))) ...[
         const SizedBox(height: 24),
@@ -1994,7 +1994,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
               selected: _category,
               onSelected: _chooseCategory,
             ),
-            if (_category.isNotEmpty) _categorySwitch(),
+            if (_category.isNotEmpty) ...[const SizedBox(height: 16), _categorySwitch()],
             if (_gate.enabled && (_kind == HabitKind.positive ||
                 (_kind == HabitKind.quantitative && _quantKind == QuantKind.time))) ...[
               const SizedBox(height: 24),
