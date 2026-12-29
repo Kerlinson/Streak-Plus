@@ -197,7 +197,9 @@ class _RepeatSheetState extends State<_RepeatSheet> {
                 onTap: () => _set(
                   repeat != null && repeat.spaced
                       ? repeat
-                      : const TodoRepeat(unit: RepeatUnit.days, spaced: true),
+                      : TodoRepeat(unit: RepeatUnit.days, spaced: true,
+                          lockFuture: repeat?.lockFuture ?? false,
+                          showFuture: repeat?.showFuture ?? true),
                 ),
               ),
               if (repeat != null && repeat.spaced) ...[

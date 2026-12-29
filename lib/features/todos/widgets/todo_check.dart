@@ -60,7 +60,8 @@ class _TodoCheckState extends State<TodoCheck>
   Widget build(BuildContext context) {
     if (widget.lockedUntil case final date?) {
       final label = '${context.l10n.plus_unlock_date} ${MaterialLocalizations.of(context).formatMediumDate(date)}';
-      return IconButton(tooltip: label, icon: const Icon(Icons.lock_outline),
+      return IconButton(tooltip: '${widget.title} · $label',
+        visualDensity: VisualDensity.compact, icon: const Icon(Icons.lock_outline, size: 20),
         onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(label), duration: const Duration(seconds: 2))));
     }

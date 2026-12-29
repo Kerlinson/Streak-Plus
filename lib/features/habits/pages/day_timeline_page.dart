@@ -210,6 +210,10 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
 
   Future<void> _toggleTodo(Todo todo) async {
     final todos = context.read<TodosController>();
+    if (todo.futureLocked) {
+      await allowManualTodo(context, todo);
+      return;
+    }
     if (todos.byId(todo.id)?.date != todo.date) return _openTodo(todo);
     if (todo.done) {
       if (!await confirmUndo(context, todo.title) || !mounted) return;

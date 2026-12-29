@@ -329,6 +329,7 @@ class TimelineTodo extends StatelessWidget {
                     ),
                     const SizedBox(width: 10),
                     TodoCheck(
+                      lockedUntil: todo.futureLocked ? todo.due : null,
                       title: todo.title,
                       done: done,
                       ring: accent,

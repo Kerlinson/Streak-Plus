@@ -80,6 +80,11 @@ Future<bool> confirmUndo(BuildContext context, String name) async {
 }
 
 Future<bool> allowManualTodo(BuildContext context, Todo todo) async {
+  if (todo.futureLocked) {
+    final day = MaterialLocalizations.of(context).formatMediumDate(todo.due!);
+    AppSnackbar.info(context, '${context.l10n.plus_unlock_date} $day');
+    return false;
+  }
   if (!todo.blocksManualCheck) return true;
   final confirmed = await showAppConfirmDialog(
     context,

@@ -416,7 +416,9 @@ class _TodosPageState extends State<TodosPage>
   Future<void> _finish(List<Todo> todos) async {
     final controller = context.read<TodosController>();
     setState(_exitSelection);
-    for (final todo in todos.where((todo) => !todo.done && !todo.blocksManualCheck)) {
+    final locked = todos.where((item) => item.futureLocked).firstOrNull;
+    if (locked != null) await allowManualTodo(context, locked);
+    for (final todo in todos.where((todo) => !todo.done && !todo.blocksManualCheck && !todo.futureLocked)) {
       await controller.toggle(todo.id);
     }
   }
