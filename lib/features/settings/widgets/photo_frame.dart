@@ -10,11 +10,10 @@ class PhotoFrame extends StatelessWidget {
     required this.path,
     required this.style,
     this.wallpaper = false,
-    this.preview = false,
   });
   final String path;
   final PhotoStyle style;
-  final bool wallpaper, preview;
+  final bool wallpaper;
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -61,7 +60,7 @@ class PhotoFrame extends StatelessWidget {
               ),
             );
             if (!wallpaper) return layer;
-            if (blur > 0)
+            if (blur > 0) {
               layer = ImageFiltered(
                 imageFilter: ui.ImageFilter.blur(
                   sigmaX: blur,
@@ -70,6 +69,7 @@ class PhotoFrame extends StatelessWidget {
                 ),
                 child: layer,
               );
+            }
             return ColoredBox(
               color: colors.surface,
               child: Stack(

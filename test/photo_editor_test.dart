@@ -41,6 +41,7 @@ void main() {
     await tester.pumpAndSettle();
     final rotate = find.text('+90°');
     await tester.ensureVisible(rotate);
+    await tester.pumpAndSettle();
     await tester.tap(rotate);
     await tester.pumpAndSettle();
     expect(find.text('90°'), findsOneWidget);

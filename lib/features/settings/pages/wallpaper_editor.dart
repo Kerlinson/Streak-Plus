@@ -26,8 +26,9 @@ class _WallpaperEditorState extends State<WallpaperEditor> {
   void set(String key, Object value) => update(style.set(key, value));
   void choose(String value) {
     if (!style.flag('separate') || path.isEmpty) path = value;
-    if (style.flag('separate'))
+    if (style.flag('separate')) {
       style = style.set(night ? 'dark' : 'light', value);
+    }
     setState(() {});
   }
 
