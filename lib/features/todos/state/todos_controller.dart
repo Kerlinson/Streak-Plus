@@ -166,6 +166,9 @@ class TodosController extends ChangeNotifier {
     final index = _counts.at[todo.id];
     if (index == null) return;
     final before = _todos[index];
+    if (before.done && !todo.done && before.seriesId != null) {
+      return _reopen(before);
+    }
     if (before.done != todo.done) unawaited(onDone?.call(before, todo, all));
     final dropped = [
       ...before.photos.where((p) => !todo.photos.contains(p)),
@@ -189,6 +192,9 @@ class TodosController extends ChangeNotifier {
   Future<void> toggle(String id, {bool fromFocus = false}) async {
     final index = _counts.at[id];
     if (index == null) return;
+    if (_todos[index].done && _todos[index].seriesId != null) {
+      return _reopen(_todos[index]);
+    }
     if (_todos[index].blocksManualCheck && !fromFocus) return;
     if (!_todos[index].done && _todos[index].repeats) {
       return _finishRepeating(index);
@@ -209,18 +215,31 @@ class TodosController extends ChangeNotifier {
     await _notifications.scheduleTodo(updated);
   }
 
+  List<Todo> history(String id) =>
+      completed.where((item) => item.seriesId == id).toList();
+
+  Future<void> _reopen(Todo record) async {
+    final restored = reopenOccurrence(_todos, record);
+    notifyListeners();
+    TodosWidgetService.syncSoon(_todos);
+    unawaited(onDone?.call(record, null, all));
+    if (restored != null) await LocalStore.writeTodo(restored);
+    await LocalStore.removeTodo(record.id);
+    await _notifications.cancelTodo(record.id);
+    if (restored != null) await _notifications.scheduleTodo(restored);
+  }
+
   Future<void> _finishRepeating(int index) async {
     final todo = _todos[index];
     final next = todo.nextTime(AppClock.today());
-    final record = todo.doneRecord(const Uuid().v4(), DateTime.now());
+    final record = todo.doneRecord(const Uuid().v4(), DateTime.now(), nextDate: next.date);
     CheckSound.play();
     _todos[index] = next;
     _todos.add(record);
     notifyListeners();
     unawaited(onDone?.call(null, record, all));
     TodosWidgetService.syncSoon(_todos);
-    await LocalStore.writeTodo(next);
-    await LocalStore.writeTodo(record);
+    await LocalStore.writeTodos([next, record]);
     await _notifications.scheduleTodo(next);
   }
 

@@ -36,12 +36,20 @@ class WidgetActionService {
     };
     final touched = <String>{};
     final ticked = <Todo>[];
+    final removed = <String>{};
     for (final raw in pending) {
       try {
         final uri = Uri.parse(raw);
         if (uri.queryParameters.containsKey('todoId')) {
           final id = uri.queryParameters['todoId'];
           final before = todos.where((todo) => todo.id == id).firstOrNull;
+          if (before != null && before.done && before.seriesId != null) {
+            final restored = reopenOccurrence(todos, before);
+            removed.add(before.id);
+            if (restored != null) ticked.add(restored);
+            touched.addAll(TodoCredit.apply(habits, todos, before: before));
+            continue;
+          }
           final changed = _applyTodo(todos, uri);
           ticked.addAll(changed);
           if (changed.isNotEmpty) {
@@ -84,10 +92,12 @@ class WidgetActionService {
       }
     }
     for (final todo in ticked) {
+      if (removed.contains(todo.id)) continue;
       await LocalStore.writeTodo(todo);
       await NotificationService().scheduleTodo(todo);
     }
-    return touched.isNotEmpty || ticked.isNotEmpty;
+    if (removed.isNotEmpty) await LocalStore.removeTodos(removed);
+    return touched.isNotEmpty || ticked.isNotEmpty || removed.isNotEmpty;
   }
 
   static List<Todo> _applyTodo(List<Todo> todos, Uri uri) {
@@ -98,7 +108,7 @@ class WidgetActionService {
 
     if (!todos[index].done && todos[index].repeats) {
       final next = todos[index].nextTime(AppClock.today());
-      final record = todos[index].doneRecord(const Uuid().v4(), DateTime.now());
+      final record = todos[index].doneRecord(const Uuid().v4(), DateTime.now(), nextDate: next.date);
       todos[index] = next;
       todos.add(record);
       return [next, record];

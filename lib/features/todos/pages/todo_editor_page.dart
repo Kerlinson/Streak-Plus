@@ -542,6 +542,13 @@ class _TodoEditorPageState extends State<TodoEditorPage> with ShortcutHost {
       await allowManualTodo(context, todo);
       return;
     }
+    if (_done && _existing?.seriesId != null) {
+      _pending?.cancel();
+      _gone = true;
+      await _todos.toggle(_existing!.id);
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
     if (_done || _repeat == null || _date.isEmpty) {
       _edit(() => _done = !_done);
       return;

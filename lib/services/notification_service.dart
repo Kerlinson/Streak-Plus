@@ -1484,11 +1484,10 @@ class NotificationActions {
     if (index == -1 || todos[index].done) return;
     if (todos[index].repeats) {
       final next = todos[index].nextTime(AppClock.today());
-      final record = todos[index].doneRecord(const Uuid().v4(), DateTime.now());
+      final record = todos[index].doneRecord(const Uuid().v4(), DateTime.now(), nextDate: next.date);
       todos[index] = next;
       todos.add(record);
-      await LocalStore.writeTodo(next);
-      await LocalStore.writeTodo(record);
+      await LocalStore.writeTodos([next, record]);
       await NotificationService().scheduleTodo(next);
       await TodosWidgetService.sync(todos);
       await _creditTodo(todos, null, record);

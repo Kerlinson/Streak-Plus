@@ -11,6 +11,9 @@ class Todo {
     required this.text,
     required this.createdAt,
     this.manualRank,
+    this.seriesId,
+    this.sourceRepeat,
+    this.successorDate,
     this.done = false,
     this.date = '',
     this.minutes,
@@ -29,6 +32,10 @@ class Todo {
     this.remindBefore,
   });
 
+  // Only generated history entries carry a link. Never match legacy rows by title.
+  final String? seriesId;
+  final TodoRepeat? sourceRepeat;
+  final String? successorDate;
   final int? manualRank;
   final String id;
   final String text;
@@ -82,8 +89,11 @@ class Todo {
         steps: [for (final step in steps) step.copyWith(done: false)],
       );
 
-  Todo doneRecord(String id, DateTime at) => Todo(
+  Todo doneRecord(String id, DateTime at, {String? nextDate}) => Todo(
         id: id,
+        seriesId: repeats ? this.id : null,
+        sourceRepeat: repeat,
+        successorDate: nextDate,
         text: text,
         done: true,
         date: repeat?.unlimited == true
@@ -127,6 +137,9 @@ class Todo {
       Todo(
         id: id,
         manualRank: manualRank ?? this.manualRank,
+        seriesId: seriesId,
+        sourceRepeat: sourceRepeat,
+        successorDate: successorDate,
         text: text ?? this.text,
         done: done ?? this.done,
         date: date ?? this.date,
@@ -150,6 +163,9 @@ class Todo {
 
   Map<String, dynamic> toMap() => {
         'id': id,
+        if (seriesId != null) 'seriesId': seriesId,
+        if (sourceRepeat != null) 'sourceRepeat': sourceRepeat!.toMap(),
+        if (successorDate != null) 'successorDate': successorDate,
         if (manualRank != null) 'manualRank': manualRank,
         'text': text,
         'done': done,
@@ -172,6 +188,11 @@ class Todo {
       };
 
   factory Todo.fromMap(Map<String, dynamic> map) => Todo(
+        seriesId: map['seriesId'] as String?,
+        successorDate: map['successorDate'] as String?,
+        sourceRepeat: map['sourceRepeat'] is Map
+            ? TodoRepeat.fromMap(Map<String, dynamic>.from(map['sourceRepeat'] as Map))
+            : null,
         manualRank: (map['manualRank'] as num?)?.toInt(),
         id: map['id'] as String,
         text: (map['text'] ?? '') as String,
@@ -249,4 +270,31 @@ class _Derived {
   final String body;
   final String lower;
   final DateTime? due;
+}
+
+/// Undo the active occurrence in place. Older corrections only remove that
+/// day from history. Never overwrite a rescheduled task or a newer completion.
+Todo? reopenOccurrence(List<Todo> tasks, Todo record) {
+  final owner = record.seriesId;
+  final rule = record.sourceRepeat;
+  if (owner == null || !record.done || !tasks.remove(record)) return null;
+  final index = tasks.indexWhere((item) => item.id == owner);
+  if (index < 0 || rule == null) return null;
+  final current = tasks[index];
+  if (current.done || current.date != record.successorDate ||
+      current.repeat != rule.advanced ||
+      tasks.any((item) => item.seriesId == owner && item.doneAt != null &&
+          record.doneAt != null && item.doneAt!.isAfter(record.doneAt!))) {
+    return null;
+  }
+  final checked = {for (final s in record.steps) if (s.done) s.id};
+  final restored = current.copyWith(
+    date: record.date,
+    repeat: rule,
+    steps: [
+      for (final s in current.steps) s.copyWith(done: s.done || checked.contains(s.id)),
+    ],
+  );
+  tasks[index] = restored;
+  return restored;
 }
