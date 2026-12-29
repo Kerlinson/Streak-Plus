@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:streak/features/habits/widgets/avoid_stats.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:streak/core/extensions/date_extensions.dart';
 import 'package:streak/core/extensions/inset_extensions.dart';
 import 'package:streak/core/i18n/l10n.dart';
 import 'package:streak/core/minimal/minimal_kit.dart';
@@ -34,7 +33,7 @@ class _MinimalQuantStatsPageState extends State<MinimalQuantStatsPage> {
     final stats = QuantStats.compute(
       habit: habit,
       range: _range,
-      now: AppClock.now(),
+      now: habit.reportDay,
       weekStart: context.watch<SettingsController>().weekStart,
     );
     final totals = stats.totals;

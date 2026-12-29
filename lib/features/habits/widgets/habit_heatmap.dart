@@ -38,7 +38,7 @@ Color heatmapCellColor(
   if (!inScope) return Colors.transparent;
 
   final scheme = context.colors;
-  final today = AppClock.today();
+  final today = habit.reportDay;
   final beforeCreation = date.atMidnight.isBefore(habit.startedAt);
   final mark = beforeCreation ? null : dayMarkOf(habit, date);
   if (mark != null) return mark.fill;
@@ -86,7 +86,7 @@ String heatmapDayLabel(BuildContext context, Habit habit, DateTime date) {
       : context.l10n.a11y_not_done;
   final entry = habit.completions[date.dayKey];
   final quantity = habit.kind == HabitKind.quantitative && !habit.isScale &&
-      entry != null && !date.isAfter(AppClock.today())
+      entry != null && !date.isAfter(habit.reportDay)
       ? ', ${habit.amountText(entry.count)}' : '';
   final formatter = _calendarLabels.putIfAbsent(locale, () => DateFormat.yMMMMd(locale));
   return '${formatter.format(date)}, $state$quantity';
@@ -129,7 +129,7 @@ class _HabitHeatmapState extends State<HabitHeatmap> {
   final _scroll = ScrollController();
   bool _scrolled = false;
 
-  DateTime get _today => AppClock.today();
+  DateTime get _today => widget.habit.reportDay;
 
   DateTime _weekOf(DateTime d) => d.atMidnight
       .startOfWeek(context.watch<SettingsController>().weekStart);

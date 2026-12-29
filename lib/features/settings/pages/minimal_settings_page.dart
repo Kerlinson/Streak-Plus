@@ -23,6 +23,7 @@ import 'package:streak/features/settings/font_actions.dart';
 import 'package:streak/features/settings/pages/about_page.dart';
 import 'package:streak/features/settings/pages/app_style_page.dart';
 import 'package:streak/features/settings/pages/archived_habits_page.dart';
+import 'package:streak/features/settings/pages/todo_recycle_page.dart';
 import 'package:streak/features/settings/settings_actions.dart';
 import 'package:streak/features/settings/widgets/support_thanks.dart';
 import 'package:streak/features/settings/state/settings_controller.dart';
@@ -922,6 +923,11 @@ class _DataPage extends StatelessWidget {
                 subtitle: dataPath,
                 onTap: () => DataFolderActions.pick(context),
               ),
+            SoftRow(
+              icon: LucideIcons.trash2,
+              title: Localizations.localeOf(context).languageCode=='pt'?'Lixeira':'Trash',
+              onTap: () => AppNavigator.push(const TodoRecyclePage()),
+            ),
             SoftRow(
               icon: LucideIcons.archive,
               title: context.l10n.archived_habits,

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:streak/core/database/local_store.dart';
@@ -333,6 +334,37 @@ class TodosController extends ChangeNotifier {
         if (!item.done) await _notifications.scheduleTodo(item);
       }
     };
+  }
+
+  // Store complete series as a single recoverable entry.
+  static const _trashKey='plusTodoTrashV1';
+  List<List<Todo>> get trash {
+    final raw=jsonDecode(LocalStore.setting(_trashKey,'[]')) as List;
+    return raw.map((row)=>(row as List).map((m)=>Todo.fromMap(Map<String,dynamic>.from(m as Map))).toList()).where((row)=>row.isNotEmpty).toList();
+  }
+  Future<void> _writeTrash(List<List<Todo>> entries) async {
+    await LocalStore.writeSetting(_trashKey,jsonEncode(entries.map((row)=>row.map((t)=>t.toMap()).toList()).toList()));
+    notifyListeners();
+  }
+  Future<void> moveToTrash(List<Todo> selection) async {
+    final ids=selection.map((t)=>t.id).toSet();
+    final owners=_todos.where((t)=>ids.contains(t.id)&&t.repeats&&!t.done).map((t)=>t.id).toSet();
+    ids.addAll(_todos.where((t)=>owners.contains(t.seriesId)).map((t)=>t.id));
+    final items=_todos.where((t)=>ids.contains(t.id)).toList();
+    if(items.isEmpty)return;
+    await _writeTrash([...trash,items]);
+    for(final item in items) await discard(item.id);
+  }
+  Future<void> restoreTrash(String id) async {
+    final entries=trash;
+    final items=entries.firstWhere((row)=>row.first.id==id,orElse:()=>[]);
+    if(items.isEmpty)return;
+    // Never overwrite a newer active task.
+    for(final item in items) await restore(item);
+    await _writeTrash(entries.where((row)=>row.first.id!=id).toList());
+  }
+  Future<void> purgeTrash(String id) async {
+    await _writeTrash(trash.where((row)=>row.first.id!=id).toList());
   }
 
   Future<void> discard(String id) async {

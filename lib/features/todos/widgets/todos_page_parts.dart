@@ -203,12 +203,14 @@ class TodoSwipeable extends StatelessWidget {
     required this.todo,
     required this.corners,
     required this.onDelete,
+    this.onComplete,
     required this.child,
   });
 
   final Todo todo;
   final BorderRadius corners;
   final Future<void> Function() onDelete;
+  final Future<void> Function()? onComplete;
   final Widget child;
 
   @override
@@ -217,8 +219,17 @@ class TodoSwipeable extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 3),
       child: Dismissible(
         key: ValueKey('swipe-${todo.id}'),
-        direction: DismissDirection.endToStart,
-        background: Container(
+        direction: onComplete == null ? DismissDirection.endToStart : DismissDirection.horizontal,
+        background: onComplete == null ? Container(
+          alignment: Alignment.centerRight,padding:const EdgeInsets.only(right:20),
+          decoration:BoxDecoration(color:context.tokens.danger.withValues(alpha:0.16),borderRadius:corners),
+          child:Icon(LucideIcons.trash2,color:context.tokens.danger,size:20),
+        ) : Container(
+          alignment:Alignment.centerLeft,padding:const EdgeInsets.only(left:20),
+          decoration:BoxDecoration(color:context.colors.primary.withValues(alpha:0.18),borderRadius:corners),
+          child:Icon(todo.done ? LucideIcons.rotateCcw : LucideIcons.check,color:context.colors.primary,size:20),
+        ),
+        secondaryBackground: Container(
           alignment: Alignment.centerRight,
           padding: const EdgeInsets.only(right: 20),
           decoration: BoxDecoration(
@@ -227,8 +238,8 @@ class TodoSwipeable extends StatelessWidget {
           ),
           child: Icon(LucideIcons.trash2, size: 20, color: context.tokens.danger),
         ),
-        confirmDismiss: (_) async {
-          await onDelete();
+        confirmDismiss: (direction) async {
+          if(direction==DismissDirection.startToEnd){await onComplete?.call();}else{await onDelete();}
           return false;
         },
         child: child,

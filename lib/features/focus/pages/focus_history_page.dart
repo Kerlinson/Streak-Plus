@@ -74,11 +74,11 @@ class _FocusHistoryPageState extends State<FocusHistoryPage> {
     final focus = context.read<FocusController>();
     final habits = context.read<HabitsController>();
     final chosen =
-        focus.sessions.where((s) => _selected.contains(s.id)).toList();
+        focus.sessions.where((s) => _selected.contains(s.id) && habits.byId(s.habitId)?.isArchived!=true).toList();
     for (final session in chosen) {
       await countFocusTime(habits, focus, session, undo: true);
     }
-    await focus.removeSessions({..._selected});
+    await focus.removeSessions(chosen.map((s)=>s.id).toSet());
     if (!mounted) return;
     setState(_selected.clear);
     AppSnackbar.success(context, context.l10n.focus_sessions_deleted(count));
@@ -92,12 +92,14 @@ class _FocusHistoryPageState extends State<FocusHistoryPage> {
   }
 
   Future<void> _edit(FocusSession session) async {
+    if(context.read<HabitsController>().byId(session.habitId)?.isArchived==true)return;
     final saved = await showFocusLogSheet(context, editing: session);
     if (saved != true || !mounted) return;
     AppSnackbar.success(context, context.l10n.focus_session_updated);
   }
 
   Future<void> _log() async {
+    if(widget.habitId!=null && context.read<HabitsController>().byId(widget.habitId!)?.isArchived==true)return;
     final added = await showFocusLogSheet(context, habitId: widget.habitId);
     if (added != true || !mounted) return;
     AppSnackbar.success(context, context.l10n.focus_log_saved);
@@ -115,7 +117,7 @@ class _FocusHistoryPageState extends State<FocusHistoryPage> {
               child: ExpressIconButton(
                 icon: LucideIcons.plus,
                 tooltip: context.l10n.focus_log,
-                onPressed: _log,
+                onPressed: widget.habitId!=null && context.read<HabitsController>().byId(widget.habitId!)?.isArchived==true ? null : _log,
               ),
             ),
           ],
@@ -132,7 +134,7 @@ class _FocusHistoryPageState extends State<FocusHistoryPage> {
           IconButton(
             tooltip: context.l10n.focus_log,
             icon: const Icon(LucideIcons.plus),
-            onPressed: _log,
+            onPressed: widget.habitId!=null && context.read<HabitsController>().byId(widget.habitId!)?.isArchived==true ? null : _log,
           ),
         ],
       );

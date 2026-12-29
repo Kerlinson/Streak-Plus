@@ -88,7 +88,7 @@ class RewardLinks extends StatelessWidget {
     valueListenable: RewardsTile.updates,
     builder: (c, _, child) {
       final b = Rewards.load();
-      if (!b.enabled && !b.achievementsEnabled) return const PeriodLink();
+      if (!b.enabled && !b.achievementsEnabled) return const SizedBox.shrink();
       Widget tile(int tab, IconData icon, String title) =>
           Expanded(child: Card(margin: EdgeInsets.zero, child: InkWell(
             borderRadius: BorderRadius.circular(20),
@@ -104,11 +104,11 @@ class RewardLinks extends StatelessWidget {
 
               ])),
           )));
-      return Column(mainAxisSize:MainAxisSize.min,children:[const PeriodLink(), Padding(padding: const EdgeInsets.only(bottom: 20),child: Row(children: [
+      return Padding(padding: const EdgeInsets.only(bottom: 20),child: Row(children: [
         if (b.enabled) tile(0, LucideIcons.gift, tr(c,'Recompensas','Rewards')),
         if (b.enabled && b.achievementsEnabled) const SizedBox(width: 12),
         if (b.achievementsEnabled) tile(1, LucideIcons.trophy, tr(c,'Conquistas','Achievements')),
-      ]))]);
+      ]));
     },
   );
 }

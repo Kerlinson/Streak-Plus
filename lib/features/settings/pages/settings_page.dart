@@ -24,6 +24,7 @@ import 'package:streak/features/settings/font_actions.dart';
 import 'package:streak/features/settings/pages/about_page.dart';
 import 'package:streak/features/settings/pages/app_style_page.dart';
 import 'package:streak/features/settings/pages/archived_habits_page.dart';
+import 'package:streak/features/settings/pages/todo_recycle_page.dart';
 import 'package:streak/features/settings/pages/express_settings_page.dart';
 import 'package:streak/features/settings/pages/minimal_settings_page.dart';
 import 'package:streak/features/settings/pages/quotes_page.dart';
@@ -992,6 +993,11 @@ class _ClassicDataPage extends StatelessWidget {
           ),
         ],
         settingsDivider(context),
+        NavRow(
+          icon: LucideIcons.trash2,
+          title: Localizations.localeOf(context).languageCode=='pt'?'Lixeira':'Trash',
+          onTap: () => AppNavigator.push(const TodoRecyclePage()),
+        ),
         NavRow(
           icon: LucideIcons.archive,
           title: context.l10n.archived_habits,

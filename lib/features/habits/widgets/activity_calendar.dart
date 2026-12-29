@@ -33,7 +33,7 @@ class ActivityCalendar extends StatefulWidget {
 }
 
 class _ActivityCalendarState extends State<ActivityCalendar> {
-  final _today = AppClock.now();
+  DateTime get _today => widget.habit.reportDay;
   late DateTime _month = DateTime(_today.year, _today.month, 1);
 
   int _weeksFor(int weekStart) {
@@ -62,7 +62,7 @@ class _ActivityCalendarState extends State<ActivityCalendar> {
   Widget build(BuildContext context) {
     final scheme = context.colors;
     final habit = widget.habit;
-    final atCurrent = _isCurrentMonth(AppClock.now());
+    final atCurrent = _isCurrentMonth(habit.reportDay);
     final weekStart = context.watch<SettingsController>().weekStart;
     final weeks = _weeksFor(weekStart);
     final days = _daysFor(weekStart, weeks);
@@ -174,7 +174,7 @@ class _CalendarCell extends StatelessWidget {
     final scheme = context.colors;
     final negative = habit.kind == HabitKind.negative;
     final ratioFill = habit.kind == HabitKind.quantitative || habit.hasSubsteps;
-    final future = date.isAfter(AppClock.now());
+    final future = date.isAfter(habit.reportDay);
     final beforeCreation = date.atMidnight.isBefore(habit.startedAt);
     final outOfScope = future || beforeCreation;
     final completed = habit.isCompletedOn(date);

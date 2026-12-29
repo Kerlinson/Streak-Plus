@@ -1151,6 +1151,13 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
       ],
       const SizedBox(height: 26),
       if (widget.onSavePreset == null) ...[
+        if (_kind == HabitKind.negative)
+          SwitchListTile(
+            title: Text(Localizations.localeOf(context).languageCode == 'pt' ? 'Ocultar na tela Hoje' : 'Hide on Today'),
+            subtitle: Text(Localizations.localeOf(context).languageCode == 'pt' ? 'Continua registrando os dias normalmente.' : 'Day tracking continues normally.'),
+            value: _period['hideAvoid'] == true,
+            onChanged: (v)=>setState(()=>_period={..._period,'hideAvoid':v}),
+          ),
         PeriodSettings(value:_period, start:_avoidSince ?? _startShown,
           onChanged:(v)=>setState(()=>_period=v)),
         const SizedBox(height:20),
@@ -1567,6 +1574,13 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
       ],
       const SizedBox(height: 16),
       if (widget.onSavePreset == null) ...[
+        if (_kind == HabitKind.negative)
+          SwitchListTile(
+            title: Text(Localizations.localeOf(context).languageCode == 'pt' ? 'Ocultar na tela Hoje' : 'Hide on Today'),
+            subtitle: Text(Localizations.localeOf(context).languageCode == 'pt' ? 'Continua registrando os dias normalmente.' : 'Day tracking continues normally.'),
+            value: _period['hideAvoid'] == true,
+            onChanged: (v)=>setState(()=>_period={..._period,'hideAvoid':v}),
+          ),
         PeriodSettings(value:_period, start:_avoidSince ?? _startShown,
           onChanged:(v)=>setState(()=>_period=v)),
         const SizedBox(height:20),
@@ -2006,6 +2020,13 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
             ],
             const SizedBox(height: 20),
             if (widget.onSavePreset == null) ...[
+        if (_kind == HabitKind.negative)
+          SwitchListTile(
+            title: Text(Localizations.localeOf(context).languageCode == 'pt' ? 'Ocultar na tela Hoje' : 'Hide on Today'),
+            subtitle: Text(Localizations.localeOf(context).languageCode == 'pt' ? 'Continua registrando os dias normalmente.' : 'Day tracking continues normally.'),
+            value: _period['hideAvoid'] == true,
+            onChanged: (v)=>setState(()=>_period={..._period,'hideAvoid':v}),
+          ),
         PeriodSettings(value:_period, start:_avoidSince ?? _startShown,
           onChanged:(v)=>setState(()=>_period=v)),
         const SizedBox(height:20),

@@ -34,7 +34,7 @@ class ScaleStatsPage extends StatefulWidget {
 
 class _ScaleSummary {
   _ScaleSummary(Habit habit, int span) {
-    final today = AppClock.today();
+    final today = habit.reportDay;
     final start = today.addDays(-(span - 1));
     for (var i = 0; i < span; i++) {
       final day = start.addDays(i);

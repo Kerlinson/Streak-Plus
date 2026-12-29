@@ -20,6 +20,9 @@ void main() {
     expect(h.isCompletedOn(today), isFalse);
     final manual = h.copyWith(completions: CompletionOps.setProgress(h, today, 0));
     expect(manual.isCompletedOn(today), isTrue);
+    expect(h.progressOn(today, 0).reachedGoal,isFalse);
+    expect(manual.progressOn(today, 0).reachedGoal,isTrue);
+    expect(manual.progressFor(0).reachedGoal,isTrue);
     expect(manual.completions[today.dayKey]!.automaticZero, isFalse);
     final closed = manual.closeLimitDays(today);
     expect(closed.completions[yesterday.dayKey]!.automaticZero, isTrue);

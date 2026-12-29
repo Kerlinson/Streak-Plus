@@ -56,7 +56,7 @@ class _QuantStatsPageState extends State<QuantStatsPage> {
     final stats = QuantStats.compute(
       habit: habit,
       range: _range,
-      now: AppClock.now(),
+      now: habit.reportDay,
       weekStart: settings.weekStart,
     );
     final totals = stats.totals;
@@ -251,11 +251,11 @@ class QuantStatsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final totals = QuantStats.totalsOf(habit, AppClock.now());
+    final totals = QuantStats.totalsOf(habit, habit.reportDay);
     final unit = habit.isTimeAmount ? '' : habit.unitLabel;
     final scale = habit.isScale;
     final todayLevel =
-        scaleLevelOf(habit.completions[AppClock.today().dayKey]?.count ?? 0);
+        scaleLevelOf(habit.completions[habit.reportDay.dayKey]?.count ?? 0);
     final first = (
       icon: scale ? LucideIcons.smile : LucideIcons.sigma,
       value: scale

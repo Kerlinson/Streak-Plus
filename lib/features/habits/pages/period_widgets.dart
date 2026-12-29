@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:streak/core/i18n/l10n.dart';
+import 'package:streak/features/habits/pages/habit_details_page.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:streak/core/extensions/date_extensions.dart';
@@ -183,7 +185,7 @@ class PeriodGroups extends StatelessWidget {
     final options = <String?, String>{
       null: _t(context, 'Todas', 'All'),
       for (final h in habits)
-        if (h.category.isNotEmpty) 'c:${h.category}': h.category,
+        if (h.category.isNotEmpty) 'c:${h.category}': context.categoryLabel(h.category),
       for (final h in habits)
         if (h.period['folder'] != null)
           'f:${h.period["folder"]}': h.period['folder'],
@@ -213,7 +215,7 @@ class PeriodGroups extends StatelessWidget {
 }
 
 void openReport(Habit h) {
-  AppNavigator.push(_Report(h.id));
+  AppNavigator.push(h.isArchived ? HabitDetailsPage(habitId:h.id) : _Report(h.id));
 }
 
 class ArchiveSummary extends StatelessWidget {
@@ -231,7 +233,7 @@ class ArchiveSummary extends StatelessWidget {
       title: Text(_t(context, 'Ver estatísticas', 'View statistics')),
       subtitle: Text(
         [
-          if (h.category.isNotEmpty) h.category,
+          if (h.category.isNotEmpty) context.categoryLabel(h.category),
           if (h.period['folder'] != null) h.period['folder'],
           '${r.done}/${r.total}',
           if (r.total > 0) '${r.percent}%',
@@ -339,7 +341,7 @@ class _HistoryState extends State<_History> {
               title: Text(h.name),
               subtitle: Text(
                 [
-                  if (h.category.isNotEmpty) h.category,
+                  if (h.category.isNotEmpty) context.categoryLabel(h.category),
                   if (h.isArchived) t('Arquivado', 'Archived'),
                 ].join(' · '),
               ),
@@ -373,7 +375,7 @@ Widget _result(BuildContext c, Habit h, dynamic m) => Card(
     onTap: () => openReport(h),
   ),
 );
-Future<void> _organize(BuildContext c, Habit h) async {
+Future<void> organizeArchive(BuildContext c, Habit h) async {
   final HabitsController ctrl = c.read<HabitsController>();
   String t(String p, String e) => _t(c, p, e);
   final folders = ctrl.withArchived
@@ -390,7 +392,7 @@ Future<void> _organize(BuildContext c, Habit h) async {
         children: [
           ListTile(
             title: Text(t('Coleção no arquivo', 'Archive collection')),
-            subtitle: Text(h.category),
+            subtitle: Text(c.categoryLabel(h.category)),
           ),
           for (final name in ['', ...folders])
             ListTile(
@@ -560,7 +562,7 @@ class _ReportState extends State<_Report> {
           ListTile(
             leading: const Icon(LucideIcons.folder),
             title: Text(t('Organizar arquivo', 'Organize archive')),
-            onTap: () => _organize(context, h),
+            onTap: () => organizeArchive(context, h),
           ),
           OutlinedButton.icon(
             icon: const Icon(LucideIcons.rotateCcw),

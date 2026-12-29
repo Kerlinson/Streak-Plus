@@ -489,6 +489,8 @@ class Habit {
   final DateTime? archivedAt;
 
   bool get isArchived => archivedAt != null;
+  DateTime get reportDay => archivedAt?.atMidnight ?? AppClock.today();
+  bool get hideAvoid => kind == HabitKind.negative && period["hideAvoid"] == true;
 
   bool get hasSubsteps => substeps.isNotEmpty;
 
@@ -505,7 +507,8 @@ class Habit {
           scheduleWeekdays.contains(weekday));
 
   bool isPausedOn(DateTime date) =>
-      isRestDay(date) || vacations.any((v) => v.contains(date));
+      isRestDay(date) || vacations.any((v) => v.contains(date)) ||
+      (period["breaks"] as List? ?? const []).any((b)=>date.epochDay>=b[0] && date.epochDay<b[1]);
 
   bool silencesReminder(DateTime day) => vacations.any((v) => v.silences(day));
 
@@ -614,7 +617,7 @@ class Habit {
     final negative = kind == HabitKind.negative;
     if (entry == null && !negative) return false;
     final day = date.atMidnight;
-    if (day.isAfter(AppClock.today())) return false;
+    if (day.isAfter(reportDay)) return false;
     if (negative) {
       return day.isBefore(startedAt) ? false : entry == null;
     }
@@ -652,7 +655,7 @@ class Habit {
   }
 
   QuantProgress progressFor(double count, {double? goal}) {
-    if (capsAmount && count == 0 && goal == null && isCompletedOn(AppClock.today())) {
+    if (acceptsZero && count == 0 && goal == null && isCompletedOn(reportDay)) {
       return const QuantProgress(laps: 1, fraction: 0);
     }
     if (capsAmount) return _capped(count, goal ?? perDayTarget);
@@ -668,7 +671,7 @@ class Habit {
 
   QuantProgress progressOn(DateTime date, double count) {
     final past = pastGoalOn(date);
-    if (capsAmount && count == 0 && isCompletedOn(date)) {
+    if (acceptsZero && count == 0 && isCompletedOn(date)) {
       return const QuantProgress(laps: 1, fraction: 0);
     }
     if (capsAmount) return _capped(count, past ?? effectiveTarget);
@@ -698,13 +701,13 @@ class Habit {
   int _cleanDays() {
     if (kind != HabitKind.negative) return 0;
     final floor = startedAt;
-    final span = AppClock.today().epochDay - floor.epochDay + 1;
+    final span = reportDay.epochDay - floor.epochDay + 1;
     if (span <= 0) return 0;
     return span - _relapsesSince(floor);
   }
 
   int _relapsesSince(DateTime floor) {
-    final today = AppClock.today();
+    final today = reportDay;
     var relapses = 0;
     for (final entry in completions.values) {
       final day = parseDayKey(entry.date);
@@ -760,7 +763,7 @@ class Habit {
 
   double _dayValue(DateTime date) {
     final day = date.atMidnight;
-    if (day.isBefore(startedAt) || day.isAfter(AppClock.today())) {
+    if (day.isBefore(startedAt) || day.isAfter(reportDay)) {
       return 0;
     }
     if (kind == HabitKind.negative) {
@@ -793,7 +796,7 @@ class Habit {
 
   double _strength() {
     if (completions.isEmpty && kind != HabitKind.negative) return 0;
-    final now = AppClock.today();
+    final now = reportDay;
     final floor = startedAt;
     const halfLife = 12.0;
     const window = 90;
@@ -819,7 +822,7 @@ class Habit {
   ({double done, int days}) tally(DateTime from, DateTime to) {
     var done = 0.0;
     var days = 0;
-    for (var day = from; !day.isAfter(to); day = day.addDays(1)) {
+    for (var day = from; !day.isAfter(to) && !day.isAfter(reportDay); day = day.addDays(1)) {
       if (day.isBefore(startedAt) ||
           !isScheduledOn(day) ||
           isNeutralOn(day) ||
@@ -991,7 +994,7 @@ class Habit {
     final floor = startedAt;
 
     if (kind == HabitKind.negative) {
-      var cursor = AppClock.today();
+      var cursor = reportDay;
       var streak = 0;
       while (!cursor.isBefore(floor)) {
         if (isNeutralOn(cursor)) {
@@ -1006,7 +1009,7 @@ class Habit {
     }
 
     if (completions.isEmpty) return 0;
-    final now = AppClock.now();
+    final now = reportDay;
 
     switch (interval) {
       case HabitInterval.daily:
@@ -1064,7 +1067,7 @@ class Habit {
 
   int _daySpecificCurrentStreak() {
     final floor = startedAt;
-    final today = AppClock.today();
+    final today = reportDay;
     var cursor = today;
     var streak = 0;
     while (!cursor.isBefore(floor)) {
@@ -1085,7 +1088,7 @@ class Habit {
 
   int _daySpecificLongestStreak() {
     var cursor = startedAt;
-    final end = AppClock.today();
+    final end = reportDay;
     var best = 0;
     var run = 0;
     while (!cursor.isAfter(end)) {
@@ -1108,7 +1111,7 @@ class Habit {
 
   int _dailyBest() {
     final negative = kind == HabitKind.negative;
-    final today = AppClock.today();
+    final today = reportDay;
     final marked = <int, bool>{};
     for (final entry in completions.entries) {
       marked[dayKeyEpoch(entry.key)] = negative || isDoneEntry(entry.value);

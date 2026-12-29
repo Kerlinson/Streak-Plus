@@ -346,7 +346,7 @@ class HabitsController extends ChangeNotifier {
   Future<void> creditTodo(Todo? before, Todo? after, List<Todo> todos) async {
     final linked = {
       for (final habit in _habits.values)
-        if (habit.todoLink.isNotEmpty) habit.id: habit,
+        if (habit.todoLink.isNotEmpty && !habit.isArchived) habit.id: habit,
     };
     if (linked.isEmpty) return;
     final touched = TodoCredit.apply(linked, todos, before: before, after: after);
@@ -388,6 +388,7 @@ class HabitsController extends ChangeNotifier {
   Future<void> setMissReason(String id, String dayKey, String? reason) async {
     final habit = _habits[id];
     if (habit == null) return;
+    if (habit.isArchived) return;
     final reasons = {...habit.missReasons};
     if (reason == null || reason.trim().isEmpty) {
       reasons.remove(dayKey);
@@ -561,6 +562,7 @@ class HabitsController extends ChangeNotifier {
     Map<String, Completion> completions, {
     bool chime = false,
   }) async {
+    if (_habits[habit.id]?.isArchived != false) return;
     final updated = habit.copyWith(completions: completions);
     if (chime &&
         !habit.tracking &&

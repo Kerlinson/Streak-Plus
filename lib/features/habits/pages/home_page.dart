@@ -719,12 +719,13 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
               final tracked = settings.hideTracking
                   ? scheduled.where((h) => !h.tracking || h.isScale).toList()
                   : scheduled;
-              final listed = settings.hideClean
-                  ? tracked
+              final visible = tracked.where((h)=>!h.hideAvoid || _search.trim().isNotEmpty).toList();
+              final listed = settings.hideClean && _search.trim().isEmpty
+                  ? visible
                       .where((h) =>
                           h.kind != HabitKind.negative || h.isRelapseOn(today))
                       .toList()
-                  : tracked;
+                  : visible;
               final inCategory = _category == null
                   ? listed
                   : listed.where((h) => h.category == _category).toList();

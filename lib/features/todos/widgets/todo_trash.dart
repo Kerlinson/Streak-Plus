@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:streak/core/i18n/l10n.dart';
 import 'package:streak/core/widgets/deletion_notice.dart';
@@ -28,7 +29,7 @@ Future<bool> chooseSeriesRemoval(BuildContext context, List<Todo> items) async {
   final next = series.first.nextTime(today, skipping: true);
   final date = MaterialLocalizations.of(context).formatMediumDate(next.due!);
   final detail = items.take(3).map((item) => item.text).join(' · ');
-  final scope = await showModalBottomSheet<SeriesRemoval>(
+  final scope = await showModalBottomSheet<Object>(
     context: context,
     showDragHandle: true,
     builder: (sheet) => SafeArea(child: SingleChildScrollView(child: Column(
@@ -44,6 +45,9 @@ Future<bool> chooseSeriesRemoval(BuildContext context, List<Todo> items) async {
         ListTile(leading: const Icon(Icons.stop_circle_outlined),
           title: Text(t.series_end), subtitle: Text(t.series_keep),
           onTap: () => Navigator.pop(sheet, SeriesRemoval.end)),
+        ListTile(leading: const Icon(LucideIcons.archive),
+          title: Text(_tr(sheet,"Mover série para lixeira","Move series to trash")),
+          onTap:()=>Navigator.pop(sheet,"trash")),
         ListTile(leading: const Icon(Icons.delete_forever_outlined),
           textColor: Theme.of(sheet).colorScheme.error,
           title: Text(t.series_delete),
@@ -52,6 +56,8 @@ Future<bool> chooseSeriesRemoval(BuildContext context, List<Todo> items) async {
     ))),
   );
   if (scope == null || !context.mounted) return false;
+  if(scope=="trash"){await moveTodosToTrash(context,items);return true;}
+  if(scope is! SeriesRemoval)return false;
   if (scope == SeriesRemoval.all) {
     final confirmed = await showAppConfirmDialog(context,
       title: t.series_delete, message: '$detail\n\n${t.series_warn}', confirmLabel: t.delete);
@@ -99,6 +105,25 @@ Future<void> discardTodos(BuildContext context, List<Todo> todos, {bool clearHis
 Future<void> discardTodo(BuildContext context, Todo todo) =>
     discardTodos(context, [todo]);
 
+String _tr(BuildContext c,String pt,String en)=>Localizations.localeOf(c).languageCode=='pt'?pt:en;
+
+Future<bool?> chooseTrashDestination(BuildContext context) => showModalBottomSheet<bool>(
+  context:context,showDragHandle:true,builder:(c)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[
+    ListTile(leading:const Icon(LucideIcons.archive),title:Text(_tr(c,'Mover para lixeira','Move to trash')),subtitle:Text(_tr(c,'Pode recuperar em Ajustes > Dados','Restore in Settings > Data')),onTap:()=>Navigator.pop(c,true)),
+    ListTile(leading:const Icon(LucideIcons.trash2),title:Text(_tr(c,'Excluir definitivamente','Delete permanently')),onTap:()=>Navigator.pop(c,false)),
+  ])),
+);
+Future<void> moveTodosToTrash(BuildContext context,List<Todo> items)async{
+  if(items.isEmpty)return;
+  final c=context.read<TodosController>();
+  final id=items.first.id;
+  await c.moveToTrash(items);
+  if(!context.mounted)return;
+  final entries=c.trash;
+  final entry=entries.lastWhere((row)=>row.any((t)=>t.id==id),orElse:()=>[]);
+  if(entry.isEmpty)return;
+  unawaited(showDeletionNotice(context,title:_tr(context,'Movido para lixeira','Moved to trash'),detail:items.take(3).map((t)=>t.text).join(' · '),onUndo:()=>c.restoreTrash(entry.first.id)));
+}
 Future<bool> confirmTrash(BuildContext context, int count) async =>
     await showAppConfirmDialog(
       context,

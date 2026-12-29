@@ -449,6 +449,9 @@ class _TodosPageState extends State<TodosPage>
       if (await chooseSeriesRemoval(context, todos) && mounted) setState(_exitSelection);
       return;
     }
+    final destination=await chooseTrashDestination(context);
+    if(!mounted||destination==null)return;
+    if(destination){await moveTodosToTrash(context,todos);if(mounted)setState(_exitSelection);return;}
     if (await confirmTrash(context, todos.length) && mounted) await _trash(todos);
   }
 
@@ -585,6 +588,7 @@ class _TodosPageState extends State<TodosPage>
       todo: todo,
       corners: corners,
       onDelete: () => _delete(todo),
+      onComplete: layout==ItemLayout.grid || todo.futureLocked || _selecting ? null : () => _toggle(todo),
       child: Opacity(
         opacity: _hidden(todo.id) ? 0 : 1,
         child: Builder(

@@ -16,12 +16,12 @@ import 'package:streak/features/settings/state/settings_controller.dart';
 bool canMissOn(Habit habit, DateTime date) {
   final day = date.atMidnight;
   if (habit.kind == HabitKind.negative) {
-    return !day.isAfter(AppClock.today()) &&
+    return !day.isAfter(habit.reportDay) &&
         !day.isBefore(habit.startedAt) &&
         habit.completions.containsKey(day.dayKey);
   }
   return !habit.tracking &&
-      day.isBefore(AppClock.today()) &&
+      day.isBefore(habit.reportDay) &&
       !day.isBefore(habit.startedAt) &&
       !habit.isCompletedOn(day) &&
       !habit.isNeutralOn(day);

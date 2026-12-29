@@ -5,7 +5,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:streak/app/theme/app_tokens.dart';
 import 'package:streak/core/extensions/clock_extensions.dart';
-import 'package:streak/core/extensions/date_extensions.dart';
 import 'package:streak/core/i18n/l10n.dart';
 import 'package:streak/core/icons/habit_glyph.dart';
 import 'package:streak/core/minimal/minimal_kit.dart';
@@ -161,7 +160,7 @@ class MinimalFocusRow extends StatelessWidget {
     context.select<FocusController, int>((f) => f.revision);
     final focus = context.read<FocusController>();
     final seconds = focus.secondsForHabit(habit.id);
-    final today = focus.secondsForHabitOnDay(habit.id, AppClock.now());
+    final today = focus.secondsForHabitOnDay(habit.id, habit.reportDay);
 
     return MinimalList(
       children: [
@@ -171,7 +170,7 @@ class MinimalFocusRow extends StatelessWidget {
               ? null
               : '${context.l10n.today}  ${formatHoursShort(today)}',
           value: seconds == 0 ? null : formatHoursShort(seconds),
-          trailing: Row(
+          trailing: habit.isArchived ? null : Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               ConstrainedBox(

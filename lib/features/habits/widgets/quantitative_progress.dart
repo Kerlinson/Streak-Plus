@@ -49,7 +49,7 @@ class QuantitativeProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final today = AppClock.now();
+    final today = habit.reportDay;
     final count = habit.completions[today.dayKey]?.count ?? 0;
     final ratio =
         habit.perDayTarget <= 0 ? 0.0 : (count / habit.perDayTarget).clamp(0.0, 1.0);
@@ -79,6 +79,7 @@ class QuantitativeProgress extends StatelessWidget {
               ScaleFaceRow(
                 selected: level,
                 onPick: (picked) async {
+                  if (habit.isArchived) return;
                   if (level == 0 &&
                       !await confirmUnscheduledDay(
                         context,
@@ -105,7 +106,7 @@ class QuantitativeProgress extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
         child: Column(
           children: [
-            switch (habit.hasGoal ? habit.quantKind : QuantKind.generic) {
+            switch (habit.isTimeAmount || habit.hasGoal ? habit.quantKind : QuantKind.generic) {
               QuantKind.water =>
                 _WaterCups(count: count, target: habit.perDayTarget),
               QuantKind.reading =>
@@ -125,7 +126,7 @@ class QuantitativeProgress extends StatelessWidget {
                   color: habit.color.shownIn(context),
                 ),
             },
-            if (habit.acceptsZero && count == 0)
+            if (!habit.isArchived && habit.acceptsZero && count == 0)
               TextButton(
                 onPressed: () async {
                   if (habit.isCompletedOn(today)) {
@@ -141,7 +142,7 @@ class QuantitativeProgress extends StatelessWidget {
             Semantics(
               button: true,
               child: GestureDetector(
-                onTap: () => _editAmount(context, count),
+                onTap: habit.isArchived ? null : () => _editAmount(context, count),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Row(
@@ -160,8 +161,8 @@ class QuantitativeProgress extends StatelessWidget {
                           color: context.colors.onSurface,
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Icon(LucideIcons.pencil,
+                      if (!habit.isArchived) const SizedBox(width: 6),
+                      if (!habit.isArchived) Icon(LucideIcons.pencil,
                           size: 14, color: context.tokens.muted),
                     ],
                   ),
@@ -170,13 +171,13 @@ class QuantitativeProgress extends StatelessWidget {
             ),
             const SizedBox(height: 3),
             Text(
-              context.l10n.quant_daily_goal,
+              habit.hasGoal ? context.l10n.quant_daily_goal : context.l10n.no_goal,
               style: TextStyle(fontSize: 13, color: context.tokens.muted),
             ),
             if (habit.tracksBook) ...[
               const SizedBox(height: 10),
               GestureDetector(
-                onTap: () => _editBook(context, habit),
+                onTap: habit.isArchived ? null : () => _editBook(context, habit),
                 child: _BookLine(habit: habit),
               ),
             ],
@@ -185,7 +186,7 @@ class QuantitativeProgress extends StatelessWidget {
               HealthStepsBadge(color: habit.color.shownIn(context)),
             ],
             const SizedBox(height: 18),
-            Row(
+            if (!habit.isArchived) Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 _RoundActionButton(

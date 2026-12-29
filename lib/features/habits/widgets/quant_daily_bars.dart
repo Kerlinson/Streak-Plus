@@ -20,7 +20,7 @@ class QuantDailyBars extends StatelessWidget {
     if (habit.isScale) return ScaleChart(habit: habit);
     final express = context.watch<SettingsController>().isExpressStyle;
     final span = express ? 30 : days;
-    final today = AppClock.today();
+    final today = habit.reportDay;
     final start = today.addDays(-(span - 1));
     final unit = habit.isTimeAmount || habit.unitLabel.isEmpty
         ? ''

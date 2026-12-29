@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:streak/features/habits/pages/period_widgets.dart';
 
 import 'package:flutter/material.dart';
 import 'package:streak/core/widgets/top_fade.dart';
@@ -111,6 +112,7 @@ class _HabitDetailsPageState extends State<HabitDetailsPage> {
         }
 
         Future<void> editHabit() async {
+          if (habit.isArchived) return;
           final removed = await AppNavigator.push<bool>(
             HabitFormPage(habit: habit),
             fullscreenDialog: true,
@@ -156,7 +158,20 @@ class _HabitDetailsPageState extends State<HabitDetailsPage> {
           announcePastCheck(context, controller, habit, date, wasDone);
         }
 
+        void openDayReadOnly(DateTime date) {
+          if (date.atMidnight.isAfter(habit.reportDay)) return;
+          final notes = context.read<NotesController>().forDay(habit.id,date.dayKey);
+          showDialog<void>(context:context,builder:(d)=>AlertDialog(
+            title: Text(DateFormat.yMMMMd(context.l10n.localeName).format(date)),
+            content: Text([
+              if (habit.kind==HabitKind.quantitative) habit.amountText(habit.completions[date.dayKey]?.count??0),
+              ...notes.map((n)=>n.text),
+            ].where((s)=>s.isNotEmpty).join('\n\n')),
+            actions:[TextButton(onPressed:()=>Navigator.pop(d),child:Text(MaterialLocalizations.of(d).closeButtonLabel))],
+          ));
+        }
         void toggle(DateTime date) {
+          if (habit.isArchived) { openDayReadOnly(date); return; }
           final prefs = context.read<SettingsController>();
           if (prefs.pastFirst && date.atMidnight.isBefore(AppClock.today())) {
             showDayActionsSheet(
@@ -188,7 +203,7 @@ class _HabitDetailsPageState extends State<HabitDetailsPage> {
         final express = settings.isExpressStyle;
         final notesOn = settings.notesEnabled;
 
-        void openDay(DateTime date) => showDayActionsSheet(
+        void openDay(DateTime date) => habit.isArchived ? openDayReadOnly(date) : showDayActionsSheet(
               context,
               habit: habit,
               date: date,
@@ -231,7 +246,7 @@ class _HabitDetailsPageState extends State<HabitDetailsPage> {
                       tooltip: context.l10n.share_progress,
                       onPressed: () => showShareCard(context, habit),
                     ),
-                    IconButton(
+                    if (!habit.isArchived) IconButton(
                       icon: const Icon(LucideIcons.pencil),
                       onPressed: () => editHabit(),
                     ),
@@ -245,7 +260,7 @@ class _HabitDetailsPageState extends State<HabitDetailsPage> {
                       onTap: () => showShareCard(context, habit),
                     ),
                     const SizedBox(width: 8),
-                    GlassIconButton(
+                    if (!habit.isArchived) GlassIconButton(
                       icon: LucideIcons.pencil,
                       size: 38,
                       tooltip: context.l10n.edit,
@@ -268,6 +283,18 @@ class _HabitDetailsPageState extends State<HabitDetailsPage> {
                     child: FrequencyChip(habit: habit),
                   ),
                   const SizedBox(height: 14),
+                ],
+                if (habit.isArchived) ...[
+                  Align(alignment:Alignment.centerLeft,child:Chip(
+                    avatar:const Icon(LucideIcons.lock,size:16),
+                    label:Text(Localizations.localeOf(context).languageCode=='pt'?'Arquivado':'Archived'),
+                  )),
+                  const SizedBox(height:8),
+                  OutlinedButton.icon(onPressed:()=>controller.restore(habit.id),
+                    icon:const Icon(LucideIcons.rotateCcw),label:Text(context.l10n.restore)),
+                  TextButton.icon(onPressed:()=>organizeArchive(context,habit),
+                    icon:const Icon(LucideIcons.folder),label:Text(Localizations.localeOf(context).languageCode=='pt'?'Organizar arquivo':'Organize archive')),
+                  const SizedBox(height:12),
                 ],
                 if (habit.description.isNotEmpty) ...[
                   Text(
@@ -304,7 +331,7 @@ class _HabitDetailsPageState extends State<HabitDetailsPage> {
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(8),
-                      child: HabitChecklist(habit: habit, header: true),
+                      child: AbsorbPointer(absorbing:habit.isArchived,child:HabitChecklist(habit: habit, header: true)),
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -327,7 +354,7 @@ class _HabitDetailsPageState extends State<HabitDetailsPage> {
                         : null,
                     child: MinimalStreakTiles(habit: habit, mode: _mode),
                   ),
-                  if (habit.usesChances) SecondChancesCard(habit: habit),
+                  if (habit.usesChances) AbsorbPointer(absorbing:habit.isArchived,child:SecondChancesCard(habit: habit)),
                   if (habit.hasCost)
                     MinimalSection(
                       title: context.l10n.money_saved,
@@ -344,7 +371,7 @@ class _HabitDetailsPageState extends State<HabitDetailsPage> {
                   StreakSummary(habit: habit, mode: _mode),
                   if (habit.usesChances) ...[
                     const SizedBox(height: 10),
-                    SecondChancesCard(habit: habit),
+                    AbsorbPointer(absorbing:habit.isArchived,child:SecondChancesCard(habit: habit)),
                   ],
                   if (habit.hasCost) ...[
                     const SizedBox(height: 12),
@@ -398,9 +425,9 @@ class _HabitDetailsPageState extends State<HabitDetailsPage> {
                 CheckHistoryTile(habit: habit),
                 const SizedBox(height: 12),
                 MissReasonsTile(habit: habit),
-                if (minimal)
+                if (!habit.isArchived && minimal)
                   MinimalVacationRow(habit: habit)
-                else
+                else if (!habit.isArchived)
                   _VacationTile(habit: habit),
               ],
             )),
@@ -836,10 +863,10 @@ class _FocusTile extends StatelessWidget {
     context.select<FocusController, int>((f) => f.revision);
     final focus = context.read<FocusController>();
     final seconds = focus.secondsForHabit(habit.id);
-    final today = focus.secondsForHabitOnDay(habit.id, AppClock.now());
+    final today = focus.secondsForHabitOnDay(habit.id, habit.reportDay);
     final week = focus.secondsForHabitSince(
       habit.id,
-      AppClock.now().startOfWeek(context.watch<SettingsController>().weekStart),
+      habit.reportDay.startOfWeek(context.watch<SettingsController>().weekStart),
     );
 
     final express = context.watch<SettingsController>().isExpressStyle;
@@ -850,7 +877,7 @@ class _FocusTile extends StatelessWidget {
           InkWell(
         borderRadius: BorderRadius.circular(24),
         onTap: () => AppNavigator.push(FocusStatsPage(habitId: habit.id)),
-        onLongPress: () {
+        onLongPress: habit.isArchived ? null : () {
           unawaited(_openActions(context));
         },
         child: Padding(
@@ -909,14 +936,14 @@ class _FocusTile extends StatelessWidget {
                   ],
                 ),
               ),
-              Expanded(
+              if (!habit.isArchived) Expanded(
                 child: Align(
                   alignment: Alignment.centerRight,
                   child: FocusQuickTimers(habit: habit),
                 ),
               ),
               const SizedBox(width: 6),
-              if (express)
+              if (!habit.isArchived && express)
                 ExpressIconButton(
                   icon: LucideIcons.play,
                   tooltip: context.l10n.focus_start,
@@ -936,7 +963,7 @@ class _FocusTile extends StatelessWidget {
                     ),
                   ),
                 )
-              else
+              else if (!habit.isArchived)
                 IconButton(
                   tooltip: context.l10n.focus_start,
                   icon: Icon(LucideIcons.circlePlay, color: habit.color.shownIn(context)),

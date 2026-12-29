@@ -31,7 +31,7 @@ String _clock(BuildContext context, Completion entry) {
 }
 
 (String, int) periodTotal(BuildContext context, Habit habit, HeatmapMode mode) {
-  final today = AppClock.today();
+  final today = habit.reportDay;
   final (label, from) = switch (mode) {
     HeatmapMode.week => (
         context.l10n.period_this_week,
@@ -60,7 +60,7 @@ String lastCheckLabel(
   }
   if (entry == null) return context.l10n.check_never;
   final day = entry.day!;
-  final today = AppClock.today();
+  final today = habit.reportDay;
   final when = day.isAtSameMomentAs(today)
       ? context.l10n.today
       : day.isAtSameMomentAs(today.addDays(-1))
@@ -205,7 +205,7 @@ class _EntryState extends State<_Entry> {
   bool _open = false;
 
   String _at(int minuteOfDay) {
-    final day = widget.entry.day ?? AppClock.today();
+    final day = widget.entry.day ?? widget.habit.reportDay;
     return context.clockOf(
       DateTime(day.year, day.month, day.day, minuteOfDay ~/ 60,
           minuteOfDay % 60),
@@ -213,6 +213,7 @@ class _EntryState extends State<_Entry> {
   }
 
   Future<void> _retime(int? from) async {
+    if(widget.habit.isArchived)return;
     final start = from ?? AppClock.wallNow().hour * 60 + AppClock.wallNow().minute;
     final picked = await pickTime(
       context,

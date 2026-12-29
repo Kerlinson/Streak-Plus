@@ -22,7 +22,7 @@ class FocusDailyBars extends StatelessWidget {
     context.select<FocusController, int>((f) => f.revision);
     final focus = context.read<FocusController>();
     final span = express ? 30 : days;
-    final today = AppClock.today();
+    final today = habit.reportDay;
     final start = today.addDays(1 - span);
     final minutes = [
       for (var i = 0; i < span; i++)
