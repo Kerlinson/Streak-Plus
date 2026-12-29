@@ -507,7 +507,7 @@ class _Meta extends StatelessWidget {
       children: [
         if (due != null)
           _MetaLine(
-            icon: todo.repeat != null
+            icon: todo.repeat != null || todo.seriesId != null
                 ? LucideIcons.repeat
                 : LucideIcons.calendar,
             label: todoDateLabel(context, due),

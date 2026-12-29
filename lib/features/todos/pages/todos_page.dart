@@ -306,6 +306,37 @@ class _TodosPageState extends State<TodosPage>
 
   bool _hidden(String id) => _trashing.contains(id);
 
+  Future<void> _history(Todo todo) async {
+    final records = context.read<TodosController>().history(todo.seriesId ?? todo.id);
+    final dates = MaterialLocalizations.of(context);
+    final selected = await showModalBottomSheet<Todo>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(child: ListView.builder(
+        shrinkWrap: true,
+        itemCount: records.length + 1,
+        itemBuilder: (_, index) {
+          if (index == 0) {
+            return ListTile(title: Text(todo.title),
+              subtitle: Text('${context.l10n.focus_history} · ${records.length}'));
+          }
+          final item = records[index - 1];
+          final date = item.due ?? item.doneAt ?? item.createdAt;
+          return ListTile(
+            leading: const Icon(LucideIcons.circleCheck),
+            title: Text(dates.formatMediumDate(date)),
+            subtitle: item.doneAt == null ? null :
+                Text(TimeOfDay.fromDateTime(item.doneAt!).format(sheet)),
+            trailing: IconButton(icon: const Icon(LucideIcons.undo2),
+              tooltip: context.l10n.undo,
+              onPressed: () => Navigator.pop(sheet, item)),
+          );
+        },
+      )),
+    );
+    if (mounted && selected != null) await _toggle(selected);
+  }
+
   Widget _held(Todo todo, {required bool paper, required Widget child}) =>
       HoldMenu(
         preview: (context, lifted) => _preview(todo.id, paper),
@@ -315,6 +346,12 @@ class _TodosPageState extends State<TodosPage>
             label: context.l10n.edit,
             onSelected: () => _open(todo),
           ),
+          if (todo.seriesId != null || todo.repeat != null)
+            HoldMenuAction(
+              icon: LucideIcons.history,
+              label: context.l10n.focus_history,
+              onSelected: () => _history(todo),
+            ),
           HoldMenuAction(
             icon: todo.pinned ? LucideIcons.pinOff : LucideIcons.pin,
             label: todo.pinned ? context.l10n.todo_unpin : context.l10n.todo_pin,
@@ -1018,7 +1055,8 @@ class _TodosPageState extends State<TodosPage>
         _projectFilter == null ? null : tags.byId(_projectFilter!);
     final all = todos.sections;
     final sections = _visibleSections(all);
-    final completed = todos.completed.where(_matches).toList();
+    final matchingHistory = todos.completed.where(_matches).toList();
+    final completed = completionSummary(matchingHistory);
     final visible = <String>{
       if (!_folders && _selecting) ...[
         for (final section in sections)
@@ -1095,7 +1133,7 @@ class _TodosPageState extends State<TodosPage>
             glass: classic,
               tooltip: context.l10n.todo_clear_completed,
               icon: const Icon(LucideIcons.eraser, size: 20),
-              onTap: () => _clearCompleted(completed),
+              onTap: () => _clearCompleted(matchingHistory),
             ),
           const SizedBox(width: 4),
         ],

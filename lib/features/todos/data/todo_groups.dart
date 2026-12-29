@@ -48,6 +48,15 @@ List<TodoSection> groupPending(
   ];
 }
 
+/// Call after filtering, with the most recent completions first.
+List<Todo> completionSummary(Iterable<Todo> filtered) {
+  final shown = <String>{};
+  return [
+    for (final item in filtered)
+      if (item.seriesId == null || shown.add(item.seriesId!)) item,
+  ];
+}
+
 List<Todo> sortCompleted(List<Todo> todos) {
   final list = todos.where((t) => t.done).toList()
     ..sort((a, b) => (b.doneAt ?? b.createdAt).compareTo(a.doneAt ?? a.createdAt));

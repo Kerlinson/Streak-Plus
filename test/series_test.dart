@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:streak/core/database/local_store.dart';
 import 'package:streak/core/extensions/date_extensions.dart';
 import 'package:streak/features/todos/data/todo.dart';
+import 'package:streak/features/todos/data/todo_groups.dart';
 import 'package:streak/features/todos/data/todo_repeat.dart';
 import 'package:streak/features/todos/state/todos_controller.dart';
 import 'support/app_harness.dart';
@@ -66,6 +67,7 @@ void main() {
     final old = daily.doneRecord('old', today, nextDate: next.date);
     final third = next.nextTime(today);
     final tasks = [third, old, next.doneRecord('recent', today.addDays(1), nextDate: third.date)];
+    expect(completionSummary(sortCompleted(tasks)).single.id, 'recent');
     expect(reopenOccurrence(tasks, old), isNull);
     expect(tasks.first, same(third));
     expect(tasks.length, 2);

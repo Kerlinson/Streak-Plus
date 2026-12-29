@@ -120,7 +120,7 @@ class TodoTile extends StatelessWidget {
                         if (project != null) _ProjectMark(project: project),
                         if (due != null)
                           _MetaLabel(
-                            icon: todo.repeat != null
+                            icon: todo.repeat != null || todo.seriesId != null
                                 ? LucideIcons.repeat
                                 : todo.time == null
                                 ? LucideIcons.calendar
