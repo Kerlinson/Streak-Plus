@@ -406,6 +406,10 @@ class _TodosPageState extends State<TodosPage>
   }
 
   Future<void> _confirmTrash(List<Todo> todos) async {
+    if (todos.any((item) => item.repeats && !item.done)) {
+      if (await chooseSeriesRemoval(context, todos) && mounted) setState(_exitSelection);
+      return;
+    }
     if (await confirmTrash(context, todos.length) && mounted) await _trash(todos);
   }
 

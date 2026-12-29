@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:streak/core/extensions/date_extensions.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -16,6 +17,57 @@ const _binHeight = 128.0;
 const _stagger = 0.07;
 
 typedef TrashCard = ({Rect from, Widget card});
+
+Future<bool> chooseSeriesRemoval(BuildContext context, List<Todo> items) async {
+  final t = context.l10n;
+  final controller = context.read<TodosController>();
+  final series = items.where((item) => item.repeats && !item.done).toList();
+  if (series.isEmpty) return false;
+  final today = AppClock.today();
+  final one = series.length == 1;
+  final next = series.first.nextTime(today, skipping: true);
+  final date = MaterialLocalizations.of(context).formatMediumDate(next.due!);
+  final detail = items.take(3).map((item) => item.text).join(' · ');
+  final scope = await showModalBottomSheet<SeriesRemoval>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheet) => SafeArea(child: SingleChildScrollView(child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListTile(title: Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis),
+          subtitle: items.length > series.length ? Text(t.series_mixed) : null),
+        ListTile(leading: const Icon(Icons.skip_next_outlined),
+          title: Text(one && series.first.date == today.dayKey
+              ? t.series_skip_today : t.todo_repeat_skip),
+          subtitle: one ? Text('${t.series_next} · $date') : null,
+          onTap: () => Navigator.pop(sheet, SeriesRemoval.skip)),
+        ListTile(leading: const Icon(Icons.stop_circle_outlined),
+          title: Text(t.series_end), subtitle: Text(t.series_keep),
+          onTap: () => Navigator.pop(sheet, SeriesRemoval.end)),
+        ListTile(leading: const Icon(Icons.delete_forever_outlined),
+          textColor: Theme.of(sheet).colorScheme.error,
+          title: Text(t.series_delete),
+          onTap: () => Navigator.pop(sheet, SeriesRemoval.all)),
+      ],
+    ))),
+  );
+  if (scope == null || !context.mounted) return false;
+  if (scope == SeriesRemoval.all) {
+    final confirmed = await showAppConfirmDialog(context,
+      title: t.series_delete, message: '$detail\n\n${t.series_warn}', confirmLabel: t.delete);
+    if (confirmed != true || !context.mounted) return false;
+  }
+  final undo = await controller.removeSeries(items, scope);
+  if (context.mounted) {
+    unawaited(showDeletionNotice(context, detail: detail, onUndo: undo,
+      title: switch (scope) {
+        SeriesRemoval.skip => t.series_skipped,
+        SeriesRemoval.end => t.series_ended,
+        SeriesRemoval.all => t.series_removed,
+      }));
+  }
+  return true;
+}
 
 Future<void> discardTodos(BuildContext context, List<Todo> todos) async {
   if (todos.isEmpty) return;

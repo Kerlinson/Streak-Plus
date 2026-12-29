@@ -12,6 +12,8 @@ import 'package:streak/services/notification_service.dart';
 import 'package:streak/services/todos_widget_service.dart';
 import 'package:uuid/uuid.dart';
 
+enum SeriesRemoval { skip, end, all }
+
 class TodosController extends ChangeNotifier {
   TodosController() {
     _todos = LocalStore.readTodos();
@@ -266,6 +268,54 @@ class TodosController extends ChangeNotifier {
     await _notifications.cancelTodo(id);
     await LocalStore.removeTodo(id);
     await CoverStorage.forgetAll(photos);
+  }
+
+  /// Returns a single undo action for this selection, including linked history.
+  Future<Future<void> Function()> removeSeries(
+      List<Todo> selection, SeriesRemoval scope) async {
+    final ids = selection.map((t) => t.id).toSet();
+    final owners = _todos.where((t) => ids.contains(t.id) && t.repeats && !t.done)
+        .map((t) => t.id).toSet();
+    if (scope == SeriesRemoval.all) {
+      ids.addAll(_todos.where((t) => owners.contains(t.seriesId)).map((t) => t.id));
+    }
+    final before = _todos.where((t) => ids.contains(t.id)).toList();
+    final advanced = <String, Todo>{};
+    if (scope == SeriesRemoval.skip) {
+      for (final item in before.where((t) => owners.contains(t.id))) {
+        advanced[item.id] = item.nextTime(AppClock.today(), skipping: true);
+      }
+    }
+    final removed = ids.difference(advanced.keys.toSet());
+    _todos = [
+      for (final item in _todos)
+        if (!removed.contains(item.id)) advanced[item.id] ?? item,
+    ];
+    notifyListeners();
+    TodosWidgetService.syncSoon(_todos);
+    if (advanced.isNotEmpty) await LocalStore.writeTodos(advanced.values);
+    if (removed.isNotEmpty) await LocalStore.removeTodos(removed);
+    await Future.wait([
+      for (final id in removed) _notifications.cancelTodo(id),
+      for (final item in advanced.values) _notifications.scheduleTodo(item),
+    ]);
+    return () async {
+      final restore = [
+        for (final item in before)
+          if (identical(byId(item.id), advanced[item.id])) item,
+      ];
+      final originals = {for (final item in restore) item.id: item};
+      _todos = [
+        for (final item in _todos) originals[item.id] ?? item,
+        ...restore.where((item) => removed.contains(item.id)),
+      ];
+      notifyListeners();
+      TodosWidgetService.syncSoon(_todos);
+      await LocalStore.writeTodos(restore);
+      for (final item in restore) {
+        if (!item.done) await _notifications.scheduleTodo(item);
+      }
+    };
   }
 
   Future<void> discard(String id) async {

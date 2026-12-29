@@ -353,6 +353,15 @@ class _TodoEditorPageState extends State<TodoEditorPage> with ShortcutHost {
   }
 
   Future<void> _confirmDelete() async {
+    final item = _existing;
+    if (item != null && item.repeats && !item.done && widget.todo != null) {
+      if (await chooseSeriesRemoval(context, [item]) && mounted) {
+        _gone = true;
+        _pending?.cancel();
+        Navigator.of(context).pop(false);
+      }
+      return;
+    }
     if (await confirmTrash(context, 1)) await _delete();
   }
 

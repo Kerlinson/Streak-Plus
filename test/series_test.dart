@@ -41,6 +41,26 @@ void main() {
     });
   }
 
+  for (final scope in SeriesRemoval.values) {
+    test('series removal and undo ${scope.name}', () async {
+      final old = daily.doneRecord('history', today, nextDate: daily.date);
+      final other = testTodo(id: 'other', text: daily.text, due: today);
+      await LocalStore.writeTodos([old, daily, other]);
+      final controller = TodosController();
+      addTearDown(controller.dispose);
+      final undo = await controller.removeSeries([daily], scope);
+      expect(controller.byId(other.id), isNotNull);
+      expect(controller.byId(daily.id)?.date,
+          scope == SeriesRemoval.skip ? today.addDays(1).dayKey : null);
+      expect(controller.history(daily.id).length, scope == SeriesRemoval.all ? 0 : 1);
+      await undo();
+      controller.reload();
+      expect(controller.all.length, 3);
+      expect(controller.byId(daily.id)?.date, today.dayKey);
+      expect(controller.history(daily.id).single.id, old.id);
+    });
+  }
+
   test('correcting older history never rewinds the current schedule', () {
     final next = daily.nextTime(today);
     final old = daily.doneRecord('old', today, nextDate: next.date);

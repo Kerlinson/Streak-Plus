@@ -2625,5 +2625,15 @@
   "plus_scale_ui": "Escala da interface",
   "plus_adaptive": "Adaptativa",
   "plus_webp": "Otimizar novas imagens (WebP)",
-  "plus_webp_hint": "Reduz fotos para até 1600 px e mantém o arquivo menor."
+  "plus_webp_hint": "Reduz fotos para até 1600 px e mantém o arquivo menor.",
+  "series_skip_today": "Só hoje",
+  "series_next": "Próxima ocorrência",
+  "series_end": "Encerrar repetição",
+  "series_keep": "Manter as conclusões anteriores",
+  "series_delete": "Excluir série e histórico",
+  "series_warn": "Todas as conclusões vinculadas e os lembretes futuros serão removidos.",
+  "series_skipped": "Ocorrência pulada",
+  "series_ended": "Repetição encerrada",
+  "series_removed": "Série e histórico excluídos",
+  "series_mixed": "As demais tarefas selecionadas também serão excluídas."
 }
