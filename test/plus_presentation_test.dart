@@ -11,12 +11,14 @@ void main() {
 
   test('navigation normalizes duplicates and unknown ids', () {
     expect(PresentationPreferences.normalizeOrder(['stats', 'bad', 'stats']),
-      ['stats', 'today', 'todos', 'plan', 'settings']);
+      ['stats', 'today', 'todos', 'plan', 'settings', 'dates']);
     expect(PresentationPreferences.layout('bad'), ItemLayout.automatic);
   });
 
   test('layouts and navigation persist and settings cannot be hidden', () async {
     final settings = SettingsController();
+    expect(settings.visibleTabs, isNot(contains('dates')));
+    await settings.setTabVisible('dates', true);
     await settings.setTabOrder(['stats', 'today']);
     await settings.setInitialTab('stats');
     await settings.setTabVisible('settings', false);
@@ -25,6 +27,7 @@ void main() {
     settings.dispose();
     await coldStart();
     final saved = SettingsController();
+    expect(saved.visibleTabs, contains('dates'));
     expect(saved.tabOrder.first, 'stats');
     expect(saved.initialTab, 'stats');
     expect(saved.tabVisible('settings'), isTrue);
@@ -33,6 +36,7 @@ void main() {
     await saved.setTabVisible('stats', false);
     expect(saved.initialTab, isNot('stats'));
     await saved.resetNavigation();
+    expect(saved.visibleTabs, isNot(contains('dates')));
     expect(saved.tabOrder, PresentationPreferences.tabs);
     expect(saved.customNavigation, isFalse);
     saved.dispose();
@@ -67,3 +71,4 @@ void main() {
     expect(const AgendaFilter(groups: {''}).matchesTodo(todo), isFalse);
   });
 }
+
