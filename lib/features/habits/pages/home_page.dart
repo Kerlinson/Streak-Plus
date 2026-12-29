@@ -719,13 +719,13 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
               final tracked = settings.hideTracking
                   ? scheduled.where((h) => !h.tracking || h.isScale).toList()
                   : scheduled;
-              final visible = tracked.where((h)=>!h.hideAvoid || _search.trim().isNotEmpty).toList();
+              final unhidden = tracked.where((h)=>!h.hideAvoid || _search.trim().isNotEmpty).toList();
               final listed = settings.hideClean && _search.trim().isEmpty
-                  ? visible
+                  ? unhidden
                       .where((h) =>
                           h.kind != HabitKind.negative || h.isRelapseOn(today))
                       .toList()
-                  : visible;
+                  : unhidden;
               final inCategory = _category == null
                   ? listed
                   : listed.where((h) => h.category == _category).toList();
@@ -748,7 +748,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                   : _completedLast(shown);
               _visible = visible;
               final hidden = _reordering ||
-                      !(todayFiltered(settings) || settings.hideDone)
+                      !(todayFiltered(settings) || settings.hideDone || all.any((h)=>h.hideAvoid))
                   ? const <Habit>[]
                   : _hiddenFrom(all, visible);
               if (hidden.isEmpty) _peek = false;
