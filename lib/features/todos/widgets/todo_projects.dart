@@ -36,10 +36,7 @@ class _TodoProjectsState extends State<TodoProjects>
   static const _folderRatio = 1.28;
   static const _labelHeight = 42.0;
 
-  late final AnimationController _wobble = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1300),
-  );
+  late final AnimationController _wobble;
 
   late final String? _returning = widget.returning;
   List<TodoTag> _order = const [];
@@ -50,6 +47,11 @@ class _TodoProjectsState extends State<TodoProjects>
   @override
   void initState() {
     super.initState();
+    // An empty project list never builds a tile that reads this controller.
+    _wobble = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1300),
+    );
     BackHandlers.add(_backOut);
   }
 
