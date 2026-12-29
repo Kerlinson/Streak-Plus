@@ -1,3 +1,4 @@
+import 'package:streak/features/dates/dates_page.dart';
 import 'package:flutter/foundation.dart';
 import 'package:streak/core/database/local_store.dart';
 import 'package:streak/core/utils/cover_storage.dart';
@@ -6,7 +7,7 @@ class ImageCleanupService {
   const ImageCleanupService._();
 
   static Set<String> inUse() {
-    final used = <String>{};
+    final used = <String>{for(final e in readEvents())e.cover};
     for (final habit in LocalStore.readHabits().values) {
       used.add(habit.coverPath);
       used.add(habit.bookCoverPath);

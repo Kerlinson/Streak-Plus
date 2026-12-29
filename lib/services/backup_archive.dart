@@ -10,7 +10,7 @@ const _files = 'files';
 const backupSettingKeys = {
   'accentColor',
   'plusHiddenTabs',
-  'plusTabOrder',
+  'plusTabOrder','datesOn','plusDates','boardColumns','boardLanes','matrixOverrides','matrixDays','matrixPriority','taskView',
   'plusInitialTab',
   'plusHabitLayout',
   'plusAutoToday',

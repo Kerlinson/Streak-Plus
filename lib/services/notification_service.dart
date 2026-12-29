@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:streak/features/dates/event.dart' as dates;
 import 'dart:math';
 import 'dart:ui' show PlatformDispatcher;
 
@@ -1084,6 +1085,24 @@ class NotificationService {
     }
   }
 
+  Future<void> scheduleEvent(dates.Event event) async {
+    if(!_ready)await initialize();
+    final ids=[for(var i=0;i<4;i++)ReminderSchedule.todoNotificationId('date:${event.id}:$i')];
+    await _cancelMany(ids);
+    if(event.name.isEmpty||event.lead<0)return;
+    final threshold=DateTime.now().add(Duration(minutes:event.lead));
+    var n=event.index(threshold);
+    if(!event.occurrence(n).isAfter(threshold)){
+      if(event.mode==0)return;
+      n++;
+    }
+    for(var i=0;i<(event.mode==0?1:4);i++){
+      final at=event.occurrence(n+i);
+      await _zonedSchedule(ids[i],event.name,'${at.day}/${at.month}/${at.year}',tz.TZDateTime.from(at.subtract(Duration(minutes:event.lead)),tz.local),
+        const NotificationDetails(android:AndroidNotificationDetails(_channelId,_channelName,importance:Importance.high),iOS:DarwinNotificationDetails(),macOS:DarwinNotificationDetails()));
+    }
+  }
+
   Future<void> _scheduleTodo(Todo todo) async {
     if (!_ready) await initialize();
     final id = ReminderSchedule.todoNotificationId(todo.id);
@@ -1484,7 +1503,7 @@ class NotificationActions {
     if (index == -1 || todos[index].done || todos[index].futureLocked) return;
     if (todos[index].repeats) {
       final next = todos[index].nextTime(AppClock.today());
-      final record = todos[index].doneRecord(const Uuid().v4(), DateTime.now(), nextDate: next.date);
+      final record = todos[index].doneRecord(todos[index].occurrenceId(const Uuid().v4()), DateTime.now(), nextDate: next.date);
       todos[index] = next;
       todos.add(record);
       await LocalStore.writeTodos([next, record]);

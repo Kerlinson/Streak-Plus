@@ -1,3 +1,4 @@
+import 'package:streak/features/dates/dates_page.dart';
 import 'package:streak/features/habits/pages/period_widgets.dart';
 import '../widgets/today_layout_sheet.dart';
 import '../widgets/mark_confirmation.dart';
@@ -689,7 +690,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
             },
             child: Consumer<HabitsController>(
             builder: (context, controller, _) {
-              if (controller.isEmpty) return const _EmptyState();
+              if (controller.isEmpty) return const Column(children:[DateStrip(),Expanded(child:_EmptyState())]);
 
               final all = controller.habits;
               final today = AppClock.now();
@@ -888,13 +889,14 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                       ),
                     )
                   : null;
-              final headed = strip == null
+              final heading = strip == null
                   ? header
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [strip, header],
                     );
 
+              final headed=Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[heading,const DateStrip()]);
               final ValueChanged<Habit>? swipe = settings.swipeCards
                   ? (habit) => _toggle(habit, today)
                   : null;

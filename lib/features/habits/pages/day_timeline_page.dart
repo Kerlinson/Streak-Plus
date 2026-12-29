@@ -1,3 +1,4 @@
+import 'package:streak/features/dates/dates_page.dart';
 import 'package:flutter/material.dart';
 import 'package:streak/core/database/local_store.dart';
 import 'package:streak/features/habits/data/agenda_filter.dart';
@@ -573,6 +574,7 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
                   _setView(_view == AgendaView.month ? AgendaView.day : AgendaView.month);
                 },
               ),
+              DateStrip(day:_day),
               Expanded(
                 child: NotificationListener<ScrollUpdateNotification>(
                   onNotification: (note) {

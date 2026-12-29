@@ -19,6 +19,7 @@ String tabLabel(BuildContext context, String tab) => switch (tab) {
   'today' => context.l10n.today,
   'todos' => context.l10n.todos,
   'plan' => context.l10n.plan_tab,
+  'dates' => 'Datas',
   'stats' => context.l10n.statistics,
   _ => context.l10n.settings,
 };
@@ -93,6 +94,7 @@ class NavigationSettingsPage extends StatelessWidget {
         },
         footer: Column(children: [
           const SizedBox(height: 16),
+          Wrap(spacing:6,children:[for(final item in visible)Chip(label:Text(tabLabel(context,item)))]),
           ListTile(
             title: Text(t.plus_initial_tab),
             trailing: DropdownButton<String>(
