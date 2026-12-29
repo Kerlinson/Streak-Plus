@@ -2,8 +2,7 @@ import 'package:streak/features/settings/pages/wallpaper_editor.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:streak/core/utils/image_import.dart';
+import 'package:streak/features/settings/pages/profile_editor.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -529,24 +528,7 @@ class SettingsActions {
     );
   }
 
-  static Future<void> pickProfilePhoto(BuildContext context) async {
-    final settings = context.read<SettingsController>();
-    final picked = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 600,
-      imageQuality: 85,
-    );
-    if (picked == null) return;
-    final dir = await appDataDir();
-    final dest = await importImage(picked.path, '${dir.path}/profile_${DateTime.now().millisecondsSinceEpoch}.jpg', limit: 600);
-    final old = settings.profilePhoto;
-    await settings.setProfilePhoto(dest);
-    if (old.isNotEmpty && old != dest) {
-      try {
-        await File(old.split('?').first).delete();
-      } catch (_) {}
-    }
-  }
+  static Future<void> pickProfilePhoto(BuildContext context) => editProfile(context);
 
   static Future<void> pickBackgroundImage(BuildContext context) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const WallpaperEditor()));
@@ -564,15 +546,8 @@ class SettingsActions {
     await settings.setVacationAll(true, await habits.pauseAll());
   }
 
-  static Future<void> editProfile(BuildContext context) {
-    return showOptionSheet(
-      context,
-      title: context.l10n.edit_profile,
-      options: [context.l10n.change_photo, context.l10n.edit_name],
-      icons: const [LucideIcons.image, LucideIcons.userPen],
-      index: -1,
-      onSelected: (i) => i == 0 ? pickProfilePhoto(context) : editName(context),
-    );
+  static Future<void> editProfile(BuildContext context) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const ProfileEditor()));
   }
 
   static Future<void> editName(BuildContext context) async {

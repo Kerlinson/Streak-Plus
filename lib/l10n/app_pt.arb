@@ -2663,5 +2663,19 @@
   "plus_dark_bg": "Tema escuro",
   "plus_choose_image": "Escolher imagem",
   "plus_photo_error": "Não foi possível carregar a imagem.",
-  "plus_photo_preview": "Prévia"
+  "plus_photo_preview": "Prévia",
+  "plus_profile_bio": "Frase pessoal (opcional)",
+  "plus_profile_shape": "Formato",
+  "plus_avatar_round": "Circular",
+  "plus_avatar_soft": "Arredondado",
+  "plus_avatar_square": "Quadrado",
+  "plus_avatar_border": "Borda",
+  "plus_avatar_width": "Espessura",
+  "plus_avatar_remove": "Remover foto",
+  "plus_profile_cover": "Mostrar capa",
+  "plus_profile_gradient": "Gradiente",
+  "plus_profile_color": "Cor sólida",
+  "plus_profile_picture": "Imagem",
+  "plus_cover_pick": "Alterar capa",
+  "plus_cover_remove": "Remover imagem da capa"
 }

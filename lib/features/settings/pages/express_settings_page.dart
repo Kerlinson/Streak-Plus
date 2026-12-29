@@ -2,6 +2,7 @@ import '../../habits/widgets/mark_confirmation.dart';
 import 'package:streak/features/rewards/rewards_page.dart';
 import 'package:streak/features/todos/widgets/todo_cleanup.dart';
 import 'dart:io';
+import 'package:streak/features/settings/pages/profile_editor.dart';
 
 import 'package:flutter/material.dart';
 import 'package:streak/features/habits/widgets/quant_preset_grid.dart';
@@ -51,6 +52,9 @@ class ExpressSettingsPage extends StatelessWidget {
     final items = <Widget>[
       ExpressHeadline(title: context.l10n.settings),
       const SizedBox(height: 20),
+          if (settings.avatar.active)
+            ProfileSummary(settings: settings, onEdit: () => SettingsActions.editProfile(context))
+          else
       const _ProfileHero(),
       const SizedBox(height: 10),
       ExpressGroup(

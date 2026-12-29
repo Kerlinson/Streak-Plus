@@ -2,6 +2,7 @@ import '../../habits/widgets/mark_confirmation.dart';
 import 'package:streak/features/rewards/rewards_page.dart';
 import 'package:streak/features/todos/widgets/todo_cleanup.dart';
 import 'dart:io';
+import 'package:streak/features/settings/pages/profile_editor.dart';
 
 import 'package:flutter/material.dart';
 import 'package:streak/features/habits/widgets/quant_preset_grid.dart';
@@ -61,6 +62,9 @@ class ClassicSettingsPage extends StatelessWidget {
       body: ScrollTopFade(child: ListView(
         padding: context.pagePadding(16, 16, 16, 104),
         children: [
+          if (settings.avatar.active)
+            ProfileSummary(settings: settings, onEdit: () => SettingsActions.editProfile(context))
+          else
           Entrance(
             child: _ProfileHeader(
               name: settings.profileName.isEmpty

@@ -67,6 +67,7 @@ class SettingsController extends ChangeNotifier {
     _vacationAllIds =
         List<String>.from(LocalStore.setting('vacationAllIds', const <String>[]));
     _profilePhoto = LocalStore.setting('profilePhoto', '');
+    _avatar = PhotoStyle.decode(LocalStore.setting('plusAvatar', ''));
     _appIcon = LocalStore.setting('appIcon', 0);
     _hiddenTabs = Set<String>.from(LocalStore.setting('plusHiddenTabs', const <String>[]))
       ..remove('settings');
@@ -215,6 +216,17 @@ class SettingsController extends ChangeNotifier {
   late String _currency;
   late bool _vacationAll;
   late List<String> _vacationAllIds;
+  late PhotoStyle _avatar;
+  PhotoStyle get avatar => _avatar;
+  Future<void> saveProfile(String name,String photo, PhotoStyle style) async {
+    await LocalStore.writeSetting('profileName',name.trim());
+    await LocalStore.writeSetting('profilePhoto',photo);
+    await LocalStore.writeSetting('plusAvatar',style.encode());
+    _profileName=name.trim();
+    _profilePhoto=photo;
+    _avatar=style;
+    notifyListeners();
+  }
   late String _profilePhoto;
   late int _appIcon;
   late Set<String> _hiddenTabs;

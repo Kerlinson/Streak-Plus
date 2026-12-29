@@ -99,6 +99,7 @@ const backupSettingKeys = {
   'planningEnabled',
   'profileName',
   'profilePhoto',
+  'plusAvatar',
   'quietWhenDone',
   'confirmUndo',
   'quoteSource',

@@ -2141,5 +2141,19 @@
   "plus_dark_bg": "Dark theme",
   "plus_choose_image": "Choose image",
   "plus_photo_error": "Could not load this image.",
-  "plus_photo_preview": "Preview"
+  "plus_photo_preview": "Preview",
+  "plus_profile_bio": "Personal message (optional)",
+  "plus_profile_shape": "Shape",
+  "plus_avatar_round": "Circle",
+  "plus_avatar_soft": "Rounded",
+  "plus_avatar_square": "Square",
+  "plus_avatar_border": "Border",
+  "plus_avatar_width": "Thickness",
+  "plus_avatar_remove": "Remove photo",
+  "plus_profile_cover": "Show cover",
+  "plus_profile_gradient": "Gradient",
+  "plus_profile_color": "Solid color",
+  "plus_profile_picture": "Image",
+  "plus_cover_pick": "Change cover",
+  "plus_cover_remove": "Remove cover image"
 }
