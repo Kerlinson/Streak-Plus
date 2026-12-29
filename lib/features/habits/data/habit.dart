@@ -104,6 +104,7 @@ class Habit {
     this.pastRestDays = const {},
     this.missReasons = const {},
     this.pastGoals = const {},
+    this.period = const {},
     this.archivedAt,
     this.scheduleStart,
     this.fromLastDone = false,
@@ -484,6 +485,7 @@ class Habit {
     return copyWith(pastGoals: {...pastGoals, key: old});
   }
 
+  final Map<String,dynamic> period;
   final DateTime? archivedAt;
 
   bool get isArchived => archivedAt != null;
@@ -1259,6 +1261,7 @@ class Habit {
     Map<String, List<int>>? pastRestDays,
     Map<String, String>? missReasons,
     Map<String, double>? pastGoals,
+    Map<String,dynamic>? period,
     DateTime? archivedAt,
     bool clearArchived = false,
     DateTime? scheduleStart,
@@ -1328,6 +1331,7 @@ class Habit {
       pastRestDays: pastRestDays ?? this.pastRestDays,
       missReasons: missReasons ?? this.missReasons,
       pastGoals: pastGoals ?? this.pastGoals,
+      period: period ?? this.period,
       archivedAt: clearArchived ? null : (archivedAt ?? this.archivedAt),
       scheduleStart: clearScheduleStart
           ? null
@@ -1412,6 +1416,7 @@ class Habit {
         if (pastRestDays.isNotEmpty) 'pastRestDays': pastRestDays,
         if (missReasons.isNotEmpty) 'missReasons': missReasons,
         if (pastGoals.isNotEmpty) 'pastGoals': pastGoals,
+        if (period.isNotEmpty) 'period': period,
         if (archivedAt != null) 'archivedAt': archivedAt!.toIso8601String(),
       };
 
@@ -1535,6 +1540,7 @@ class Habit {
             : (map['pastGoals'] as Map).map(
                 (key, value) => MapEntry(key as String, (value as num).toDouble()),
               ),
+        period: Map<String,dynamic>.from(map['period'] as Map? ?? const {}),
         archivedAt: map['archivedAt'] == null
             ? null
             : DateTime.tryParse(map['archivedAt'] as String),

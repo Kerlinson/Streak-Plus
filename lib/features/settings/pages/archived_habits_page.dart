@@ -1,3 +1,4 @@
+import 'package:streak/features/habits/pages/period_widgets.dart';
 import 'package:streak/core/widgets/app_confirm_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -76,6 +77,7 @@ class ArchivedHabitsPage extends StatefulWidget {
 class _ArchivedHabitsPageState extends State<ArchivedHabitsPage> {
   final selected = <String>{};
   bool selecting = false;
+  String? group;
   String query = '';
 
   void toggle(String id) => setState(() {
@@ -93,7 +95,7 @@ class _ArchivedHabitsPageState extends State<ArchivedHabitsPage> {
     final controller = context.watch<HabitsController>();
     final t = context.l10n;
     final all = controller.archived;
-    final archived = all.where((h) => h.name.toLowerCase().contains(query)).toList();
+    final archived = all.where((h) => h.name.toLowerCase().contains(query) && inGroup(h,group)).toList();
     final picked = archived.where((h) => selected.contains(h.id)).toList();
     final n = picked.length;
     final locale = Localizations.localeOf(context).toString();
@@ -117,7 +119,7 @@ class _ArchivedHabitsPageState extends State<ArchivedHabitsPage> {
                 return GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onLongPress: () => toggle(habit.id),
-                  onTap: selecting ? () => toggle(habit.id) : null,
+                  onTap: selecting ? () => toggle(habit.id) : () => openReport(habit),
                   child: Container(
                   padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
                   decoration: BoxDecoration(
@@ -197,6 +199,7 @@ class _ArchivedHabitsPageState extends State<ArchivedHabitsPage> {
                       ),
                     ],
                   ),
+                  if (!selecting) ArchiveSummary(habit),
                   if (!selecting)
                     Wrap(alignment: WrapAlignment.end, children: [
                       TextButton.icon(
@@ -228,6 +231,7 @@ class _ArchivedHabitsPageState extends State<ArchivedHabitsPage> {
             }),
           ),
         ),
+      if (all.isNotEmpty) PeriodGroups(all,group,(v)=>setState(() {group=v;selected.clear();})),
       if (selecting)
         CheckboxListTile(
           controlAffinity: ListTileControlAffinity.leading,

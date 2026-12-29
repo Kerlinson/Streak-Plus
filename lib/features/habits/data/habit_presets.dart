@@ -20,7 +20,7 @@ class HabitPresets {
     final map = habit.toMap();
     for (final key in [
       'completions', 'vacations', 'pastRestDays', 'missReasons', 'pastGoals',
-      'archivedAt', 'pastReads', 'bookSince', 'bookSkip', 'bookStart',
+      'archivedAt', 'period', 'pastReads', 'bookSince', 'bookSkip', 'bookStart',
       'readsBefore', 'coverPath', 'bookCoverPath', 'soundUri', 'soundName',
       'todoLink', 'scheduleStart', 'autoZeroDay',
     ]) {

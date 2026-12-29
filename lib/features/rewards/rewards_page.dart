@@ -1,3 +1,4 @@
+import 'package:streak/features/habits/pages/period_widgets.dart';
 import 'package:streak/core/i18n/l10n.dart';
 import 'package:provider/provider.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -87,7 +88,7 @@ class RewardLinks extends StatelessWidget {
     valueListenable: RewardsTile.updates,
     builder: (c, _, child) {
       final b = Rewards.load();
-      if (!b.enabled && !b.achievementsEnabled) return const SizedBox.shrink();
+      if (!b.enabled && !b.achievementsEnabled) return const PeriodLink();
       Widget tile(int tab, IconData icon, String title) =>
           Expanded(child: Card(margin: EdgeInsets.zero, child: InkWell(
             borderRadius: BorderRadius.circular(20),
@@ -103,11 +104,11 @@ class RewardLinks extends StatelessWidget {
 
               ])),
           )));
-      return Padding(padding: const EdgeInsets.only(bottom: 20),child: Row(children: [
+      return Column(mainAxisSize:MainAxisSize.min,children:[const PeriodLink(), Padding(padding: const EdgeInsets.only(bottom: 20),child: Row(children: [
         if (b.enabled) tile(0, LucideIcons.gift, tr(c,'Recompensas','Rewards')),
         if (b.enabled && b.achievementsEnabled) const SizedBox(width: 12),
         if (b.achievementsEnabled) tile(1, LucideIcons.trophy, tr(c,'Conquistas','Achievements')),
-      ]));
+      ]))]);
     },
   );
 }
@@ -653,6 +654,7 @@ class _RewardsPageState extends State<RewardsPage> {
         ])))) : null,
       body: SafeArea(child: AbsorbPointer(absorbing: busy, child: ListView(
         padding: const EdgeInsets.all(16), children: [
+          if(goal && !history) const PeriodLink(awards:true),
           if (!goal && !history) ListTile(leading: Icon(Icons.stars,color: Theme.of(context).colorScheme.primary),
             title: Text('$coins ${t("moedas disponíveis","available coins")}')),
           if (!history) ...[

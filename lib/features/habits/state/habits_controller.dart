@@ -195,6 +195,7 @@ class HabitsController extends ChangeNotifier {
     List<int> scheduleWeekdays = const [],
     int scheduleEvery = 2,
     ScheduleUnit scheduleUnit = ScheduleUnit.days,
+    Map<String,dynamic> period = const {},
     DateTime? scheduleStart,
     bool fromLastDone = false,
     bool monthWeekday = false,
@@ -252,6 +253,7 @@ class HabitsController extends ChangeNotifier {
       scheduleWeekdays: scheduleWeekdays,
       scheduleEvery: scheduleEvery,
       scheduleUnit: scheduleUnit,
+      period: period,
       scheduleStart: scheduleStart,
       fromLastDone: fromLastDone,
       monthWeekday: monthWeekday,
@@ -633,10 +635,19 @@ class HabitsController extends ChangeNotifier {
     await HomeWidgetService.sync(asMap);
   }
 
-  Future<void> archive(String id) async {
+  Future<void> savePeriod(String id, Map<String,dynamic> period) async {
     final habit = _habits[id];
     if (habit == null) return;
-    final archived = habit.copyWith(archivedAt: AppClock.now());
+    final updated = habit.copyWith(period: period);
+    _habits[id] = updated;
+    await LocalStore.writeHabit(updated);
+    notifyListeners();
+  }
+
+  Future<void> archive(String id,{DateTime? through}) async {
+    final habit = _habits[id];
+    if (habit == null) return;
+    final archived = habit.copyWith(archivedAt: through ?? AppClock.now());
     _habits[id] = archived;
     await LocalStore.writeHabit(archived);
     notifyListeners();
@@ -649,6 +660,7 @@ class HabitsController extends ChangeNotifier {
     if (habit == null) return;
     final restored =
         habit.copyWith(clearArchived: true, order: habits.length,
+            period: { ...habit.period, if (habit.archivedAt != null && habit.archivedAt!.epochDay+1 < AppClock.today().epochDay) "breaks": [...?habit.period["breaks"] as List?, [habit.archivedAt!.epochDay+1,AppClock.today().epochDay]] },
             autoZeroDay: habit.autoZeroDay > 0 ? AppClock.today().epochDay : 0);
     _habits[id] = restored;
     await LocalStore.writeHabit(restored);

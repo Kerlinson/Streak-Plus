@@ -1,3 +1,4 @@
+import 'package:streak/features/habits/pages/period_widgets.dart';
 import '../widgets/today_layout_sheet.dart';
 import '../widgets/mark_confirmation.dart';
 import 'package:streak/features/habits/widgets/presentation_habit_list.dart';
@@ -405,6 +406,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsController>();
     final order = context.watch<CategoriesController>().categories;
+    checkPeriod(context, context.watch<HabitsController>());
     final sortCompletedLast = settings.sortCompletedLast;
     final minimal = settings.isMinimalStyle;
     final express = settings.isExpressStyle;

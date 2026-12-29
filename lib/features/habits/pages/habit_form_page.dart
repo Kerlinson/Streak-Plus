@@ -1,3 +1,4 @@
+import 'package:streak/features/habits/pages/period_widgets.dart';
 import 'package:streak/features/focus/data/focus_intervals.dart';
 import 'package:streak/features/habits/pages/habit_presets_page.dart';
 import 'package:streak/features/rewards/rewards.dart';
@@ -90,6 +91,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
 
   String _icon = HabitIcons.defaultIcon;
   final _gate = RewardGate();
+  Map<String,dynamic> _period = const {};
   String _category = '';
   Color _color = AppPalette.brand;
   HabitInterval _interval = HabitInterval.daily;
@@ -247,6 +249,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
     );
     if (habit != null) {
       _icon = habit.icon;
+      if (widget.isEditing) _period = habit.period;
       _category = habit.category;
       _color = habit.color;
       _interval = habit.interval;
@@ -324,6 +327,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         _frequency,
         _scheduleWeekdays,
         _scheduleEvery,
+        _period.toString(),
         _scheduleStart?.toIso8601String(),
         _avoidSince?.toIso8601String(),
         _fromLastDone,
@@ -530,6 +534,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
       final latest = current.closeLimitDays(today);
       await controller.update(
         latest.copyWith(
+          period: _period,
           name: name,
           icon: _icon,
           category: _category,
@@ -598,6 +603,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
           ? await CoverStorage.clone(_bookCover)
           : _bookCover;
       await controller.create(
+        period: _period,
         onCreated: (id) => _gate.id = id,
         name: name,
         icon: _icon,
@@ -1144,6 +1150,11 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         ]),
       ],
       const SizedBox(height: 26),
+      if (widget.onSavePreset == null) ...[
+        PeriodSettings(value:_period, start:_avoidSince ?? _startShown,
+          onChanged:(v)=>setState(()=>_period=v)),
+        const SizedBox(height:20),
+      ],
       SectionLabel(context.l10n.category),
       CategoryPicker(
         selected: _category,
@@ -1555,6 +1566,11 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         ]),
       ],
       const SizedBox(height: 16),
+      if (widget.onSavePreset == null) ...[
+        PeriodSettings(value:_period, start:_avoidSince ?? _startShown,
+          onChanged:(v)=>setState(()=>_period=v)),
+        const SizedBox(height:20),
+      ],
       SectionLabel(context.l10n.category),
       CompactCategoryPicker(
         selected: _category,
@@ -1989,7 +2005,12 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
               ]),
             ],
             const SizedBox(height: 20),
-            SectionLabel(context.l10n.category),
+            if (widget.onSavePreset == null) ...[
+        PeriodSettings(value:_period, start:_avoidSince ?? _startShown,
+          onChanged:(v)=>setState(()=>_period=v)),
+        const SizedBox(height:20),
+      ],
+      SectionLabel(context.l10n.category),
             CategoryPicker(
               selected: _category,
               onSelected: _chooseCategory,
