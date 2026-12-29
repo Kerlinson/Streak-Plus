@@ -113,7 +113,9 @@ class _HomeShellState extends State<HomeShell>
   @override
   void initState() {
     super.initState();
-    _paneTab.value = _tab;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _paneTab.value = _tab;
+    });
     _swap = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 300),
