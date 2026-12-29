@@ -2113,5 +2113,10 @@
   "series_skipped": "Occurrence skipped",
   "series_ended": "Repetition ended",
   "series_removed": "Series and history deleted",
-  "series_mixed": "Other selected tasks will also be deleted."
+  "series_mixed": "Other selected tasks will also be deleted.",
+  "plus_lock_future": "Lock future dates",
+  "plus_lock_hint": "View in Agenda and complete only when the day arrives.",
+  "plus_unlock_date": "Available on",
+  "plus_future_preview": "Show future dates in Agenda",
+  "plus_next_dates": "Upcoming dates"
 }

@@ -61,7 +61,7 @@ class TodoTile extends StatelessWidget {
         child: TodoWrite(child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TodoCheck(
+            TodoCheck(lockedUntil: todo.futureLocked ? todo.due : null,
               title: todo.title,
               done: done,
               ring: todo.priority == TodoPriority.none

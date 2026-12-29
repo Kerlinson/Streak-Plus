@@ -2635,5 +2635,10 @@
   "series_skipped": "Ocorrência pulada",
   "series_ended": "Repetição encerrada",
   "series_removed": "Série e histórico excluídos",
-  "series_mixed": "As demais tarefas selecionadas também serão excluídas."
+  "series_mixed": "As demais tarefas selecionadas também serão excluídas.",
+  "plus_lock_future": "Bloquear dias futuros",
+  "plus_lock_hint": "Veja na Agenda e conclua só quando chegar o dia.",
+  "plus_unlock_date": "Disponível em",
+  "plus_future_preview": "Mostrar próximas datas na Agenda",
+  "plus_next_dates": "Próximas datas"
 }

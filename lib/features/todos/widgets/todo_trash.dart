@@ -69,11 +69,17 @@ Future<bool> chooseSeriesRemoval(BuildContext context, List<Todo> items) async {
   return true;
 }
 
-Future<void> discardTodos(BuildContext context, List<Todo> todos) async {
+Future<void> discardTodos(BuildContext context, List<Todo> todos, {bool clearHistory = false}) async {
   if (todos.isEmpty) return;
   final controller = context.read<TodosController>();
-  for (final todo in todos) {
-    await controller.discard(todo.id);
+  Future<void> Function()? undoRecord;
+  if (!clearHistory && todos.length == 1 && todos.single.seriesId != null &&
+      todos.single.sourceRepeat?.lockFuture == true && todos.single.done) {
+    undoRecord = await controller.deleteCompletion(todos.single);
+  } else {
+    for (final todo in todos) {
+      await controller.discard(todo.id);
+    }
   }
   if (!context.mounted) return;
   unawaited(showDeletionNotice(
@@ -82,7 +88,7 @@ Future<void> discardTodos(BuildContext context, List<Todo> todos) async {
         ? context.l10n.todo_deleted
         : context.l10n.todo_deleted_many(todos.length),
     detail: todos.take(3).map((todo) => todo.text).join(' · '),
-    onUndo: () async {
+    onUndo: undoRecord ?? () async {
       for (final todo in todos) {
         await controller.restore(todo);
       }

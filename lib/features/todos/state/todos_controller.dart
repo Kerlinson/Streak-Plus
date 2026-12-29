@@ -168,6 +168,7 @@ class TodosController extends ChangeNotifier {
     final index = _counts.at[todo.id];
     if (index == null) return;
     final before = _todos[index];
+    if (before.futureLocked && todo.done) return;
     if (before.done && !todo.done && before.seriesId != null) {
       return _reopen(before);
     }
@@ -197,6 +198,7 @@ class TodosController extends ChangeNotifier {
     if (_todos[index].done && _todos[index].seriesId != null) {
       return _reopen(_todos[index]);
     }
+    if (_todos[index].futureLocked) return;
     if (_todos[index].blocksManualCheck && !fromFocus) return;
     if (!_todos[index].done && _todos[index].repeats) {
       return _finishRepeating(index);
@@ -219,6 +221,21 @@ class TodosController extends ChangeNotifier {
 
   List<Todo> history(String id) =>
       completed.where((item) => item.seriesId == id).toList();
+
+  Future<Future<void> Function()> deleteCompletion(Todo record) async {
+    final owner = byId(record.seriesId!);
+    await _reopen(record);
+    final after = byId(record.seriesId!);
+    return () async {
+      if (byId(record.id) != null) return;
+      if (owner != null && !identical(after, owner)) {
+        if (!identical(byId(owner.id), after)) return;
+        await update(owner);
+      }
+      await restore(record);
+      await onDone?.call(null, record, all);
+    };
+  }
 
   Future<void> _reopen(Todo record) async {
     final restored = reopenOccurrence(_todos, record);
@@ -384,9 +401,10 @@ class TodosController extends ChangeNotifier {
     final today = AppClock.today();
     final target = day.atMidnight;
     if (!target.isAfter(today)) return exact;
+    final visible = exact.where((item) => item.done || item.repeat?.showFuture != false).toList();
     final ahead = <Todo>[];
     for (final todo in _todos) {
-      if (todo.done || !todo.repeats || todo.repeat!.unlimited || !todo.due!.isBefore(target)) continue;
+      if (todo.done || !todo.repeats || !todo.repeat!.showFuture || todo.repeat!.unlimited || !todo.due!.isBefore(target)) continue;
       var shadow = todo;
       for (var guard = 0; guard < 400 && shadow.repeats; guard++) {
         final at = shadow.due!.isBefore(today) ? today : shadow.due!;
@@ -398,7 +416,7 @@ class TodosController extends ChangeNotifier {
         }
       }
     }
-    return ahead.isEmpty ? exact : [...exact, ...ahead];
+    return ahead.isEmpty ? visible : [...visible, ...ahead];
   }
 
   Future<void> orderVisible(List<String> ids) async {

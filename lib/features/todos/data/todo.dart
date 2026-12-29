@@ -57,6 +57,9 @@ class Todo {
   final bool focusOnly;
   final int? remindBefore;
 
+  bool get futureLocked => !done && repeat?.lockFuture == true &&
+      due != null && due!.isAfter(AppClock.today());
+
   bool get blocksManualCheck => focusOnly && !done && (estimate ?? 0) > 0;
 
   static final _derived = Expando<_Derived>();

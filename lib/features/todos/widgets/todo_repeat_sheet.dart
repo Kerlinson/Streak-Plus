@@ -96,6 +96,17 @@ class _RepeatSheetState extends State<_RepeatSheet> {
     widget.onChanged(anchored);
   }
 
+  Iterable<DateTime> _preview(TodoRepeat rule) sync* {
+    var date = _due;
+    final today = AppClock.today();
+    for (var i = 0; i < 3; i++) {
+      yield date;
+      if (rule.isOver) break;
+      date = rule.after(date, today: date.isAfter(today) ? date : today);
+      rule = rule.advanced;
+    }
+  }
+
   Future<void> _pickStart() async {
     final today = AppClock.today();
     final picked = await showDatePicker(
@@ -113,7 +124,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
   bool _matches(TodoRepeat preset) {
     final repeat = _repeat;
     if (repeat == null || repeat.fromDone || repeat.spaced) return false;
-    return repeat.copyWith(day: 0) == preset;
+    return repeat.copyWith(day: 0, lockFuture: false, showFuture: true) == preset;
   }
 
   void _pickMonthMode(TodoRepeat repeat, int mode) {
@@ -177,7 +188,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
                   label: label,
                   icon: icon,
                   selected: preset == null ? repeat == null : _matches(preset),
-                  onTap: () => _set(preset),
+                  onTap: () => _set(preset?.copyWith(lockFuture: repeat?.lockFuture, showFuture: repeat?.showFuture)),
                 ),
               _OptionRow(
                 label: context.l10n.todo_repeat_spaced,
@@ -262,6 +273,29 @@ class _RepeatSheetState extends State<_RepeatSheet> {
                   value: repeat.fromDone,
                   onChanged: (value) => _set(repeat.copyWith(fromDone: value)),
                 ),
+              ],
+              if (repeat != null && !repeat.unlimited) ...[
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(context.l10n.plus_lock_future),
+                  subtitle: Text(context.l10n.plus_lock_hint),
+                  value: repeat.lockFuture,
+                  onChanged: (value) => _set(repeat.copyWith(lockFuture: value)),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(context.l10n.plus_future_preview),
+                  value: repeat.showFuture,
+                  onChanged: (value) => _set(repeat.copyWith(showFuture: value)),
+                ),
+                if (repeat.lockFuture && repeat.showFuture) ...[
+                  Text(context.l10n.plus_next_dates, style: sheetLabelStyle(context)),
+                  for (final day in _preview(repeat))
+                    ListTile(dense: true, contentPadding: EdgeInsets.zero,
+                      title: Text(todoDateLabel(context, day)),
+                      trailing: Icon(day.isAfter(AppClock.today()) ?
+                          Icons.lock_outline : Icons.check_box_outline_blank)),
+                ],
               ],
               if (repeat != null && widget.onSkip != null) ...[
                 const SizedBox(height: 4),

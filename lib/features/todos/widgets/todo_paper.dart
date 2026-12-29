@@ -260,7 +260,7 @@ class TodoPaper extends StatelessWidget {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                TodoCheck(
+                                TodoCheck(lockedUntil: todo.futureLocked ? todo.due : null,
                                   title: todo.title,
                                   done: done,
                                   ring: soft.withValues(alpha: 0.65),

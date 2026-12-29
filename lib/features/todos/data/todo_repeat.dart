@@ -12,6 +12,8 @@ class TodoRepeat {
     this.byWeekday = false,
     this.day = 0,
     this.fromDone = false,
+    this.lockFuture = false,
+    this.showFuture = true,
     this.lastDay = false,
     this.unlimited = false,
     this.spaced = false,
@@ -24,6 +26,8 @@ class TodoRepeat {
   final bool byWeekday;
   final int day;
   final bool fromDone;
+  final bool lockFuture;
+  final bool showFuture;
   final bool lastDay;
   final bool unlimited;
   final bool spaced;
@@ -50,6 +54,8 @@ class TodoRepeat {
     bool? byWeekday,
     int? day,
     bool? fromDone,
+    bool? lockFuture,
+    bool? showFuture,
     bool? lastDay,
     bool? spaced,
     int? stage,
@@ -61,6 +67,8 @@ class TodoRepeat {
         byWeekday: byWeekday ?? this.byWeekday,
         day: day ?? this.day,
         fromDone: fromDone ?? this.fromDone,
+        lockFuture: lockFuture ?? this.lockFuture,
+        showFuture: showFuture ?? this.showFuture,
         lastDay: lastDay ?? this.lastDay,
         unlimited: unlimited,
         spaced: spaced ?? this.spaced,
@@ -153,6 +161,8 @@ class TodoRepeat {
         if (byWeekday) 'byWeekday': true,
         if (day > 0) 'day': day,
         if (fromDone) 'fromDone': true,
+        if (lockFuture) 'lockFuture': true,
+        if (!showFuture) 'showFuture': false,
         if (lastDay) 'lastDay': true,
         if (unlimited) 'unlimited': true,
         if (spaced) 'spaced': true,
@@ -172,6 +182,8 @@ class TodoRepeat {
         byWeekday: map['byWeekday'] == true,
         day: ((map['day'] ?? 0) as num).toInt().clamp(0, 31),
         fromDone: map['fromDone'] == true,
+        lockFuture: map['lockFuture'] == true,
+        showFuture: map['showFuture'] != false,
         lastDay: map['lastDay'] == true,
         unlimited: map['unlimited'] == true,
         spaced: map['spaced'] == true,
@@ -186,6 +198,8 @@ class TodoRepeat {
       other.byWeekday == byWeekday &&
       other.day == day &&
       other.fromDone == fromDone &&
+      other.lockFuture == lockFuture &&
+      other.showFuture == showFuture &&
       other.lastDay == lastDay &&
       other.unlimited == unlimited &&
       other.spaced == spaced &&
@@ -200,6 +214,8 @@ class TodoRepeat {
         byWeekday,
         day,
         fromDone,
+        lockFuture,
+        showFuture,
         lastDay,
         unlimited,
         spaced,

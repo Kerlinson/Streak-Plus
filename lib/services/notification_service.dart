@@ -1481,7 +1481,7 @@ class NotificationActions {
     final id = payload.substring(NotificationService._todoPayload.length);
     final todos = LocalStore.readTodos();
     final index = todos.indexWhere((todo) => todo.id == id);
-    if (index == -1 || todos[index].done) return;
+    if (index == -1 || todos[index].done || todos[index].futureLocked) return;
     if (todos[index].repeats) {
       final next = todos[index].nextTime(AppClock.today());
       final record = todos[index].doneRecord(const Uuid().v4(), DateTime.now(), nextDate: next.date);

@@ -13,6 +13,7 @@ class TodoCheck extends StatefulWidget {
     required this.done,
     required this.ring,
     required this.onToggle,
+    this.lockedUntil,
     this.fill,
     this.tick,
   });
@@ -21,6 +22,7 @@ class TodoCheck extends StatefulWidget {
   final bool done;
   final Color ring;
   final VoidCallback onToggle;
+  final DateTime? lockedUntil;
   final Color? fill;
   final Color? tick;
 
@@ -56,6 +58,12 @@ class _TodoCheckState extends State<TodoCheck>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.lockedUntil case final date?) {
+      final label = '${context.l10n.plus_unlock_date} ${MaterialLocalizations.of(context).formatMediumDate(date)}';
+      return IconButton(tooltip: label, icon: const Icon(Icons.lock_outline),
+        onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(label), duration: const Duration(seconds: 2))));
+    }
     final scheme = context.colors;
     final circle = context.watch<SettingsController>().isCircleCheck;
 

@@ -543,7 +543,16 @@ class _TodoEditorPageState extends State<TodoEditorPage> with ShortcutHost {
     );
   }
 
+  bool get _futureLocked => !_done && _repeat?.lockFuture == true &&
+      _date.isNotEmpty && parseDayKey(_date).isAfter(AppClock.today());
+
   Future<void> _toggleDone() async {
+    if (_futureLocked) {
+      final day = todoDateLabel(context, parseDayKey(_date));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('${context.l10n.plus_unlock_date} $day')));
+      return;
+    }
     if (!_done && _focusOnly && (_estimate ?? 0) > 0) {
       await _persist();
       final todo = _existing;
@@ -770,7 +779,7 @@ class _TodoEditorPageState extends State<TodoEditorPage> with ShortcutHost {
                             ),
                             if (widget.todo != null)
                               _Tool(
-                                icon: _done
+                                icon: _futureLocked ? Icons.lock_outline : _done
                                     ? LucideIcons.undo2
                                     : LucideIcons.checkCheck,
                                 label: _done

@@ -1022,7 +1022,7 @@ class _TodosPageState extends State<TodosPage>
       icon: LucideIcons.eraser,
     );
     if (confirmed == true && mounted) {
-      await discardTodos(context, completed);
+      await discardTodos(context, completed, clearHistory: true);
     }
   }
 
