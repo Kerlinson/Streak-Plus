@@ -5,7 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:streak/core/i18n/l10n.dart';
-import 'package:streak/core/utils/app_snackbar.dart';
+import 'package:streak/core/widgets/deletion_notice.dart';
 import 'package:streak/core/widgets/app_confirm_dialog.dart';
 import 'package:streak/features/settings/state/settings_controller.dart';
 import 'package:streak/features/todos/data/todo.dart';
@@ -24,19 +24,18 @@ Future<void> discardTodos(BuildContext context, List<Todo> todos) async {
     await controller.discard(todo.id);
   }
   if (!context.mounted) return;
-  AppSnackbar.action(
+  unawaited(showDeletionNotice(
     context,
-    todos.length == 1
+    title: todos.length == 1
         ? context.l10n.todo_deleted
         : context.l10n.todo_deleted_many(todos.length),
-    label: context.l10n.undo,
-    duration: const Duration(seconds: 8),
-    onPressed: () async {
+    detail: todos.take(3).map((todo) => todo.text).join(' · '),
+    onUndo: () async {
       for (final todo in todos) {
         await controller.restore(todo);
       }
     },
-  );
+  ));
 }
 
 Future<void> discardTodo(BuildContext context, Todo todo) =>

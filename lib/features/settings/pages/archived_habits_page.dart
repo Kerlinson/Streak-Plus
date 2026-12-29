@@ -9,7 +9,7 @@ import 'package:streak/core/i18n/l10n.dart';
 import 'package:streak/core/icons/habit_glyph.dart';
 import 'package:streak/core/routing/app_navigator.dart';
 import 'package:streak/core/utils/app_snackbar.dart';
-import 'package:streak/core/utils/responsive.dart';
+import 'package:streak/core/widgets/deletion_notice.dart';
 import 'package:streak/core/widgets/app_empty_state.dart';
 import 'package:streak/features/focus/state/focus_controller.dart';
 import 'package:streak/features/habits/data/habit.dart';
@@ -44,37 +44,15 @@ Future<void> confirmHabitRemoval(BuildContext context, List<Habit> items,
   final habits = context.read<HabitsController>();
   final notes = context.read<NotesController>();
   final focus = context.read<FocusController>();
-  final messenger = ScaffoldMessenger.of(context);
-  final colors = context.colors;
-  final text = Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurface);
   final ids = items.map((h) => h.id).toSet();
   habits.pendingRemoval(ids, true);
   try {
-    final bar = messenger.showSnackBar(SnackBar(
-      behavior: SnackBarBehavior.floating,
-      width: hasSideRail(context) ? paneWidth : null,
-      margin: hasSideRail(context) ? null : EdgeInsets.fromLTRB(16, 8, 16,
-        MediaQuery.viewInsetsOf(context).bottom > 0 ? 12 :
-        (MediaQuery.sizeOf(context).height * .17).clamp(96.0, 132.0).toDouble()),
-      backgroundColor: colors.surfaceContainerHighest,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(count == 1 ? '${t.deleted_forever} · ${items.first.name}' : '${t.plus_deleted} · $count',
-          maxLines: 2, overflow: TextOverflow.ellipsis, style: text),
-        const SizedBox(height: 6),
-        TweenAnimationBuilder<double>(
-          tween: Tween<double>(begin: 1.0, end: 0.0),
-          duration: const Duration(seconds: 8),
-          builder: (_, value, _) => LinearProgressIndicator(value: value,
-            color: colors.primary, minHeight: 3),
-        ),
-      ]),
-      duration: const Duration(seconds: 8),
-      persist: false,
-      action: SnackBarAction(textColor: colors.primary, label: t.undo, onPressed: () {}),
-    ));
+    final closed = showDeletionNotice(context,
+      title: count == 1 ? t.deleted_forever : t.plus_deleted,
+      detail: items.take(3).map((h) => h.name).join(' · '),
+    );
     onConfirmed?.call();
-    final reason = await bar.closed;
+    final reason = await closed;
     if (reason != SnackBarClosedReason.timeout && reason != SnackBarClosedReason.swipe) return;
     for (final habit in items) {
       final current = habits.byId(habit.id);

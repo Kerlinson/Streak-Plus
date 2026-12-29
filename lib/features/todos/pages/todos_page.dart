@@ -2,6 +2,7 @@ import 'package:streak/features/settings/data/presentation_preferences.dart';
 import 'dart:async';
 import 'dart:io';
 
+import 'package:streak/core/widgets/deletion_notice.dart';
 import 'package:flutter/material.dart';
 import '../../habits/widgets/today_layout_sheet.dart';
 import 'package:streak/core/shortcuts/app_shortcuts.dart';
@@ -1267,7 +1268,14 @@ class _TodosPageState extends State<TodosPage>
           Positioned(
             right: (minimal ? 20 : 16) + context.safeInsets.right,
             bottom: (minimal && !style.customNavigation ? 20 : 98) + context.bottomInset,
-            child: AnimatedScale(
+            child: ValueListenableBuilder<int>(
+              valueListenable: deletionNotices,
+              builder: (_, count, button) => AnimatedPadding(
+                duration: const Duration(milliseconds: 180),
+                padding: EdgeInsets.only(bottom: count > 0 ? 104 : 0),
+                child: button,
+              ),
+              child: AnimatedScale(
               scale: !_selecting ? 1 : 0,
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOutBack,
@@ -1281,6 +1289,7 @@ class _TodosPageState extends State<TodosPage>
                     onLongPress: _addMenu,
                   )
                 : TodoAddButton(onTap: _add, onLongPress: _addMenu),
+              ),
             ),
             ),
           ),
