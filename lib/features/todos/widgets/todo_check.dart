@@ -32,11 +32,18 @@ class TodoCheck extends StatefulWidget {
 
 class _TodoCheckState extends State<TodoCheck>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _progress = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 340),
-    value: widget.done ? 1 : 0,
-  );
+  late final AnimationController _progress;
+
+  @override
+  void initState() {
+    super.initState();
+    _progress = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 340),
+      value: widget.done ? 1 : 0,
+    );
+  }
+
   bool _pressed = false;
 
   @override
@@ -59,11 +66,16 @@ class _TodoCheckState extends State<TodoCheck>
   @override
   Widget build(BuildContext context) {
     if (widget.lockedUntil case final date?) {
-      final label = '${context.l10n.plus_unlock_date} ${MaterialLocalizations.of(context).formatMediumDate(date)}';
-      return IconButton(tooltip: '${widget.title} · $label',
-        visualDensity: VisualDensity.compact, icon: const Icon(Icons.lock_outline, size: 20),
+      final label =
+          '${context.l10n.plus_unlock_date} ${MaterialLocalizations.of(context).formatMediumDate(date)}';
+      return IconButton(
+        tooltip: '${widget.title} · $label',
+        visualDensity: VisualDensity.compact,
+        icon: const Icon(Icons.lock_outline, size: 20),
         onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(label), duration: const Duration(seconds: 2))));
+          SnackBar(content: Text(label), duration: const Duration(seconds: 2)),
+        ),
+      );
     }
     final scheme = context.colors;
     final circle = context.watch<SettingsController>().isCircleCheck;
