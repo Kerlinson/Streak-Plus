@@ -220,6 +220,7 @@ class TodosController extends ChangeNotifier {
     await _notifications.scheduleTodo(updated);
   }
 
+  List<String> skips(String id)=>List<String>.from(LocalStore.setting<List>('skips:$id',const []));
   List<Todo> history(String id) =>
       completed.where((item) => item.seriesId == id).toList();
 
@@ -252,9 +253,10 @@ class TodosController extends ChangeNotifier {
   Future<void> _finishRepeating(int index) async {
     final todo = _todos[index];
     final next = todo.nextTime(AppClock.today());
-    final record = todo.doneRecord(const Uuid().v4(), DateTime.now(), nextDate: next.date);
+    final record = todo.doneRecord(todo.occurrenceId(const Uuid().v4()), DateTime.now(), nextDate: next.date);
     CheckSound.play();
     _todos[index] = next;
+    _todos.removeWhere((t)=>t.id==record.id);
     _todos.add(record);
     notifyListeners();
     unawaited(onDone?.call(null, record, all));
@@ -311,7 +313,13 @@ class TodosController extends ChangeNotifier {
     ];
     notifyListeners();
     TodosWidgetService.syncSoon(_todos);
-    if (advanced.isNotEmpty) await LocalStore.writeTodos(advanced.values);
+    if (advanced.isNotEmpty) {
+      await LocalStore.writeTodos(advanced.values);
+      for(final item in before.where((t)=>advanced.containsKey(t.id))){
+        final key='skips:${item.id}';
+        await LocalStore.writeSetting(key,[...skips(item.id),item.date]);
+      }
+    }
     if (removed.isNotEmpty) await LocalStore.removeTodos(removed);
     await Future.wait([
       for (final id in removed) _notifications.cancelTodo(id),
@@ -330,6 +338,9 @@ class TodosController extends ChangeNotifier {
       notifyListeners();
       TodosWidgetService.syncSoon(_todos);
       await LocalStore.writeTodos(restore);
+      for(final item in restore.where((t)=>advanced.containsKey(t.id))){
+        await LocalStore.writeSetting('skips:${item.id}',skips(item.id)..remove(item.date));
+      }
       for (final item in restore) {
         if (!item.done) await _notifications.scheduleTodo(item);
       }

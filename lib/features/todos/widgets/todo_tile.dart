@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'unlimited_title.dart';
 import 'package:streak/features/settings/state/settings_controller.dart';
 import 'package:streak/app/app_background.dart';
 import 'package:streak/core/utils/amount_format.dart';
@@ -85,7 +86,7 @@ class TodoTile extends StatelessWidget {
                     duration: const Duration(milliseconds: 280),
                     builder: (context, fade, _) => Text(
                       todo.title.isNotEmpty
-                          ? todo.title
+                          ? todo.repeat?.unlimited==true ? unlimitedTitle(context,todo) : todo.title
                           : (todo.steps.firstOrNull?.text ?? ''),
                       style: TextStyle(
                         fontSize: 15.5,

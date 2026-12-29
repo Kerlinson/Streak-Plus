@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:streak/core/database/local_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:streak/core/extensions/date_extensions.dart';
@@ -27,19 +28,16 @@ void main(){
    await tester.runAsync(()=>c.toggle(h.id,AppClock.today()));
    expect(c.byId(h.id)!.completions,isEmpty);
  });
- testWidgets('trash persists after reload and restores the original task',(tester)async{
+ test('trash persists after reload and restores the original task',()async{
    final t=testTodo(id:'trash',text:'Study');
-   await seedTodos(tester,[t]);
-   await pumpScreen(tester,const Scaffold(body:Text('test')));
-   final c=tester.element(find.text('test')).read<TodosController>();
-   await tester.runAsync(()async{
-     await c.moveToTrash([t]);
-     expect(c.byId(t.id),isNull);
-     c.reload();
-     expect(c.trash.single.single.id,t.id);
-     await c.restoreTrash(t.id);
-     expect(c.byId(t.id)?.text,t.text);
-     expect(c.trash,isEmpty);
-   });
+   await LocalStore.writeTodo(t);
+   final c=TodosController();
+   await c.moveToTrash([t]);
+   expect(c.byId(t.id),isNull);
+   c.reload();
+   expect(c.trash.single.single.id,t.id);
+   await c.restoreTrash(t.id);
+   expect(LocalStore.todo(t.id)?.text,t.text);
+   expect(c.trash,isEmpty);
  });
 }

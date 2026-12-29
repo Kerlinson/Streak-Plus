@@ -85,7 +85,15 @@ Future<bool> allowManualTodo(BuildContext context, Todo todo) async {
     AppSnackbar.info(context, '${context.l10n.plus_unlock_date} $day');
     return false;
   }
-  if (!todo.blocksManualCheck) return true;
+  if (!todo.blocksManualCheck) {
+    if(!todo.done && todo.repeats && todo.due!.isAfter(AppClock.today())){
+      final pt=Localizations.localeOf(context).languageCode=='pt';
+      return await showAppConfirmDialog(context,title:pt?'Concluir antecipadamente?':'Complete early?',
+        message:'${todo.title} · ${MaterialLocalizations.of(context).formatMediumDate(todo.due!)}',
+        confirmLabel:pt?'Concluir':'Complete',icon:Icons.event_available,danger:false)==true;
+    }
+    return true;
+  }
   final confirmed = await showAppConfirmDialog(
     context,
     title: context.l10n.focus_only_title,

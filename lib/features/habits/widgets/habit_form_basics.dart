@@ -1,5 +1,3 @@
-import 'package:streak/core/utils/app_snackbar.dart';
-import 'package:streak/features/habits/state/habits_controller.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -543,34 +541,8 @@ class CategoryPicker extends StatelessWidget {
     if (action == 'reorder') {
       if (context.mounted) await showCategoryOrderSheet(context);
     } else if (action == 'delete') {
-      if (!context.mounted) return;
-      final habits = context.read<HabitsController>();
-      final affected = habits.withArchived.where((h) => h.category == category.name).toList();
       await controller.remove(category.id);
-      for (final habit in affected) {
-        final current = habits.byId(habit.id);
-        if (current?.category == category.name) {
-          await habits.update(current!.copyWith(category: '', followCategory: false));
-        }
-      }
-      if (!context.mounted) return;
-      final wasSelected = selected == category.name;
-      if (wasSelected) onSelected('');
-      AppSnackbar.action(context, context.l10n.plus_item_deleted,
-        label: context.l10n.undo, duration: const Duration(seconds: 8),
-        onPressed: () async {
-          if (!await controller.restore(category)) {
-            if (context.mounted) AppSnackbar.error(context, context.l10n.plus_undo_conflict);
-            return;
-          }
-          for (final habit in affected) {
-            final current = habits.byId(habit.id);
-            if (current != null && current.category.isEmpty) {
-              await habits.update(current.copyWith(
-                category: category.name, followCategory: habit.followCategory));
-            }
-          }
-        });
+      if (selected == category.name) onSelected('');
     } else if (action == 'edit') {
       if (!context.mounted) return;
       final result = await showModalBottomSheet<Category>(
@@ -605,15 +577,16 @@ class CategoryPicker extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
                   color: selected == category.name
-                      ? category.color
+                      ? category.color.withValues(alpha:.16)
                       : context.colors.surfaceContainerHighest,
+                  border: Border.all(color:selected==category.name?category.color:Colors.transparent),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      CategoryIcons.resolve(category.icon),
+                      selected==category.name ? Icons.check : CategoryIcons.resolve(category.icon),
                       size: 14,
                       color: selected == category.name
                           ? Colors.white

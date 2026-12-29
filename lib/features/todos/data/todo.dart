@@ -92,6 +92,9 @@ class Todo {
         steps: [for (final step in steps) step.copyWith(done: false)],
       );
 
+  String occurrenceId(String random) => repeat?.unlimited == true || !repeats
+      ? random : 'occ:$id:$date';
+
   Todo doneRecord(String id, DateTime at, {String? nextDate}) => Todo(
         id: id,
         seriesId: repeats ? this.id : null,

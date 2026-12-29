@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'unlimited_title.dart';
 import 'package:streak/core/utils/amount_format.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -171,7 +172,7 @@ class TodoPaper extends StatelessWidget {
                           children: [
                             if (todo.title.isNotEmpty)
                             Text(
-                              todo.title,
+                              todo.repeat?.unlimited==true ? unlimitedTitle(context,todo) : todo.title,
                               maxLines: 6,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

@@ -108,7 +108,7 @@ class WidgetActionService {
 
     if (!todos[index].done && todos[index].repeats) {
       final next = todos[index].nextTime(AppClock.today());
-      final record = todos[index].doneRecord(const Uuid().v4(), DateTime.now(), nextDate: next.date);
+      final record = todos[index].doneRecord(todos[index].occurrenceId(const Uuid().v4()), DateTime.now(), nextDate: next.date);
       todos[index] = next;
       todos.add(record);
       return [next, record];
