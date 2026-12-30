@@ -1,3 +1,4 @@
+import 'package:streak/core/widgets/streak_filter.dart';
 import 'package:flutter/material.dart';
 import 'package:streak/core/i18n/l10n.dart';
 import 'package:streak/features/habits/data/agenda_filter.dart';
@@ -27,10 +28,10 @@ class _AgendaFilterSheetState extends State<AgendaFilterSheet> {
         Text(title, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 4, children: [
-          FilterChip(label: Text(context.l10n.plus_agenda_all),
+          StreakFilter(label: Text(context.l10n.plus_agenda_all),
             selected: selected.isEmpty, onSelected: (_) => setState(selected.clear)),
           for (final entry in options.entries)
-            FilterChip(label: Text(entry.value), selected: selected.contains(entry.key),
+            StreakFilter(label: Text(entry.value), selected: selected.contains(entry.key),
               onSelected: (value) => setState(() {
                 if (value) { selected.add(entry.key); } else { selected.remove(entry.key); }
               })),
@@ -62,7 +63,7 @@ class _AgendaFilterSheetState extends State<AgendaFilterSheet> {
               (AgendaStatus.pending, t.plus_agenda_pending),
               (AgendaStatus.completed, t.plus_agenda_completed),
             ])
-              ChoiceChip(label: Text(label), selected: status == value,
+              StreakFilter(label: Text(label), selected: status == value,
                 onSelected: (_) => setState(() => status = value)),
           ]),
           if (habits) ...[const SizedBox(height: 20),

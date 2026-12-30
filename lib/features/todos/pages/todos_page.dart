@@ -1,3 +1,5 @@
+import '../widgets/task_period_picker.dart';
+import 'package:streak/core/widgets/streak_filter.dart';
 import 'task_board.dart';
 import 'package:streak/features/settings/data/presentation_preferences.dart';
 import 'dart:async';
@@ -939,8 +941,18 @@ class _TodosPageState extends State<TodosPage>
         : TodoTile(todo: todo, overdue: false, onToggle: () {}, onEdit: () {});
   }
 
-  Future<void> _compose() =>
-      openTodoEditor(context, project: _projectFilter ?? '');
+  bool _creatingTask=false;
+  Future<void> _compose() async{
+    if(_creatingTask)return;
+    _creatingTask=true;
+    try{
+      final project=_projectFilter??'';
+      final tag=_tagFilter??'';
+      final date=await pickTaskDate(context,_period,context.read<SettingsController>().weekStart);
+      if(!mounted||date==null)return;
+      await openTodoEditor(context,project:project,date:date,tag:tag);
+    }finally{_creatingTask=false;}
+  }
 
   Future<void> _reorder(TodosController todos) async {
     final rows = [
@@ -1212,7 +1224,7 @@ class _TodosPageState extends State<TodosPage>
                         (TodoPeriod.week, context.l10n.plus_agenda_week),
                         (TodoPeriod.month, context.l10n.plus_agenda_month),
                       ])
-                        ChoiceChip(
+                        StreakFilter(
                           label: Text(label),
                           selected: _period == period,
                           onSelected: (_) => setState(() => _period = period),

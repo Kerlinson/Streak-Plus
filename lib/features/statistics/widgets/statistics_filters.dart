@@ -1,3 +1,4 @@
+import 'package:streak/core/widgets/streak_filter.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:streak/app/theme/app_tokens.dart';
@@ -21,7 +22,7 @@ class HabitFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 36,
+      height: 40,
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [
@@ -59,37 +60,7 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Semantics(
-        button: true,
-        selected: active,
-        child: GestureDetector(
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: active ? color : context.colors.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: active
-                    ? (color.computeLuminance() > 0.55
-                        ? Colors.black
-                        : Colors.white)
-                    : context.tokens.muted,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    return Padding(padding:const EdgeInsets.only(right:8),child:StreakFilter(label:Text(label),selected:active,accent:color,onSelected:(_)=>onTap()));
   }
 }
 

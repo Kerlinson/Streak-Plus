@@ -48,10 +48,11 @@ Future<bool?> openTodoEditor(
   Todo? todo,
   String project = '',
   String date = '',
+  String tag = '',
 }) =>
     AppNavigator.pushRoute(
       TodoNoteRoute(
-        page: TodoEditorPage(todo: todo, project: project, date: date),
+        page: TodoEditorPage(todo: todo, project: project, date: date, tag: tag),
       ),
     );
 
@@ -61,11 +62,13 @@ class TodoEditorPage extends StatefulWidget {
     this.todo,
     this.project = '',
     this.date = '',
+    this.tag = '',
   });
 
   final Todo? todo;
   final String project;
   final String date;
+  final String tag;
 
   @override
   State<TodoEditorPage> createState() => _TodoEditorPageState();
@@ -114,7 +117,7 @@ class _TodoEditorPageState extends State<TodoEditorPage> with ShortcutHost {
   SmartWords? _words;
   SmartTitle? _smart;
   late final List<String> _photos = [...?widget.todo?.photos];
-  late List<String> _tags = [...?widget.todo?.tags];
+  late List<String> _tags = [...?widget.todo?.tags, if(widget.todo==null&&widget.tag.isNotEmpty)widget.tag];
   late String _project = widget.todo?.project ?? widget.project;
   late final List<_Item> _items = [
     for (final step in widget.todo?.steps ?? const <TodoStep>[])

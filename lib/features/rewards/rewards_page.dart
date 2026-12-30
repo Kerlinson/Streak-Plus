@@ -1,3 +1,4 @@
+import 'package:streak/core/widgets/streak_filter.dart';
 import 'package:streak/features/habits/pages/period_widgets.dart';
 import 'package:streak/core/i18n/l10n.dart';
 import 'package:provider/provider.dart';
@@ -376,7 +377,14 @@ class _RewardsPageState extends State<RewardsPage> {
     'perfect': t('Dias perfeitos', 'Perfect days'),
   };
 
-  Future<void> edit(bool goal, [Entry? old]) async {
+  bool routeActive(BuildContext c)=>ModalRoute.of(c)?.isCurrent==true;
+  bool _editing=false;
+  Future<void> edit(bool goal,[Entry? old]) async {
+    if(_editing||busy)return;
+    _editing=true;
+    try{await _editEntry(goal,old);}finally{_editing=false;}
+  }
+  Future<void> _editEntry(bool goal,Entry? old) async {
     if (busy) return;
     var group = old?['group'] as String? ?? filter ?? '';
     var icon = old?['icon'] as String? ?? (goal ? 'trophy' : 'star');
@@ -404,11 +412,17 @@ class _RewardsPageState extends State<RewardsPage> {
               ? null : t('Insira um inteiro positivo', 'Enter a positive integer'),
         );
     final oldIndex = old == null ? -1 : (goal ? book.goals : book.items).indexOf(old);
-    final result = await Navigator.of(context).push<Entry>(
-      MaterialPageRoute<Entry>(fullscreenDialog: true,
-      builder: (d) => StatefulBuilder(builder: (_, change) {
+    final reduced=MediaQuery.disableAnimationsOf(context);
+    final route=PageRouteBuilder<Entry>(
+      fullscreenDialog:true,opaque:true,
+      transitionDuration:Duration(milliseconds:reduced?0:180),
+      reverseTransitionDuration:Duration(milliseconds:reduced?0:150),
+      transitionsBuilder:(context,animation,_,child)=>SlideTransition(
+        position:Tween<Offset>(begin:const Offset(1,0),end:Offset.zero).chain(CurveTween(curve:Curves.easeOutCubic)).animate(animation),child:child),
+      pageBuilder: (d,_,_) => StatefulBuilder(builder: (_, change) {
         final needs = goal && (kind == 'checks' || kind == 'streak');
         return Scaffold(
+          backgroundColor:Theme.of(d).colorScheme.surface,
           appBar: AppBar(
             leading: IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(d)),
             title: Text(goal
@@ -416,7 +430,7 @@ class _RewardsPageState extends State<RewardsPage> {
               : (old == null ? t('Nova recompensa', 'New reward') : t('Editar recompensa', 'Edit reward'))),
             actions: [Padding(padding: const EdgeInsets.only(right: 12), child:
               FilledButton(onPressed: () {
-              if (!form.currentState!.validate()) return;
+              if (!routeActive(d) || !form.currentState!.validate()) return;
               Navigator.pop(d, <String, dynamic>{
                 ...?old, 'icon': icon, 'group': group,
                 if (!goal) 'uid': old?['uid'] ?? DateTime.now().microsecondsSinceEpoch.toString(),
@@ -449,7 +463,7 @@ class _RewardsPageState extends State<RewardsPage> {
             ),
             Wrap(children: [
                 for (final g in book.categories.keys)
-                  ChoiceChip(label: Text(g), selected: group == g,
+                  StreakFilter(label: Text(g), selected: group == g,
                     onSelected: (v) => change(() => group = v ? g : '')),
                 ActionChip(label: Text(t('+ Categoria','+ Category')), onPressed: () async {
                   final g = await category();
@@ -506,8 +520,9 @@ class _RewardsPageState extends State<RewardsPage> {
             number(goal ? t('Bônus', 'Bonus') : t('Custo', 'Cost'), price, (v) => price = v),
           ])))),
         );
-      })),
-    );
+      }));
+    final result=await Navigator.of(context).push<Entry>(route);
+    await route.completed;
     if (!mounted || result == null) return;
     final list = goal ? book.goals : book.items;
     filter = group.isEmpty ? null : group;
@@ -665,9 +680,9 @@ class _RewardsPageState extends State<RewardsPage> {
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final g in <String?>[null, ...book.categories.keys, if (book.categories.isNotEmpty) ''])
-                ChoiceChip(label: Text(g == null ? t('Todas','All') : g.isEmpty ? t('Sem categoria','Uncategorized') : g),
+                StreakFilter(label: Text(g == null ? t('Todas','All') : g.isEmpty ? t('Sem categoria','Uncategorized') : g),
                   selected: filter == g, onSelected: (_) => setState(() {filter = g; selected.clear();})),
-              ActionChip(avatar: const Icon(LucideIcons.slidersHorizontal,size: 16),label: Text(t('Categorias','Categories')), onPressed: manageCategories),
+              StreakFilter(avatar: const Icon(LucideIcons.slidersHorizontal,size: 16),label: Text(t('Categorias','Categories')),selected:false,onSelected:(_)=>manageCategories()),
             ]),
           ],
           if (!history) ...[

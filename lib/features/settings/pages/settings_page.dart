@@ -1,3 +1,4 @@
+import 'package:streak/core/widgets/streak_filter.dart';
 import '../../habits/widgets/mark_confirmation.dart';
 import 'package:streak/features/rewards/rewards_page.dart';
 import 'package:streak/features/todos/widgets/todo_cleanup.dart';
@@ -235,6 +236,7 @@ class _ClassicAppearancePage extends StatelessWidget {
           onTap: () => showAccentSheet(context),
         ),
         settingsDivider(context),
+        PickerRow(icon:Icons.tune, title:filterTitle(context),value:null,onTap:()=>AppNavigator.push(const FilterStylePage())),
         PickerRow(
           icon: LucideIcons.image,
           title: context.l10n.app_background,

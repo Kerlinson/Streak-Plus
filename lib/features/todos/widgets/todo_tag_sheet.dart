@@ -1,3 +1,4 @@
+import 'package:streak/core/widgets/streak_filter.dart';
 import 'package:flutter/material.dart';
 import 'package:streak/core/utils/app_snackbar.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -464,7 +465,7 @@ class _TagEditorSheetState extends State<_TagEditorSheet> {
               const SizedBox(height: 24),
               SizedBox(
                 width: double.infinity,
-                height: 54,
+                height: 50,
                 child: FilledButton(
                   onPressed: _canSave ? _save : null,
                   style: FilledButton.styleFrom(
@@ -619,58 +620,7 @@ class TodoTagChip extends StatelessWidget {
   final String trailing;
 
   @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: GestureDetector(
-        onTap: onTap,
-        onLongPress: onLongPress,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: selected
-                ? tag.color
-                : context.colors.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                CategoryIcons.resolve(tag.icon),
-                size: 14,
-                color: selected ? Colors.white : tag.color,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                tag.name,
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                  color: selected ? Colors.white : context.tokens.muted,
-                ),
-              ),
-              if (trailing.isNotEmpty) ...[
-                const SizedBox(width: 6),
-                Text(
-                  trailing,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 11.5,
-                    color: selected
-                        ? Colors.white.withValues(alpha: 0.8)
-                        : context.tokens.muted.withValues(alpha: 0.7),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context)=>StreakFilter(label:Row(mainAxisSize:MainAxisSize.min,children:[Text(tag.name),if(trailing.isNotEmpty)Text('  $trailing')]),avatar:Icon(CategoryIcons.resolve(tag.icon)),iconColor:tag.color,hold:onLongPress,selected:selected,onSelected:(_)=>onTap());
 }
 
 class _ProjectPickerSheet extends StatefulWidget {

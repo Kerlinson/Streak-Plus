@@ -1,3 +1,4 @@
+import 'package:streak/core/widgets/streak_filter.dart';
 import 'package:flutter/material.dart';
 import 'package:streak/core/i18n/l10n.dart';
 import 'package:streak/features/habits/pages/habit_details_page.dart';
@@ -199,7 +200,7 @@ class PeriodGroups extends StatelessWidget {
           for (final entry in options.entries)
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
+              child: StreakFilter(
                 avatar: entry.key?.startsWith('f:') == true
                     ? const Icon(LucideIcons.folder, size: 16)
                     : null,
@@ -323,7 +324,7 @@ class _HistoryState extends State<_History> {
               t('Arquivados', 'Archived'),
               t('Todos', 'All'),
             ].indexed)
-              ChoiceChip(
+              StreakFilter(
                 label: Text(e.$2),
                 selected: index == e.$1,
                 onSelected: (_) => setState(() => index = e.$1),
@@ -494,7 +495,7 @@ class _ReportState extends State<_Report> {
             t('Calendário', 'Calendar'),
             t('Notas', 'Notes'),
           ].indexed)
-            ChoiceChip(
+            StreakFilter(
               label: Text(e.$2),
               selected: tab == e.$1,
               onSelected: (_) => setState(() => tab = e.$1),

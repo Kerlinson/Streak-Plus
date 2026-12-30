@@ -48,17 +48,12 @@ class PresentationSettings extends StatelessWidget {
       );
     }
     return Column(children: [
-      SwitchListTile(
-        title: Text(pt ? 'Seletor na tela Hoje' : 'Layout selector in Today'),
-        value: settings.todayLayoutShortcut,
-        onChanged: (v) => settings.setLayoutShortcut(v, habits: true),
-      ),
       if (settings.todosEnabled) SwitchListTile(
         title: Text(pt ? 'Seletor na tela Tarefa' : 'Layout selector in Tasks'),
         value: settings.todoLayoutShortcut,
         onChanged: (v) => settings.setLayoutShortcut(v, habits: false),
       ),
-      if (!settings.todayLayoutShortcut) layout(true),
+
       if (settings.todosEnabled && !settings.todoLayoutShortcut) layout(false),
       ListTile(
         leading: const Icon(LucideIcons.menu),

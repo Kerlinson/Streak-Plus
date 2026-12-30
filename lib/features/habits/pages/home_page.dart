@@ -1,9 +1,7 @@
+import 'package:streak/core/widgets/streak_filter.dart';
 import 'package:streak/features/dates/dates_page.dart';
 import 'package:streak/features/habits/pages/period_widgets.dart';
-import '../widgets/today_layout_sheet.dart';
 import '../widgets/mark_confirmation.dart';
-import 'package:streak/features/habits/widgets/presentation_habit_list.dart';
-import 'package:streak/features/settings/data/presentation_preferences.dart';
 import 'package:streak/features/settings/pages/archived_habits_page.dart';
 import 'dart:async';
 import 'dart:io';
@@ -106,7 +104,6 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
   String? _category;
   String _search = '';
   late HeatmapMode _mode;
-  DateTime? _period;
 
   bool _reordering = false;
 
@@ -156,18 +153,15 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
   }
 
   void _changeMode(HeatmapMode mode) {
-    if (_mode == mode && _period == null) return;
+    if (_mode == mode) return;
     setState(() {
       _mode = mode;
-      _period = null;
     });
     context.read<SettingsController>().setHeatmapMode(mode.index);
   }
 
   void _openFilter(SettingsController settings) {
-    final modes = (settings.autoToday || settings.habitLayout == ItemLayout.automatic) &&
-        !settings.viewSwitcher &&
-        (!settings.autoToday || settings.isMinimalStyle || settings.cardActivity);
+    final modes = !settings.viewSwitcher && (settings.isMinimalStyle || settings.cardActivity);
     showTodayFilterSheet(
       context,
       mode: modes ? _mode : null,
@@ -415,12 +409,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
     final railed = minimal && wide;
     final bigText = MediaQuery.textScalerOf(context).scale(14) > 20;
     final classic = !minimal && !express;
-    final layoutTitle = Localizations.localeOf(context).languageCode == 'pt'
-        ? 'Layout de hoje' : 'Today layout';
-    final layoutButton = IconButton(icon: const Icon(LucideIcons.menu),
-      tooltip: layoutTitle, onPressed: () => showTodayLayouts(context));
-    final calendar = !settings.autoToday && settings.habitLayout == ItemLayout.automatic;
-    final periods = calendar || (settings.autoToday && settings.cardActivity && !settings.compactCards);
+    final periods = settings.cardActivity && !settings.compactCards;
     final shortcuts = <String, MorphMenuItem>{
       if (settings.focusEnabled)
         'focus': (
@@ -522,7 +511,6 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
             : null,
         actions: minimal && !railed && !_reordering
             ? [
-                if (settings.todayLayoutShortcut) layoutButton,
                 if (settings.focusEnabled &&
                     context.select<FocusController, bool>((f) => f.isActive)) ...[
                   const FocusPill(compact: true),
@@ -560,11 +548,6 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                     tooltip: context.l10n.notes_all,
                     onTap: () => AppNavigator.push(const AllNotesPage()),
                   ),
-                  const SizedBox(width: 8),
-                ],
-                if (settings.todayLayoutShortcut) ...[
-                  GlassIconButton(icon: LucideIcons.menu, tooltip: layoutTitle,
-                    onTap: () => showTodayLayouts(context)),
                   const SizedBox(width: 8),
                 ],
                 const FocusPill(glass: true),
@@ -616,7 +599,6 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
               visualDensity: VisualDensity.compact,
               onPressed: () => AppNavigator.push(const AllNotesPage()),
             ),
-          if (!_reordering && settings.todayLayoutShortcut) layoutButton,
           if (!_reordering)
             FocusPill(compact: minimal || express),
           if (minimal && !railed && !_reordering && settings.todosEnabled && settings.tabVisible('todos'))
@@ -917,24 +899,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                       const Duration(milliseconds: 300));
                   controller.reload();
                 },
-                child: !_reordering && !settings.autoToday
-                    ? PresentationHabitList(
-                        layout: settings.habitLayout, habits: visible,
-                        header: !calendar ? headed : Column(children: [
-                          headed,
-                          PeriodNavigation(mode: _mode, anchor: _period ?? AppClock.today(),
-                            onChange: (v) => setState(() => _period = v)),
-                        ]),
-                        period: calendar ? _period ?? AppClock.today() : null,
-                        mode: _mode, onDay: _toggle,
-                        inspect: (habit, day) => showDayActionsSheet(context,
-                          habit: habit, date: day, notesEnabled: settings.notesEnabled),
-                        fold: fold, more: more,
-                        onOpen: _openDetails, onToggle: (habit) => _toggle(habit, today),
-                        onLongPress: (habit) => _showHabitActions(controller, habit),
-                        onSwipe: swipe,
-                      )
-                    : express
+                child: express
                     ? ExpressHabitList(
                         habits: visible,
                         mode: _mode,
@@ -989,7 +954,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
           ),
           ),
           if (classic) HeaderBlur(scrolled: _scrolled, height: 20),
-          if (minimal && !_reordering && settings.viewSwitcher && (settings.autoToday || calendar))
+          if (minimal && !_reordering && settings.viewSwitcher)
             Positioned(
               left: 0,
               right: 0,
@@ -1337,7 +1302,7 @@ class _CategoryBar extends StatelessWidget {
     return Row(
       children: [
         Expanded(child: SizedBox(
-      height: 36,
+      height: 40,
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [
@@ -1358,7 +1323,7 @@ class _CategoryBar extends StatelessWidget {
         ],
       ),
         )),
-        if (settings.autoToday && !settings.isMinimalStyle)
+        if (!settings.isMinimalStyle)
           IconButton(
             visualDensity: VisualDensity.compact,
             tooltip: settings.compactCards ? context.l10n.expand_cards : context.l10n.collapse_cards,
@@ -1411,43 +1376,7 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.colors;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Semantics(
-        button: true,
-        selected: active,
-        child: GestureDetector(
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: AnimatedScale(
-            scale: active ? 1 : 0.95,
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutBack,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color:
-                    active ? scheme.primary : scheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 220),
-                style: DefaultTextStyle.of(context).style.copyWith(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: active ? scheme.onPrimary : context.tokens.muted,
-                ),
-                child: Text(label),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    return Padding(padding:const EdgeInsets.only(right:8),child:StreakFilter(label:Text(label),selected:active,onSelected:(_)=>onTap(),hold:onLongPress));
   }
 }
 

@@ -1,3 +1,4 @@
+import 'package:streak/core/widgets/streak_filter.dart';
 import 'package:streak/features/dates/dates_page.dart';
 import 'package:flutter/material.dart';
 import 'package:streak/core/database/local_store.dart';
@@ -552,7 +553,7 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
                       (AgendaView.week, context.l10n.plus_agenda_week),
                       (AgendaView.month, context.l10n.plus_agenda_month),
                     ])
-                      ChoiceChip(label: Text(label), selected: _view == view,
+                      StreakFilter(label: Text(label), selected: _view == view,
                         onSelected: (_) => _setView(view)),
                     IconButton.filledTonal(
                       tooltip: context.l10n.plus_agenda_filter,
