@@ -66,6 +66,26 @@ void main() {
     expect(settings['profileName'], 'Ana');
   });
 
+  test('retired collection and countdown rows preserve attachments', () async {
+    final cover = make('covers/legacy.png', [1, 2, 3]);
+    final row = jsonEncode({'cover': cover.path, 'title': 'Legacy'});
+    final zip = '${phone.path}/legacy.zip';
+    await BackupArchive.pack({
+      'settings': {
+        'plusDates': [row],
+        'plusCollectionsV1': [row],
+      },
+    }, zip);
+    final raw = await BackupArchive.unpack(zip, other.path);
+    final settings = (jsonDecode(raw!) as Map)['settings'] as Map;
+    for (final key in ['plusDates', 'plusCollectionsV1']) {
+      final restored = jsonDecode((settings[key] as List).single as String) as Map;
+      expect(restored['title'], 'Legacy');
+      expect(File(restored['cover'] as String).readAsBytesSync(), [1, 2, 3]);
+      expect((restored['cover'] as String).startsWith(other.path), isTrue);
+    }
+  });
+
   test('a file with the same name but other content is not overwritten',
       () async {
     final cover = make('covers/1.jpg', [1, 2, 3]);

@@ -1,3 +1,13 @@
+# Streak Plus (development fork)
+
+Streak Plus is a privacy-first fork of [Streak by InlitX](https://github.com/InlitX/streak), focused on reliable habit tracking, tasks, planning and focus with the original visual identity. The optional room and rewards remain available without locking habits.
+
+The standalone collections, custom achievements, countdowns, Kanban and Eisenhower views have been retired. Existing stored data is retained for backup compatibility. The original task list, agenda, reminders, streak statistics and focus remain.
+
+Development builds for Android and Linux are produced by [GitHub Actions](https://github.com/Kerlinson/Streak-Plus/actions). This is a separate fork, not an official upstream release. The original project documentation and attribution follow below.
+
+---
+
 <div align="center">
 
 <img src="assets/banner.png" alt="Streak, a minimal, private, ad-free habit tracker" width="100%" />

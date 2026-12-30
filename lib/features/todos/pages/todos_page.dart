@@ -1,6 +1,5 @@
 import '../widgets/task_period_picker.dart';
 import 'package:streak/core/widgets/streak_filter.dart';
-import 'task_board.dart';
 import 'package:streak/features/settings/data/presentation_preferences.dart';
 import 'dart:async';
 import 'dart:io';
@@ -79,20 +78,7 @@ class _TodosPageState extends State<TodosPage>
   bool _showCompleted = false;
   bool _searching = false;
   TodoPeriod _period = TodoPeriod.all;
-  int _viewMode=LocalStore.setting('taskView',0);
-  Future<void> _views() async{
-    final mode=await showModalBottomSheet<int>(context:context,showDragHandle:true,builder:(c)=>SafeArea(child:ListView(shrinkWrap:true,children:[
-      const ListTile(title:Text('Visualização',style:TextStyle(fontWeight:FontWeight.bold))),
-      for(final (i,title) in ['Lista','Kanban','Matriz'].indexed)
-        ListTile(leading:Icon([Icons.list,Icons.view_kanban_outlined,Icons.grid_view_rounded][i]),title:Text(title),selected:i==_viewMode,trailing:i==_viewMode?const Icon(Icons.check):null,onTap:()=>Navigator.pop(c,i)),
-      ListTile(title:const Text('Layout dos cartões'),leading:const Icon(Icons.dashboard_outlined),onTap:()=>Navigator.pop(c,-1))
-    ])));
-    if(!mounted||mode==null)return;
-    if(mode<0){showItemLayouts(context,habits:false);return;}
-    setState((){_viewMode=mode;_folders=false;});
-    await LocalStore.writeSetting('taskView',mode);
-  }
-  late bool _folders = _viewMode==0 && context.read<TodoTagsController>().projects.isNotEmpty &&
+  late bool _folders = context.read<TodoTagsController>().projects.isNotEmpty &&
       LocalStore.setting('todoFolders', context.read<SettingsController>().todoPapers);
   String _query = '';
   String? _tagFilter;
@@ -1135,8 +1121,11 @@ class _TodosPageState extends State<TodosPage>
               )
             : null,
         actions: [
-          if(!_selecting) _HeaderAction(glass:classic,tooltip:'Visualização',icon:Icon([Icons.view_list_outlined,Icons.view_kanban_outlined,Icons.grid_view_rounded][_viewMode],size:20),onTap:_views),
-          if (!_selecting && _viewMode==0)
+          if (!_selecting && style.todoLayoutShortcut)
+            _HeaderAction(glass: classic, tooltip: context.l10n.plus_layout_todos,
+              icon: const Icon(Icons.view_list_outlined, size: 20),
+              onTap: () => showItemLayouts(context, habits: false)),
+          if (!_selecting)
           _HeaderAction(
             glass: classic,
             tooltip: context.l10n.todo_switch_view,
@@ -1242,7 +1231,7 @@ class _TodosPageState extends State<TodosPage>
                 ),
                 ),
               if (!_folders &&
-                  (labels.isNotEmpty || ((!papers||_viewMode!=0) && tags.projects.isNotEmpty)))
+                  (labels.isNotEmpty || (!papers && tags.projects.isNotEmpty)))
                 FadeTransition(
                   opacity: ReverseAnimation(_ghost),
                   child: TodoTagBar(
@@ -1253,7 +1242,7 @@ class _TodosPageState extends State<TodosPage>
                   minimal: minimal,
                   onSelected: (id) => setState(() => _tagFilter = id),
                   projects: tags.projects,
-                  onProject: papers && _viewMode==0
+                  onProject: papers
                       ? null
                       : (id) => setState(() => _projectFilter = id),
                 ),
@@ -1281,7 +1270,7 @@ class _TodosPageState extends State<TodosPage>
                     alignment: Alignment.topCenter,
                     children: [...previous, ?current],
                   ),
-                  child: _viewMode!=0 ? TaskBoard(key:ValueKey(_viewMode),matrix:_viewMode==2,tasks:[for(final section in sections)...section.todos,if(_viewMode==1)...completed],toggle:_toggle,open:_open) : _folders
+                  child: _folders
                     ? SingleChildScrollView(
                         key: const PageStorageKey('folders'),
                         padding: context.pagePadding(

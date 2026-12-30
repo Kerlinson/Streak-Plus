@@ -19,7 +19,6 @@ String tabLabel(BuildContext context, String tab) => switch (tab) {
   'today' => context.l10n.today,
   'todos' => context.l10n.todos,
   'plan' => context.l10n.plan_tab,
-  'dates' => 'Datas',
   'stats' => context.l10n.statistics,
   _ => context.l10n.settings,
 };

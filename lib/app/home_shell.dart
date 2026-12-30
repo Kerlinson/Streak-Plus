@@ -1,4 +1,3 @@
-import 'package:streak/features/dates/dates_page.dart';
 import 'dart:async';
 import 'package:streak/app/app_background.dart';
 import 'dart:io';
@@ -63,7 +62,7 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-enum _Tab { today, todos, plan, stats, dates, settings, more }
+enum _Tab { today, todos, plan, stats, settings, more }
 
 final ValueNotifier<_Tab> _paneTab = ValueNotifier(_Tab.today)
   ..addListener(() => wallpaperTab.value = _paneTab.value.name);
@@ -400,8 +399,7 @@ class _HomeShellState extends State<HomeShell>
     final tabs = settings.visibleTabs.map(_Tab.values.byName).toList();
     final navTabs = [
       ...tabs,
-      if (settings.tabOrder.any((id) => id!="dates" &&
-          settings.tabAvailable(id) && !settings.tabVisible(id))) _Tab.more,
+      if (settings.tabOrder.any((id) => settings.tabAvailable(id) && !settings.tabVisible(id))) _Tab.more,
     ];
     if (!_started) {
       _started = true;
@@ -537,7 +535,6 @@ Widget _pageOf(_Tab tab) => switch (tab) {
       _Tab.today => const HomePage(),
       _Tab.todos => const TodosPage(),
       _Tab.plan => const DayTimelinePage(),
-      _Tab.dates => const DatesPage(),
       _Tab.stats => const StatisticsPage(),
       _Tab.settings => const SettingsPage(),
       _Tab.more => const SizedBox.shrink(),
@@ -547,7 +544,6 @@ IconData _iconOf(_Tab tab) => switch (tab) {
       _Tab.today => LucideIcons.house,
       _Tab.todos => LucideIcons.listChecks,
       _Tab.plan => LucideIcons.calendarClock,
-      _Tab.dates => Icons.event,
       _Tab.stats => LucideIcons.chartColumn,
       _Tab.settings => LucideIcons.settings,
       _Tab.more => LucideIcons.ellipsis,
@@ -557,7 +553,6 @@ String _labelOf(BuildContext context, _Tab tab) => switch (tab) {
       _Tab.today => context.l10n.today,
       _Tab.todos => context.l10n.todos,
       _Tab.plan => context.l10n.plan_tab,
-      _Tab.dates => 'Datas',
       _Tab.stats => context.l10n.stats,
       _Tab.settings => context.l10n.settings,
       _Tab.more => context.l10n.plus_more_tabs,

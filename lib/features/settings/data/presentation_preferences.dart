@@ -4,7 +4,7 @@ enum ItemLayout { automatic, list, compact, grid, minimal }
 class PresentationPreferences {
   const PresentationPreferences._();
 
-  static const tabs = ['today', 'todos', 'plan', 'stats', 'settings','dates'];
+  static const tabs = ['today', 'todos', 'plan', 'stats', 'settings'];
 
   static List<String> normalizeOrder(Iterable<String> saved) =>
       <String>{...saved.where(tabs.contains), ...tabs}.toList();

@@ -10,6 +10,7 @@ const _files = 'files';
 const backupSettingKeys = {
   'accentColor',
   'plusFilterStyle',
+  // Retired module records are retained solely for data portability.
   'plusCollectionsV1',
   'plusCollectionTemplatesV1',
   'plusHiddenTabs',
@@ -167,6 +168,21 @@ class BackupArchive {
   }
 
   static String _packed(String value, Map<String, String> packed) {
+    if (value.startsWith('{') || value.startsWith('[')) {
+      try {
+        final decoded = jsonDecode(value);
+        if (decoded is Map || decoded is List) {
+          Object? visit(Object? v) => switch (v) {
+            Map() => v.map((k, item) => MapEntry(k, visit(item))),
+            List() => v.map(visit).toList(),
+            String() => _packed(v, packed),
+            _ => v,
+          };
+          final changed = jsonEncode(visit(decoded));
+          return changed == jsonEncode(decoded) ? value : changed;
+        }
+      } catch (_) {}
+    }
     final (path, rest) = _split(value);
     if (!_absolute(path) || !File(path).existsSync()) return value;
     final name = packed[path] ??= _nameFor(path, packed.values.toSet());
@@ -254,6 +270,21 @@ class BackupArchive {
   }
 
   static String _unpacked(String value, Map<String, String> placed) {
+    if (value.startsWith('{') || value.startsWith('[')) {
+      try {
+        final decoded = jsonDecode(value);
+        if (decoded is Map || decoded is List) {
+          Object? visit(Object? v) => switch (v) {
+            Map() => v.map((k, item) => MapEntry(k, visit(item))),
+            List() => v.map(visit).toList(),
+            String() => _unpacked(v, placed),
+            _ => v,
+          };
+          final changed = jsonEncode(visit(decoded));
+          return changed == jsonEncode(decoded) ? value : changed;
+        }
+      } catch (_) {}
+    }
     final (path, rest) = _split(value);
     final local = placed[path];
     return local == null ? value : '$local$rest';

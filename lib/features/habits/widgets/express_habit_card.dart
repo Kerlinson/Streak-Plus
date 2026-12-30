@@ -1,4 +1,3 @@
-import 'package:streak/features/rewards/rewards.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -111,7 +110,7 @@ class ExpressHabitCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       ScrollingText(
-                        rewardTitle(habit),
+                        habit.name,
                         style: ExpressType.headline.at(
                           17.5,
                           weight: 800,

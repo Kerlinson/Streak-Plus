@@ -1,5 +1,5 @@
+import 'dart:convert';
 import 'dart:io';
-import 'package:streak/features/dates/event.dart' as dates;
 import 'dart:math';
 import 'dart:ui' show PlatformDispatcher;
 
@@ -1085,22 +1085,24 @@ class NotificationService {
     }
   }
 
-  Future<void> scheduleEvent(dates.Event event) async {
-    if(!_ready)await initialize();
-    final ids=[for(var i=0;i<4;i++)ReminderSchedule.todoNotificationId('date:${event.id}:$i')];
+  /// Cancel only notifications from the retired countdown feature.
+  /// Old records stay in settings and backups, never rescheduled.
+  Future<void> cancelRetiredDateReminders() async {
+    if (!_ready) await initialize();
+    final ids = <int>[];
+    for (final row in LocalStore.setting<List>('plusDates', const [])) {
+      try {
+        final event = row is String ? jsonDecode(row) : row;
+        final id = event is Map ? event['id'] : null;
+        if (id is String && id.isNotEmpty) {
+          ids.addAll([for (var i = 0; i < 4; i++)
+            ReminderSchedule.todoNotificationId('date:$id:$i')]);
+        }
+      } catch (_) {
+        // A malformed legacy record must not affect active reminders.
+      }
+    }
     await _cancelMany(ids);
-    if(event.name.isEmpty||event.lead<0)return;
-    final threshold=DateTime.now().add(Duration(minutes:event.lead));
-    var n=event.index(threshold);
-    if(!event.occurrence(n).isAfter(threshold)){
-      if(event.mode==0)return;
-      n++;
-    }
-    for(var i=0;i<(event.mode==0?1:4);i++){
-      final at=event.occurrence(n+i);
-      await _zonedSchedule(ids[i],event.name,'${at.day}/${at.month}/${at.year}',tz.TZDateTime.from(at.subtract(Duration(minutes:event.lead)),tz.local),
-        const NotificationDetails(android:AndroidNotificationDetails(_channelId,_channelName,importance:Importance.high),iOS:DarwinNotificationDetails(),macOS:DarwinNotificationDetails()));
-    }
   }
 
   Future<void> _scheduleTodo(Todo todo) async {

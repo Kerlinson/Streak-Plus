@@ -1,4 +1,3 @@
-import 'package:streak/features/dates/dates_page.dart';
 import 'package:streak/services/desktop_window.dart';
 import 'dart:async';
 import 'dart:io';
@@ -130,7 +129,7 @@ Future<void> _startup() async {
   FocusService.listen();
   try {
     await NotificationService().initialize();
-    for(final event in readEvents().where((e)=>e.lead>=0)){await NotificationService().scheduleEvent(event);}
+    await NotificationService().cancelRetiredDateReminders();
   } catch (e, s) {
     debugPrint('Startup init (notifications/widget) failed: $e\n$s');
   }

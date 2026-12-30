@@ -11,7 +11,7 @@ void main() {
 
   test('navigation normalizes duplicates and unknown ids', () {
     expect(PresentationPreferences.normalizeOrder(['stats', 'bad', 'stats']),
-      ['stats', 'today', 'todos', 'plan', 'settings', 'dates']);
+      ['stats', 'today', 'todos', 'plan', 'settings']);
     expect(PresentationPreferences.layout('bad'), ItemLayout.automatic);
   });
 
@@ -27,7 +27,7 @@ void main() {
     settings.dispose();
     await coldStart();
     final saved = SettingsController();
-    expect(saved.visibleTabs, contains('dates'));
+    expect(saved.visibleTabs, isNot(contains('dates')));
     expect(saved.tabOrder.first, 'stats');
     expect(saved.initialTab, 'stats');
     expect(saved.tabVisible('settings'), isTrue);

@@ -43,16 +43,15 @@ void main() {
     expect(Rewards.load().balance(120), 40);
   });
 
-  test('achievement bonus only once even after reload', () async {
+  test('legacy achievement records no longer issue bonuses', () async {
     final book = Rewards.load()..enabled = true;
     final goal = <String, dynamic>{'name': 'Read', 'target': 3, 'price': 20};
     book.goals.add(goal);
-    expect(book.award(goal, 2), isFalse);
-    expect(book.award(goal, 3), isTrue);
+    expect(book.award(goal, 3), isFalse);
     await book.save();
     final next = Rewards.load();
-    expect(next.award(next.goals.single, 4), isFalse);
-    expect(next.balance(0), 20);
+    expect(next.goals.single['name'], 'Read');
+    expect(next.balance(0), 0);
   });
 
   testWidgets('empty selection disables bulk actions but keeps close', (tester) async {
@@ -78,8 +77,8 @@ void main() {
     expect(b.redeem(item,120,day),isFalse);
     expect(b.stock(item),1);
     await b.save();
-    await debitFocus('h',300,'session');
-    await debitFocus('h',300,'session');
+    await debitFocus('reward:a',300,'session');
+    await debitFocus('reward:a',300,'session');
     await coldStart();
     final saved = Rewards.load();
     expect(saved.allowance(saved.items.single),1500);
@@ -116,17 +115,17 @@ void main() {
     expect(restored.balance(100),60);
   });
 
-  test('independent achievement and reward settings persist', () async {
-    final b = Rewards.load()..enabled = false..achievementsEnabled = true;
+  test('legacy balances remain when rewards are disabled', () async {
+    final b = Rewards.load()..enabled = false;
     final goal = <String,dynamic>{'name':'Read','target':1,'price':5};
     b.goals.add(goal);
-    expect(b.award(goal,1),isTrue);
+    b.history.add({'name':'Read','delta':5,'day':'26-12-2026','habit':''});
+    expect(b.award(goal,1),isFalse);
     await b.save();
     await coldStart();
     final restored = Rewards.load();
     expect(restored.enabled,isFalse);
-    expect(restored.achievementsEnabled,isTrue);
-    restored.achievementsEnabled = false;
+    expect(restored.achievementsEnabled,isFalse);
     expect(await restored.save(),isTrue);
     expect(Rewards.load().balance(0),5);
   });
@@ -152,7 +151,7 @@ void main() {
     expect(find.text('Create reward'), findsOneWidget);
     await tester.tap(find.text('Create reward'));
     await tester.pumpAndSettle();
-    expect(find.text('No link'), findsWidgets);
+    expect(find.text('No link'), findsNothing);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Inventory'));

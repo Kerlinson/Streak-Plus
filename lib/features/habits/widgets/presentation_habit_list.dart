@@ -8,7 +8,6 @@ import 'package:streak/core/icons/habit_glyph.dart';
 import 'package:streak/core/utils/amount_format.dart';
 import 'package:streak/features/habits/data/habit.dart';
 import 'package:streak/features/habits/widgets/swipe_check.dart';
-import 'package:streak/features/rewards/rewards.dart';
 import 'package:streak/features/settings/data/presentation_preferences.dart';
 
 /// An optional presentation only. Completion and editing remain owned by HomePage.
@@ -90,7 +89,7 @@ class PresentationHabitList extends StatelessWidget {
     final icon = HabitGlyph(glyph: habit.icon, size: 25, color: tint);
     final check = Checkbox(value: done, activeColor: tint,
       onChanged: (_) => onToggle(habit));
-    final title = Text(rewardTitle(habit), maxLines: 2, overflow: TextOverflow.ellipsis,
+    final title = Text(habit.name, maxLines: 2, overflow: TextOverflow.ellipsis,
       style: Theme.of(context).textTheme.titleSmall);
     final amount = quant ? Text(
       habit.hasGoal ? '${formatAmount(count)} / ${formatAmount(habit.goalOn(day))} ${habit.unitLabel}'

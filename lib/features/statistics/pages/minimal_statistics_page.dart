@@ -1,4 +1,3 @@
-import 'package:streak/features/collections/library_page.dart';
 import 'package:streak/features/statistics/widgets/multi_stats_filter.dart';
 import 'package:streak/features/rewards/rewards_page.dart';
 import 'package:flutter/material.dart';
@@ -112,7 +111,7 @@ class _MinimalStatisticsPageState extends State<MinimalStatisticsPage> {
               icon: LucideIcons.chartColumn,
               title: context.l10n.no_data_yet,
               message: context.l10n.stats_empty,
-              action: const Column(mainAxisSize: MainAxisSize.min, children: [CollectionsLink(), RewardLinks()]),
+              action: const RewardLinks(),
             );
           }
 
@@ -133,7 +132,6 @@ class _MinimalStatisticsPageState extends State<MinimalStatisticsPage> {
                 children: spanned(context, [
                   MinimalTitle(title: context.l10n.statistics),
                   const RoomEntry(),
-              const CollectionsLink(),
               const RewardLinks(),
               MultiStatsFilter(habits: all,scope: _scope,
                 onChanged: (value) => setState(() => _scope = value)),

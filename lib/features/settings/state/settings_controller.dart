@@ -70,11 +70,12 @@ class SettingsController extends ChangeNotifier {
     _avatar = PhotoStyle.decode(LocalStore.setting('plusAvatar', ''));
     _appIcon = LocalStore.setting('appIcon', 0);
     _hiddenTabs = Set<String>.from(LocalStore.setting('plusHiddenTabs', const <String>[]))
-      ..remove('settings');
+      ..removeWhere((id) => id == 'settings' || !PresentationPreferences.tabs.contains(id));
     _tabOrder = PresentationPreferences.normalizeOrder(
       List<String>.from(LocalStore.setting('plusTabOrder', const <String>[])));
     _desktopScale = LocalStore.setting('plusDesktopScale', 0);
     _initialTab = LocalStore.setting('plusInitialTab', 'today');
+    if (!PresentationPreferences.tabs.contains(_initialTab)) _initialTab = 'today';
     _habitLayout = PresentationPreferences.layout(LocalStore.setting('plusHabitLayout', 'automatic'));
     _autoToday = LocalStore.setting('plusAutoToday', _habitLayout == ItemLayout.automatic);
     _todayLayoutShortcut = LocalStore.setting('plusTodayLayoutShortcut', true);
@@ -285,8 +286,7 @@ class SettingsController extends ChangeNotifier {
   String get initialTab => _initialTab;
   ItemLayout get habitLayout => _habitLayout;
   ItemLayout get todoLayout => _todoLayout;
-  bool _datesOn=LocalStore.setting('datesOn',false);
-  bool get customNavigation => _datesOn || _hiddenTabs.isNotEmpty ||
+  bool get customNavigation => _hiddenTabs.isNotEmpty ||
       _initialTab != 'today' ||
       _tabOrder.join(',') != PresentationPreferences.tabs.join(',');
 
@@ -295,7 +295,7 @@ class SettingsController extends ChangeNotifier {
     'plan' => planningEnabled,
     _ => PresentationPreferences.tabs.contains(tab),
   };
-  bool tabVisible(String tab) => tab=='dates'?_datesOn:tab == 'settings' || !_hiddenTabs.contains(tab);
+  bool tabVisible(String tab) => PresentationPreferences.tabs.contains(tab) && (tab == 'settings' || !_hiddenTabs.contains(tab));
   List<String> get visibleTabs => tabOrder.where((tab) => tabAvailable(tab) && tabVisible(tab)).toList();
 
   Future<void> setTabOrder(List<String> order) async {
@@ -311,8 +311,6 @@ class SettingsController extends ChangeNotifier {
   }
 
   Future<void> resetNavigation() async {
-    _datesOn=false;
-    await LocalStore.writeSetting('datesOn',false);
     _hiddenTabs.clear();
     _tabOrder = List.of(PresentationPreferences.tabs);
     _initialTab = 'today';
@@ -336,7 +334,6 @@ class SettingsController extends ChangeNotifier {
 
   Future<void> setTabVisible(String tab, bool visible) async {
     if (!PresentationPreferences.tabs.contains(tab) || tab == 'settings') return;
-    if(tab=='dates'){_datesOn=visible;await LocalStore.writeSetting('datesOn',visible);}
     if (visible) {
       _hiddenTabs.remove(tab);
     } else {
