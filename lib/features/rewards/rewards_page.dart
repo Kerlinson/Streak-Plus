@@ -1,3 +1,4 @@
+import 'milestones.dart';
 import 'package:streak/core/widgets/streak_filter.dart';
 import 'package:streak/features/habits/pages/period_widgets.dart';
 import 'package:streak/core/i18n/l10n.dart';
@@ -36,7 +37,7 @@ class RewardsTile extends StatelessWidget {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(tr(d,'Gamificação','Gamification'), style: Theme.of(d).textTheme.titleLarge),
             SwitchListTile(secondary: const Icon(LucideIcons.sofa),
-              title: Text(tr(d,'Minha sala','My room')), value: room,
+              title: Text(tr(d,'Meu quarto','My room')), value: room,
               onChanged: (v) => refresh(() => room = v)),
             SwitchListTile(secondary: const Icon(LucideIcons.gift),
               title: Text(tr(d,'Recompensas','Rewards')), value: rewards,
@@ -670,6 +671,7 @@ class _RewardsPageState extends State<RewardsPage> {
       body: SafeArea(child: AbsorbPointer(absorbing: busy, child: ListView(
         padding: const EdgeInsets.all(16), children: [
           if(goal && !history) const PeriodLink(awards:true),
+          if(goal && !history) MilestoneLink(stats.habits),
           if (!goal && !history) ListTile(leading: Icon(Icons.stars,color: Theme.of(context).colorScheme.primary),
             title: Text('$coins ${t("moedas disponíveis","available coins")}')),
           if (!history) ...[

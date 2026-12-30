@@ -1,3 +1,5 @@
+import 'dart:ui' show Color;
+import 'package:streak/features/habits/data/category.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -35,6 +37,7 @@ Future<void> _drop(
   List<Habit> habits, {
   required DateTime at,
   String stamp = '2026-03-03_10-00-00',
+  List<Category> categories = const [],
   List<Todo> todos = const [],
   Map<String, int>? changes,
   Map<String, int>? deleted,
@@ -53,6 +56,7 @@ Future<void> _drop(
     'cleared': ?cleared,
     'days': ?days,
     'habits': habits.map((h) => h.toMap()).toList(),
+    'categories': categories.map((c) => c.toMap()).toList(),
     'todos': todos.map((t) => t.toMap()).toList(),
     'settings': ?settings,
   };
@@ -513,6 +517,35 @@ void main() {
     });
   });
 
+  group('categories and photos', () {
+    Category category(String name) =>
+        Category(id: 'c1', name: name, color: const Color(0xFF34C759));
+
+    test('a category renamed here is not undone by the other device', () async {
+      final dir = await _folder();
+      await LocalStore.quietly(() => LocalStore.writeCategory(category('Work')));
+      await LocalStore.writeCategory(category('Job'));
+      await _drop(dir, [_run()],
+          at: DateTime(2026, 3, 3, 10), device: 'phone', categories: [category('Work')]);
+
+      await FolderSync.pull();
+
+      expect(LocalStore.readCategories().map((c) => c.name), ['Job']);
+    });
+
+    test('a category deleted here does not come back', () async {
+      final dir = await _folder();
+      await LocalStore.writeCategory(category('Work'));
+      await LocalStore.removeCategory('c1');
+      await _drop(dir, [_run()],
+          at: DateTime(2026, 3, 3, 10), device: 'phone', categories: [category('Work')]);
+
+      await FolderSync.pull();
+
+      expect(LocalStore.readCategories(), isEmpty);
+    });
+
+  });
   group('more than two devices', () {
     test('a copy that arrives late from a third device is still read', () async {
       final dir = await _folder();

@@ -166,7 +166,16 @@ class FolderSync {
     }
 
     for (final category in data.categories) {
-      await LocalStore.mergeCategory(category);
+      final id = category.id;
+      if (_buried(id, stamps[id])) continue;
+      final mine = LocalStore.category(id);
+      if (mine != null &&
+          (!_theirsNewer(stamps[id], id) || _same(mine.toMap(), category.toMap()))) {
+        continue;
+      }
+      if (!await LocalStore.mergeCategory(category)) continue;
+      brought++;
+      await _adopt(id, stamps[id]);
     }
     bool orphan(String habitId) =>
         LocalStore.habit(habitId) == null && LocalStore.deletedAt(habitId) != null;
@@ -227,6 +236,10 @@ class FolderSync {
     }
     if (LocalStore.todoTag(id) != null) {
       await LocalStore.removeTodoTag(id);
+      return true;
+    }
+    if (LocalStore.category(id) != null) {
+      await LocalStore.removeCategory(id);
       return true;
     }
     return false;

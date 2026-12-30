@@ -183,7 +183,7 @@ Future<bool> confirmReward(BuildContext c, Entry item, int balance) async {
       content: Text(balance < price
           ? tr(c, 'Saldo insuficiente. Disponível: $balance', 'Insufficient balance: $balance')
           : '${tr(c, "Recompensas", "Rewards")}  $balance → ${balance - price}\n'
-            '${tr(c, "Minha Sala permanece igual.", "Room balance stays the same.")}'),
+            '${tr(c, "O saldo do Meu quarto permanece igual.", "Room balance stays the same.")}'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(d, false),
           child: Text(MaterialLocalizations.of(d).cancelButtonLabel)),

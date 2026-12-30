@@ -111,7 +111,7 @@ class HabitStats {
     }
     final today = AppClock.today();
     for (final entry in habit.completions.values) {
-      if (entry.count < habit.effectiveTarget && !habit.isDoneEntry(entry)) {
+      if (!habit.countsInStats(entry)) {
         continue;
       }
       final date = parseDayKey(entry.date);
@@ -144,7 +144,11 @@ class HabitStats {
               : DateTime(day.year, day.month);
           if (key != period) {
             if (period != null) {
-              closed = inPeriod >= habit.targetFrequency ? closed + 1 : 0;
+              if (inPeriod >= habit.targetFrequency) {
+                closed++;
+              } else if (!habit.isPausedThrough(period, key.addDays(-1))) {
+                closed = 0;
+              }
             }
             period = key;
             inPeriod = 0;
@@ -152,6 +156,7 @@ class HabitStats {
           if (habit.isCompletedOn(day)) inPeriod++;
           run = closed + (inPeriod >= habit.targetFrequency ? 1 : 0);
         } else if (habit.isNeutralOn(day) ||
+            habit.isChanceDay(day) ||
             (daySpecific && !habit.isScheduledOn(day))) {
         } else if (daySpecific
             ? habit.isSatisfiedOn(day)
@@ -186,7 +191,9 @@ class HabitStats {
     if (!day.isAfter(habit.startedAt) && !habit.isCompletedOn(day)) {
       return false;
     }
-    return habit.isScheduledOn(day) && !habit.isNeutralOn(day);
+    return habit.isScheduledOn(day) &&
+        !habit.isNeutralOn(day) &&
+        !habit.isCoveredOn(day);
   }
 
   static ({int current, int best}) perfectStreakOf(
@@ -295,7 +302,7 @@ class HabitStats {
         continue;
       }
       for (final entry in habit.completions.values) {
-        if (entry.count < habit.effectiveTarget && !habit.isDoneEntry(entry)) {
+        if (!habit.countsInStats(entry)) {
           continue;
         }
         final date = parseDayKey(entry.date);
@@ -337,7 +344,11 @@ class HabitStats {
       final date = today.addDays(-i);
       for (final habit in habits) {
         if (date.isBefore(habit.startedAt)) continue;
-        if (!habit.isScheduledOn(date) || habit.isNeutralOn(date)) continue;
+        if (!habit.isScheduledOn(date) ||
+            habit.isNeutralOn(date) ||
+            habit.isCoveredOn(date)) {
+          continue;
+        }
         possible += habit.difficultyWeight;
         if (habit.isCompletedOn(date)) done += habit.difficultyWeight;
       }

@@ -122,6 +122,22 @@ void main() {
             d.dayKey: Completion(date: d.dayKey, hour: 8),
         };
 
+    test('a whole week off does not break a weekly streak', () {
+      final week = today.atMidnight.startOfWeek(DateTime.monday);
+      Habit off(int days) => _base(
+            completions: completed([week.addDays(-21), week.addDays(-7), today]),
+            vacations: [
+              VacationPeriod(
+                start: week.addDays(-14),
+                end: week.addDays(days - 15),
+              ),
+            ],
+          ).copyWith(interval: HabitInterval.weekly);
+      expect(off(7).currentStreak, 3);
+      expect(off(7).longestStreak, 3);
+      expect(off(6).currentStreak, 2);
+    });
+
     test('paused days do not break the daily streak', () {
       final done = [today, today.subtract(const Duration(days: 4))];
       final vac = VacationPeriod(

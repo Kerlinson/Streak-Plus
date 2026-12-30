@@ -458,18 +458,33 @@ class LocalStore {
     return result;
   }
 
-  static Future<void> writeCategory(Category category) =>
-      _categories.put(category.id, category.toJson());
+  static Future<void> writeCategory(Category category) async {
+    await _categories.put(category.id, category.toJson());
+    await _touch([category.id]);
+  }
 
-  static Future<void> removeCategory(String id) => _categories.delete(id);
+  static Category? category(String id) {
+    try {
+      final raw = _categories.get(id);
+      return raw is String ? Category.fromJson(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> removeCategory(String id) async {
+    await _categories.delete(id);
+    await _removed([id]);
+  }
 
   static String categoryKey(String name) => name.trim().toLowerCase();
 
-  static Future<void> mergeCategory(Category category) async {
+  static Future<bool> mergeCategory(Category category) async {
     final key = categoryKey(category.name);
     final taken = readCategories()
         .any((c) => c.id != category.id && categoryKey(c.name) == key);
     if (!taken) await writeCategory(category);
+    return !taken;
   }
 
   static Future<List<Category>> readCategoriesOnce() async {

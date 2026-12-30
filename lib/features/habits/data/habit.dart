@@ -624,6 +624,17 @@ class Habit {
     return isDoneEntry(entry!);
   }
 
+  bool countsInStats(Completion entry) =>
+      isDoneEntry(entry) || (!capsAmount && entry.count >= effectiveTarget);
+
+  bool isPausedThrough(DateTime start, DateTime end) {
+    if (vacations.isEmpty || end.isBefore(startedAt)) return false;
+    for (var day = start; !day.isAfter(end); day = day.addDays(1)) {
+      if (!isPausedOn(day)) return false;
+    }
+    return true;
+  }
+
   bool isDoneEntry(Completion entry) {
     if (acceptsZero && entry.count == 0 && entry.recordedZero) return true;
     if (!hasSubsteps) {
@@ -1037,8 +1048,13 @@ class Habit {
           streak++;
         }
         first = first.addDays(-7);
-        while (_countInRange(first, first.addDays(6)) >= targetFrequency) {
-          streak++;
+        while (true) {
+          final end = first.addDays(6);
+          if (_countInRange(first, end) >= targetFrequency) {
+            streak++;
+          } else if (!isPausedThrough(first, end)) {
+            break;
+          }
           first = first.addDays(-7);
         }
         return streak;
@@ -1053,8 +1069,11 @@ class Habit {
         while (true) {
           final end = DateTime(monthStart.year, monthStart.month + 1, 1)
               .addDays(-1);
-          if (_countInRange(monthStart, end) < targetFrequency) break;
-          streak++;
+          if (_countInRange(monthStart, end) >= targetFrequency) {
+            streak++;
+          } else if (!isPausedThrough(monthStart, end)) {
+            break;
+          }
           monthStart = DateTime(monthStart.year, monthStart.month - 1, 1);
         }
         return streak;
@@ -1172,7 +1191,7 @@ class Habit {
           if (_countInRange(start, start.addDays(6)) >=
               targetFrequency) {
             run++;
-          } else {
+          } else if (!isPausedThrough(start, start.addDays(6))) {
             run = 0;
           }
           if (run > best) best = run;
@@ -1190,7 +1209,7 @@ class Habit {
               .addDays(-1);
           if (_countInRange(start, mEnd) >= targetFrequency) {
             run++;
-          } else {
+          } else if (!isPausedThrough(start, mEnd)) {
             run = 0;
           }
           if (run > best) best = run;
