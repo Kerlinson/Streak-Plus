@@ -1,39 +1,23 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:streak/core/database/local_store.dart';
-import 'package:streak/core/extensions/date_extensions.dart';
-import 'package:streak/core/utils/cover_storage.dart';
 import 'package:streak/core/widgets/streak_filter.dart';
+import 'package:streak/features/statistics/widgets/year_heatmap.dart';
+import 'package:streak/features/statistics/widgets/stat_kit.dart';
 import 'library.dart';
-
-String _t(BuildContext c, String pt, String en) =>
-    Localizations.localeOf(c).languageCode == 'pt' ? pt : en;
-const _icons = [
-  Icons.sports_esports_outlined,
-  Icons.movie_outlined,
-  Icons.tv,
-  Icons.menu_book,
-  Icons.auto_stories,
-  Icons.live_tv,
-  Icons.school_outlined,
-  Icons.workspace_premium_outlined,
-  Icons.photo_album_outlined,
-  Icons.headphones,
-  Icons.podcasts,
-  Icons.collections_bookmark_outlined,
-];
+import 'library_editor.dart';
 
 class CollectionsLink extends StatelessWidget {
   const CollectionsLink({super.key});
   @override
   Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.only(bottom: 12),
     child: ListTile(
       leading: Icon(
         Icons.collections_bookmark_outlined,
         color: Theme.of(context).colorScheme.primary,
       ),
-      title: Text(_t(context, 'Coleções', 'Collections')),
+      title: Text(tr(context, 'Coleções', 'Collections')),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => Navigator.push(
         context,
@@ -50,38 +34,71 @@ class LibraryPage extends StatefulWidget {
 }
 
 class _LibraryPageState extends State<LibraryPage> {
-  late List<RecordData> shelves;
+  late List<RecordData> shelves, models;
   RecordData? shelf, item;
-  bool busy = false, grid = false, trash = false;
-  String query = '';
+  bool busy = false,
+      grid = false,
+      trash = false,
+      managing = false,
+      selecting = false,
+      allItems = false;
+  final selected = <RecordData>{};
   int filter = -1;
-  String t(String pt, String en) => _t(context, pt, en);
-  List<RecordData> get entries => rows(shelf!, 'items');
-  List<String> get states => [
-    t('Desejados', 'Wishlist'),
-    t('Em andamento', 'In progress'),
-    t('Pausados', 'Paused'),
-    t('Concluídos', 'Completed'),
-    t('Abandonados', 'Dropped'),
-  ];
-  String unit(RecordData s) => switch (s['unit']) {
-    'p' => t('páginas', 'pages'),
-    'ep' => t('episódios', 'episodes'),
-    'ch' => t('capítulos', 'chapters'),
-    'lesson' => t('aulas', 'lessons'),
-    _ => s['unit'],
-  };
-  String template(int i) => t(templates[i].$1, templates[i].$2);
+  int? year;
+  String query = '';
+  String t(String pt, String en) => tr(context, pt, en);
+  List<RecordData> decode(Object? data) =>
+      (jsonDecode(jsonEncode(data)) as List).cast<RecordData>();
   @override
   void initState() {
     super.initState();
-    shelves =
-        (jsonDecode(jsonEncode(LocalStore.setting<List>(libraryKey, const [])))
-                as List)
-            .cast<RecordData>();
+    shelves = decode(LocalStore.setting<List>(libraryKey, const []));
+    for (final s in shelves) migrateShelf(s);
+    models = decode(
+      LocalStore.setting<List>(templatesKey, [
+        for (int i = 0; i < templates.length; i++)
+          if (i != 11) shelfTemplate(newShelf(tName(i), i)),
+      ]),
+    );
   }
 
-  Future<void> save() async {
+  // initState cannot depend on Localizations. Localize defaults once in didChangeDependencies.
+  String tName(int i) => templates[i].$1;
+  bool localized = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!localized) {
+      localized = true;
+      if (LocalStore.setting<List?>(templatesKey, null) == null) {
+        models = [
+          for (int i = 0; i < templates.length; i++)
+            if (i != 11)
+              shelfTemplate(newShelf(t(templates[i].$1, templates[i].$2), i)),
+        ];
+        if (Localizations.localeOf(context).languageCode != 'pt') {
+          for (final m in models) {
+            m['fields'] = fields(m)
+                .map(
+                  (f) => {
+                    ...f,
+                    'name': switch (f['name']) {
+                      'Autor' => 'Author',
+                      'Instituição' => 'Institution',
+                      'Carga horária' => 'Course hours',
+                      'Técnica' => 'Technique',
+                      _ => f['name'],
+                    },
+                  },
+                )
+                .toList();
+          }
+        }
+      }
+    }
+  }
+
+  Future<void> save({String? undo, String? message}) async {
     if (!mounted) return;
     setState(() => busy = true);
     try {
@@ -89,6 +106,31 @@ class _LibraryPageState extends State<LibraryPage> {
         libraryKey,
         jsonDecode(jsonEncode(shelves)),
       );
+      await LocalStore.writeSetting(
+        templatesKey,
+        jsonDecode(jsonEncode(models)),
+      );
+      if (mounted && message != null)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            action: undo == null
+                ? null
+                : SnackBarAction(
+                    label: t('Desfazer', 'Undo'),
+                    onPressed: () async {
+                      if (busy) return;
+                      final data = jsonDecode(undo) as Map;
+                      setState(() {
+                        shelves = (data['shelves'] as List).cast<RecordData>();
+                        models = (data['models'] as List).cast<RecordData>();
+                        resetNavigation();
+                      });
+                      await save();
+                    },
+                  ),
+          ),
+        );
     } catch (_) {
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
@@ -96,7 +138,10 @@ class _LibraryPageState extends State<LibraryPage> {
             content: Text(
               t('Falha ao salvar. Tente novamente.', 'Save failed. Try again.'),
             ),
-            action: SnackBarAction(label: t('Salvar', 'Save'), onPressed: save),
+            action: SnackBarAction(
+              label: t('Salvar', 'Save'),
+              onPressed: () => save(),
+            ),
           ),
         );
     } finally {
@@ -104,753 +149,1711 @@ class _LibraryPageState extends State<LibraryPage> {
     }
   }
 
-  void back() {
-    if (item == null && shelf == null) {
-      Navigator.pop(context);
-      return;
-    }
-    setState(() {
-      if (item != null) {
-        item = null;
-        return;
-      }
-      shelf = null;
-      filter = -1;
-      query = '';
-      trash = false;
-    });
+  String snapshot() => jsonEncode({'shelves': shelves, 'models': models});
+  void resetNavigation() {
+    shelf = null;
+    item = null;
+    allItems = false;
+    managing = false;
+    selecting = false;
+    selected.clear();
+    trash = false;
+    filter = -1;
+    year = null;
+    query = '';
+    grid = false;
   }
 
-  Future<void> create() async {
-    final type = await showModalBottomSheet<int>(
+  void back() {
+    if (selecting) {
+      setState(() {
+        selected.clear();
+        selecting = false;
+      });
+      return;
+    }
+    if (item != null) {
+      setState(() => item = null);
+      return;
+    }
+    if (shelf != null || allItems || managing || trash) {
+      setState(resetNavigation);
+      return;
+    }
+    Navigator.pop(context);
+  }
+
+  List<RecordData> get liveShelves =>
+      shelves.where((s) => s['trash'] != true).toList();
+  RecordData owner(RecordData e) =>
+      shelves.firstWhere((s) => rows(s, 'items').contains(e));
+  List<RecordData> get availableEntries => shelf != null
+      ? rows(shelf!, 'items')
+      : liveShelves.expand((s) => rows(s, 'items')).toList();
+  bool get top => shelf == null && !allItems;
+  List<RecordData> visible() {
+    return (top ? shelves : availableEntries).where((e) {
+      if ((e['trash'] == true) != trash) return false;
+      if (!top) {
+        final s = owner(e);
+        if (filter >= 0 && (isRecord(s) || number(e, 'state') != filter))
+          return false;
+        if (year != null &&
+            readDate(isRecord(s) ? e['recordDate'] : firstDate(e))?.year !=
+                year)
+          return false;
+      }
+      return (e['title'] as String? ?? '').toLowerCase().contains(query);
+    }).toList();
+  }
+
+  Future<void> configure({RecordData? original, RecordData? model}) async {
+    final initial =
+        original ??
+        (model == null
+            ? newShelf('', 11)
+            : {...copyRecord(model), 'items': <RecordData>[]});
+    final answer = await Navigator.push<RecordData>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CollectionEditor(
+          initial: initial,
+          available: shelves
+              .where((s) => s != original && s['trash'] != true)
+              .toList(),
+          models: models,
+          editing: original != null,
+        ),
+      ),
+    );
+    if (!mounted || answer == null) return;
+    final edited = answer['shelf'] as RecordData;
+    if (original != null &&
+        (mode(original) != mode(edited) ||
+            original['unit'] != edited['unit']) &&
+        rows(original, 'items').any((e) => number(e, 'progress') > 0)) {
+      final ok = await confirm(
+        t('Alterar acompanhamento?', 'Change tracking?'),
+        t(
+          'O progresso numérico será reiniciado. As imagens, campos e datas serão mantidos.',
+          'Numeric progress will reset. Images, fields and dates are kept.',
+        ),
+      );
+      if (!ok || !mounted) return;
+    }
+    final before = snapshot();
+    if (original != null) {
+      final existing = rows(original, 'items');
+      for (final e in existing) moveItem(e, original, edited);
+      edited['items'] = existing;
+      original
+        ..clear()
+        ..addAll(edited);
+    } else {
+      shelves.add(edited);
+    }
+    final saved = original ?? edited;
+    if (answer['saveModel'] == true) {
+      final model = shelfTemplate(copyRecord(saved));
+      final i = models.indexWhere(
+        (x) =>
+            x['title'].toString().toLowerCase() ==
+            model['title'].toString().toLowerCase(),
+      );
+      if (i < 0)
+        models.add(model);
+      else
+        models[i] = model;
+    }
+    setState(() {
+      managing = false;
+      shelf = saved;
+      item = null;
+      allItems = false;
+      filter = -1;
+      year = null;
+      query = '';
+      trash = false;
+      grid = saved['layout'] == 'grid';
+    });
+    await save(undo: before, message: t('Coleção salva', 'Collection saved'));
+  }
+
+  Future<void> editItem(RecordData s, [RecordData? original]) async {
+    final fresh = original == null;
+    final data = fresh ? newItem() : original;
+    if (fresh && isRecord(s)) data['recordDate'] = dateKey(collectionToday);
+    final updated = await Navigator.push<RecordData>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CollectionItemEditor(initial: data, shelf: s),
+      ),
+    );
+    if (updated == null || !mounted) return;
+    final before = snapshot();
+    if (fresh) {
+      rows(s, 'items').add(updated);
+      item = updated;
+    } else {
+      original
+        ..clear()
+        ..addAll(updated);
+      item = original;
+    }
+    setState(() {
+      shelf = s;
+      allItems = false;
+      filter = -1;
+      year = null;
+      query = '';
+    });
+    await save(undo: before, message: t('Item salvo', 'Item saved'));
+  }
+
+  Future<bool> confirm(String title, String body) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(title),
+          content: Text(body),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(t('Cancelar', 'Cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(t('Confirmar', 'Confirm')),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+  Future<void> deleteShelf(RecordData s) async {
+    final choices = liveShelves.where((c) => c != s).toList();
+    final n = rows(s, 'items').where((e) => e['trash'] != true).length;
+    final dest = await showDialog<int>(
       context: context,
-      showDragHandle: true,
-      builder: (c) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            ListTile(
-              title: Text(
-                t('Criar coleção', 'New collection'),
-                style: Theme.of(c).textTheme.titleLarge,
+      builder: (c) => SimpleDialog(
+        title: Text(t('Excluir coleção', 'Delete collection')),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Text('${s['title']} · $n ' + t('itens', 'items')),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(c, -1),
+            child: Text(
+              t(
+                'Mover coleção e itens para a lixeira',
+                'Move collection and items to trash',
               ),
             ),
-            for (int i = 0; i < templates.length; i++)
-              ListTile(
-                leading: Icon(_icons[i]),
-                title: Text(template(i)),
-                onTap: () => Navigator.pop(c, i),
+          ),
+          if (n > 0)
+            for (int i = 0; i < choices.length; i++)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(c, i),
+                child: Text(
+                  t('Mover itens para ', 'Move items to ') +
+                      choices[i]['title'],
+                ),
               ),
+        ],
+      ),
+    );
+    if (dest == null || !mounted) return;
+    final before = snapshot();
+    if (dest >= 0) {
+      final to = choices[dest];
+      final moved = rows(s, 'items').where((e) => e['trash'] != true).toList();
+      for (final e in moved) {
+        moveItem(e, s, to);
+        rows(to, 'items').add(e);
+        rows(s, 'items').remove(e);
+      }
+    }
+    s['trash'] = true;
+    setState(resetNavigation);
+    await save(
+      undo: before,
+      message: t('Coleção excluída', 'Collection deleted'),
+    );
+  }
+
+  Future<void> deleteModel(RecordData m) async {
+    if (!await confirm(
+          t('Excluir modelo?', 'Delete template?'),
+          t(
+            'As coleções criadas com ele permanecerão.',
+            'Collections created from it will remain.',
+          ),
+        ) ||
+        !mounted)
+      return;
+    final before = snapshot();
+    models.remove(m);
+    await save(undo: before, message: t('Modelo excluído', 'Template deleted'));
+  }
+
+  void restoreDefaults() {
+    final before = snapshot();
+    for (int i = 0; i < templates.length; i++) {
+      if (i == 11) continue;
+      final name = t(templates[i].$1, templates[i].$2);
+      if (!models.any((m) => m['title'] == name))
+        models.add(shelfTemplate(newShelf(name, i)));
+    }
+    save(undo: before, message: t('Modelos restaurados', 'Templates restored'));
+  }
+
+  Future<void> bulk(int action) async {
+    final targets = selected.toList();
+    if (targets.isEmpty) return;
+    final before = snapshot();
+    if (action == 0) {
+      if (!await confirm(
+            t('Excluir itens?', 'Delete items?'),
+            t(
+              'Os itens serão enviados para a lixeira.',
+              'Items will be sent to trash.',
+            ),
+          ) ||
+          !mounted)
+        return;
+      for (final e in targets) e['trash'] = true;
+    } else if (action == 1) {
+      final dest = await showDialog<RecordData>(
+        context: context,
+        builder: (c) => SimpleDialog(
+          title: Text(t('Mover para coleção', 'Move to collection')),
+          children: [
+            for (final s in liveShelves)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(c, s),
+                child: Text(s['title']),
+              ),
+          ],
+        ),
+      );
+      if (dest == null || !mounted) return;
+      for (final e in targets) {
+        final from = owner(e);
+        if (from != dest) {
+          moveItem(e, from, dest);
+          rows(from, 'items').remove(e);
+          rows(dest, 'items').add(e);
+        }
+      }
+    } else {
+      final st = await showDialog<int>(
+        context: context,
+        builder: (c) => SimpleDialog(
+          title: Text(t('Alterar situação', 'Change status')),
+          children: [
+            for (int i = 0; i < 5; i++)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(c, i),
+                child: Text(itemStates(context, newShelf('', 11))[i]),
+              ),
+          ],
+        ),
+      );
+      if (st == null || !mounted) return;
+      for (final e in targets) {
+        if (!isRecord(owner(e))) setItemState(e, st);
+      }
+    }
+    setState(() {
+      selecting = false;
+      selected.clear();
+    });
+    await save(undo: before, message: t('Itens atualizados', 'Items updated'));
+  }
+
+  Future<void> progress(RecordData e, int n) async {
+    final before = snapshot();
+    try {
+      setProgress(e, n);
+    } catch (_) {
+      return;
+    }
+    await save(
+      undo: before,
+      message: t('Progresso atualizado', 'Progress updated'),
+    );
+  }
+
+  Future<void> changeState(RecordData e, int st) async {
+    final before = snapshot();
+    try {
+      setItemState(e, st);
+    } catch (_) {
+      return;
+    }
+    await save(undo: before, message: stateLabel(context, owner(e), e));
+  }
+
+  Future<void> repeat(RecordData e) async {
+    if (number(e, 'state') != 3 && number(e, 'progress') > 0) {
+      if (!await confirm(
+            t('Reiniciar progresso?', 'Reset progress?'),
+            t(
+              'O progresso atual voltará a zero e a primeira conclusão será mantida.',
+              'Current progress returns to zero and first completion is kept.',
+            ),
+          ) ||
+          !mounted)
+        return;
+    }
+    final before = snapshot();
+    if (startRepeat(e))
+      await save(
+        undo: before,
+        message: t('Repetição iniciada', 'Repeat started'),
+      );
+  }
+
+  Future<void> repeatCount(RecordData e, int d) async {
+    final before = snapshot();
+    adjustRepeat(e, d);
+    await save(
+      undo: before,
+      message: t('Contagem atualizada', 'Count updated'),
+    );
+  }
+
+  Future<void> directProgress(RecordData e) async {
+    int? n = number(e, 'progress');
+    final total = number(e, 'total');
+    final value = await showDialog<int>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, update) => AlertDialog(
+          title: Text(t('Atualizar progresso', 'Update progress')),
+          content: TextFormField(
+            initialValue: '$n',
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            onChanged: (v) => update(() => n = int.tryParse(v)),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: Text(t('Cancelar', 'Cancel')),
+            ),
+            FilledButton(
+              onPressed: n != null && n! >= 0 && (total == 0 || n! <= total)
+                  ? () => Navigator.pop(c, n)
+                  : null,
+              child: Text(t('Salvar', 'Save')),
+            ),
           ],
         ),
       ),
     );
-    if (type != null && mounted)
-      await edit(
-        true,
-        newShelf(type == templates.length - 1 ? '' : template(type), type),
-        true,
-      );
+    if (value != null && mounted) await progress(e, value);
   }
 
-  Future<void> edit(bool group, RecordData original, bool fresh) async {
-    final d = jsonDecode(jsonEncode(original)) as RecordData;
-    final key = GlobalKey<FormState>();
-    bool picking = false;
-    final ok = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (c) => StatefulBuilder(
-          builder: (c, update) {
-            Widget field(
-              String k,
-              String label, {
-              bool numeric = false,
-              int lines = 1,
-            }) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: TextFormField(
-                initialValue: d[k]?.toString() ?? '',
-                maxLines: lines,
-                decoration: InputDecoration(
-                  labelText: label,
-                  border: const OutlineInputBorder(),
-                ),
-                keyboardType: numeric ? TextInputType.number : null,
-                validator: (v) {
-                  final value = v?.trim() ?? '';
-                  if (k == 'title' && value.isEmpty)
-                    return t('Digite o título', 'Enter a title');
-                  if (numeric && value.isNotEmpty) {
-                    final n = int.tryParse(value);
-                    if (n == null ||
-                        n < 0 ||
-                        k == 'rating' && n > 10 ||
-                        k == 'total' && n > 0 && n < number(d, 'progress'))
-                      return t('Confira o valor', 'Check the value');
-                  }
-                  return null;
-                },
-                onSaved: (v) {
-                  d[k] = numeric ? int.tryParse(v ?? '') : v?.trim();
-                },
-              ),
-            );
-            return Scaffold(
-              appBar: AppBar(
-                title: Text(
-                  group ? t('Coleção', 'Collection') : t('Item', 'Item'),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: picking
-                        ? null
-                        : () {
-                            if (!key.currentState!.validate()) return;
-                            key.currentState!.save();
-                            Navigator.pop(c, true);
-                          },
-                    child: Text(t('Salvar', 'Save')),
-                  ),
-                ],
-              ),
-              body: SafeArea(
-                child: Form(
-                  key: key,
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      field('title', t('Título', 'Title')),
-                      if (group) ...[
-                        field(
-                          'unit',
-                          t(
-                            'Unidade de progresso (opcional)',
-                            'Progress unit (optional)',
-                          ),
-                        ),
-                        field(
-                          'extra',
-                          t(
-                            'Campos adicionais separados por vírgula',
-                            'Extra fields separated by commas',
-                          ),
-                          lines: 2,
-                        ),
-                      ] else ...[
-                        if (unit(shelf!).isNotEmpty)
-                          field(
-                            'total',
-                            t(
-                                  'Total (0 se desconhecido)',
-                                  'Total (0 if unknown)',
-                                ) +
-                                ' · ' +
-                                unit(shelf!),
-                            numeric: true,
-                          ),
-                        if (shelf!['type'] == 0)
-                          field('platform', t('Plataforma', 'Platform')),
-                        field(
-                          'rating',
-                          t('Nota de 0 a 10', 'Rating from 0 to 10'),
-                          numeric: true,
-                        ),
-                        field('tags', t('Etiquetas', 'Tags')),
-                        for (final k in (shelf!['fields'] as List))
-                          field('extra:$k', k),
-                      ],
-                      field(
-                        'notes',
-                        t('Notas pessoais', 'Personal notes'),
-                        lines: 3,
-                      ),
-                      ListTile(
-                        leading: cover(d, number(group ? d : shelf!, 'type')),
-                        title: Text(t('Escolher capa', 'Choose cover')),
-                        trailing: d['cover'] == null
-                            ? null
-                            : IconButton(
-                                tooltip: t('Remover capa', 'Remove cover'),
-                                icon: const Icon(Icons.close),
-                                onPressed: () =>
-                                    update(() => d.remove('cover')),
-                              ),
-                        onTap: picking
-                            ? null
-                            : () async {
-                                update(() => picking = true);
-                                try {
-                                  final path = await CoverStorage.store(
-                                    folder: 'collections',
-                                  );
-                                  if (path != null) d['cover'] = path;
-                                } catch (_) {
-                                  if (c.mounted)
-                                    ScaffoldMessenger.of(c).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          t(
-                                            'Não foi possível abrir a imagem',
-                                            'Could not load image',
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                } finally {
-                                  if (c.mounted) update(() => picking = false);
-                                }
-                              },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
+  Widget controls(RecordData s, RecordData e, {bool compact = false}) {
+    final n = number(e, 'progress'),
+        total = number(e, 'total'),
+        st = number(e, 'state');
+    if (isRecord(s)) return const SizedBox.shrink();
+    if (!isCount(s)) {
+      if (st == 3 && !repeatable(s)) return const SizedBox.shrink();
+      return FilledButton.tonal(
+        onPressed: busy
+            ? null
+            : st == 3
+            ? () => repeat(e)
+            : () => changeState(e, st == 1 ? 3 : 1),
+        child: Text(
+          st == 3
+              ? t('Começar novamente', 'Start again')
+              : st == 1
+              ? (number(s, 'type') == 0
+                    ? t('Zerar', 'Finish')
+                    : t('Concluir', 'Complete'))
+              : st == 2
+              ? t('Retomar', 'Resume')
+              : t('Começar', 'Start'),
         ),
-      ),
-    );
-    if (ok != true || !mounted) return;
-    if (group) {
-      d['fields'] = (d['extra'] as String)
-          .split(',')
-          .map((x) => x.trim())
-          .where((x) => x.isNotEmpty)
-          .toSet()
-          .toList();
+      );
     }
-    original
-      ..clear()
-      ..addAll(d);
-    if (fresh) {
-      if (group) {
-        shelves.add(original);
-        shelf = original;
-      } else {
-        entries.add(original);
-        item = original;
-        filter = -1;
-        query = '';
-      }
-    }
-    await save();
-  }
-
-  Widget cover(RecordData d, int type) {
-    final String? path = d['cover'];
-    final fallback = Icon(
-      _icons[type],
-      size: 30,
-      color: Theme.of(context).colorScheme.primary,
-    );
-    if (path == null) return fallback;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      child: Image.file(
-        File(path),
-        width: 46,
-        height: 54,
-        cacheWidth: 140,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => fallback,
-      ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton.filledTonal(
+          tooltip: t('Diminuir', 'Decrease'),
+          onPressed: busy || n <= 0 ? null : () => progress(e, n - 1),
+          icon: const Icon(Icons.remove),
+        ),
+        TextButton(
+          onPressed: busy ? null : () => directProgress(e),
+          child: Text(
+            '$n / ${total == 0 ? '∞' : total}',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        IconButton.filledTonal(
+          tooltip: t('Aumentar', 'Increase'),
+          onPressed: busy || st == 3 || total > 0 && n >= total
+              ? null
+              : () => progress(e, n + 1),
+          icon: const Icon(Icons.add),
+        ),
+      ],
     );
   }
 
-  Future<void> log() async {
-    final e = item!;
-    final u = unit(shelf!);
-    final total = number(e, 'total');
-    final before = number(e, 'progress');
-    var progress = before.toString(), minutes = '', day = AppClock.today();
-    bool finish = false;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => StatefulBuilder(
-        builder: (c, update) {
-          final n = int.tryParse(progress) ?? -1;
-          final m = minutes.isEmpty ? 0 : int.tryParse(minutes) ?? -1;
-          final valid =
-              n >= 0 &&
-              m >= 0 &&
-              (total == 0 || n <= total) &&
-              (n != before || m > 0 || finish);
-          return AlertDialog(
-            title: Text(t('Registrar atividade', 'Log activity')),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextButton(
-                    onPressed: () async {
-                      final picked = await showDatePicker(
-                        context: c,
-                        firstDate: DateTime(1900),
-                        initialDate: day,
-                        lastDate: AppClock.today(),
-                      );
-                      if (c.mounted && picked != null)
-                        update(() => day = picked);
-                    },
-                    child: Text(
-                      MaterialLocalizations.of(c).formatMediumDate(day),
-                    ),
-                  ),
-                  if (u.isNotEmpty)
-                    TextFormField(
-                      initialValue: progress,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: t('Progresso atual', 'Current progress'),
-                        suffixText: total == 0 ? u : '/ $total $u',
+  Widget meter(RecordData s, RecordData e) =>
+      isCount(s) && number(e, 'total') > 0
+      ? Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: LinearProgressIndicator(
+            borderRadius: BorderRadius.circular(8),
+            value: (number(e, 'progress') / number(e, 'total'))
+                .clamp(0.0, 1.0)
+                .toDouble(),
+            color: shelfColor(context, s),
+          ),
+        )
+      : const SizedBox.shrink();
+  String displayDate(Object? raw) {
+    final d = readDate(raw);
+    return d == null
+        ? '—'
+        : MaterialLocalizations.of(context).formatMediumDate(d);
+  }
+
+  Widget detail(RecordData s, RecordData e) {
+    final theme = Theme.of(context);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      children: [
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (e['cover'] != null)
+                InkWell(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => Scaffold(
+                        appBar: AppBar(title: Text(e['title'])),
+                        body: Center(
+                          child: InteractiveViewer(
+                            child: LibraryCover(
+                              data: e,
+                              shelf: s,
+                              width: double.infinity,
+                              height: double.infinity,
+                              contain: true,
+                            ),
+                          ),
+                        ),
                       ),
-                      onChanged: (v) => update(() => progress = v),
                     ),
-                  TextField(
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: t('Minutos desta sessão', 'Session minutes'),
+                  ),
+                  child: LibraryCover(
+                    data: e,
+                    shelf: s,
+                    width: double.infinity,
+                    height: 240,
+                    contain: isRecord(s),
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        if (e['cover'] == null)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 12),
+                            child: LibraryCover(data: e, shelf: s),
+                          ),
+                        Expanded(
+                          child: Text(
+                            e['title'],
+                            style: theme.textTheme.headlineSmall,
+                          ),
+                        ),
+                      ],
                     ),
-                    onChanged: (v) => update(() => minutes = v),
-                  ),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: finish || total > 0 && n == total,
-                    title: Text(t('Concluir', 'Finish')),
-                    onChanged: (v) => update(() => finish = v!),
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(c),
-                child: Text(t('Cancelar', 'Cancel')),
-              ),
-              FilledButton(
-                onPressed: valid ? () => Navigator.pop(c, true) : null,
-                child: Text(t('Salvar', 'Save')),
+                    if (!isRecord(s)) ...[
+                      const SizedBox(height: 16),
+                      DropdownButtonFormField<int>(
+                        initialValue: number(e, 'state'),
+                        key: ValueKey(number(e, 'state')),
+                        decoration: InputDecoration(
+                          labelText: t('Situação', 'Status'),
+                          border: const OutlineInputBorder(),
+                        ),
+                        items: [
+                          for (int i = 0; i < 5; i++)
+                            DropdownMenuItem(
+                              value: i,
+                              child: Text(itemStates(context, s)[i]),
+                            ),
+                        ],
+                        onChanged: busy ? null : (v) => changeState(e, v!),
+                      ),
+                      const SizedBox(height: 20),
+                      if (isCount(s))
+                        Text(
+                          t('Progresso', 'Progress') +
+                              ' · ' +
+                              unitLabel(context, s),
+                          style: theme.textTheme.titleSmall,
+                        ),
+                      if (isCount(s) || number(e, 'state') != 3)
+                        Center(child: controls(s, e)),
+                      meter(s, e),
+                      if (isCount(s) && number(e, 'state') != 3)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: OutlinedButton(
+                            onPressed: busy ? null : () => changeState(e, 3),
+                            child: Text(t('Concluir', 'Complete')),
+                          ),
+                        ),
+                      if (repeatable(s)) ...[
+                        const SizedBox(height: 20),
+                        const Divider(),
+                        const SizedBox(height: 12),
+                        Text(
+                          repetitionLabel(context, s),
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 10,
+                          runSpacing: 8,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton.filledTonal(
+                                  tooltip: t(
+                                    'Diminuir contagem',
+                                    'Decrease count',
+                                  ),
+                                  onPressed:
+                                      busy ||
+                                          repeatDates(e).length <=
+                                              (e['repeating'] == true ? 1 : 0)
+                                      ? null
+                                      : () => repeatCount(e, -1),
+                                  icon: const Icon(Icons.remove),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  child: Text(
+                                    '${repeatDates(e).length}',
+                                    style: theme.textTheme.titleLarge,
+                                  ),
+                                ),
+                                IconButton.filledTonal(
+                                  tooltip: t(
+                                    'Aumentar contagem',
+                                    'Increase count',
+                                  ),
+                                  onPressed: busy || firstDate(e) == null
+                                      ? null
+                                      : () => repeatCount(e, 1),
+                                  icon: const Icon(Icons.add),
+                                ),
+                              ],
+                            ),
+                            FilledButton(
+                              onPressed:
+                                  busy ||
+                                      firstDate(e) == null ||
+                                      e['repeating'] == true
+                                  ? null
+                                  : () => repeat(e),
+                              child: Text(
+                                e['repeating'] == true
+                                    ? t('Em repetição', 'Repeating')
+                                    : t('Começar', 'Start'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ],
+                ),
               ),
             ],
-          );
-        },
-      ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [
+                if (isRecord(s))
+                  ListTile(
+                    title: Text(t('Data', 'Date')),
+                    trailing: Text(displayDate(e['recordDate'])),
+                  )
+                else ...[
+                  ListTile(
+                    title: Text(t('Começou', 'Started')),
+                    trailing: Text(displayDate(startDate(e))),
+                  ),
+                  ListTile(
+                    title: Text(
+                      repeatable(s)
+                          ? t('Primeira conclusão', 'First completion')
+                          : t('Finalizou', 'Finished'),
+                    ),
+                    trailing: Text(displayDate(firstDate(e))),
+                  ),
+                ],
+                for (final f in fields(s))
+                  if ((e['extra:${f['name']}'] ?? '').toString().isNotEmpty)
+                    ListTile(
+                      title: Text(f['name']),
+                      subtitle: Text(
+                        f['type'] == 'date'
+                            ? displayDate(e['extra:${f['name']}'])
+                            : e['extra:${f['name']}'].toString(),
+                      ),
+                    ),
+                if (e['platform'] != null && e['platform'] != '')
+                  ListTile(
+                    title: Text(t('Plataforma', 'Platform')),
+                    subtitle: Text(e['platform']),
+                  ),
+                for (final k in e.keys.where(
+                  (k) =>
+                      k.startsWith('extra:') &&
+                      !fields(s).any((f) => f['name'] == k.substring(6)),
+                ))
+                  if ((e[k] ?? '').toString().isNotEmpty)
+                    ListTile(
+                      title: Text(k.substring(6)),
+                      subtitle: Text(e[k].toString()),
+                    ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        OutlinedButton.icon(
+          onPressed: busy ? null : () => editItem(s, e),
+          icon: const Icon(Icons.edit_outlined),
+          label: Text(t('Editar', 'Edit')),
+        ),
+      ],
     );
-    if (ok != true || !mounted) return;
-    logSession(
-      e,
-      date: day.dayKey,
-      minutes: int.tryParse(minutes) ?? 0,
-      progress: int.parse(progress),
-      finish: finish,
-    );
-    filter = -1;
-    await save();
   }
 
-  String duration(int m) => '${m ~/ 60}h ${m % 60}min';
-  void stats() {
-    final data = item != null
-        ? [item!]
-        : shelf != null
-        ? entries.where((e) => e['trash'] != true).toList()
-        : shelves
-              .where((s) => s['trash'] != true)
-              .expand((s) => rows(s, 'items'))
-              .where((e) => e['trash'] != true)
-              .toList();
-    int days = 0;
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (c) => StatefulBuilder(
-        builder: (c, update) {
-          final st = CollectionStats(
-            data,
-            since: days == 0 ? null : AppClock.today().addDays(1 - days),
-          );
-          final dates = st.daily.keys.toList()..sort();
-          return SafeArea(
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text(
-                  t('Estatísticas', 'Statistics'),
-                  style: Theme.of(c).textTheme.headlineSmall,
-                ),
-                Wrap(
-                  spacing: 8,
+  void openShelf(RecordData s) {
+    setState(() {
+      shelf = s;
+      allItems = false;
+      grid = s['layout'] == 'grid';
+      query = '';
+      filter = -1;
+      year = null;
+      trash = false;
+    });
+  }
+
+  Widget entryCard(RecordData e, {bool tileGrid = false}) {
+    final s = owner(e), chosen = selected.contains(e);
+    void open() {
+      if (selecting) {
+        setState(() => chosen ? selected.remove(e) : selected.add(e));
+      } else if (!trash) {
+        setState(() => item = e);
+      }
+    }
+
+    final info = isRecord(s)
+        ? displayDate(e['recordDate'])
+        : stateLabel(context, s, e) +
+              (repeatDates(e).isNotEmpty && repeatable(s)
+                  ? ' · ${repeatDates(e).length} ' +
+                        repetitionLabel(context, s).toLowerCase()
+                  : '');
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          e['title'],
+          style: Theme.of(context).textTheme.titleMedium,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        if (allItems || top)
+          Text(s['title'], style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 4),
+        Text(info, style: Theme.of(context).textTheme.bodySmall),
+        meter(s, e),
+      ],
+    );
+    if (tileGrid)
+      return Card(
+        clipBehavior: Clip.antiAlias,
+        color: chosen ? Theme.of(context).colorScheme.secondaryContainer : null,
+        child: InkWell(
+          onTap: open,
+          onLongPress: trash || top
+              ? null
+              : () => setState(() {
+                  selecting = true;
+                  selected.add(e);
+                }),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    for (final n in [7, 30, 365, 0])
-                      StreakFilter(
-                        label: Text(n == 0 ? t('Tudo', 'All') : '$n d'),
-                        selected: days == n,
-                        onSelected: (_) => update(() => days = n),
+                    LibraryCover(
+                      data: e,
+                      shelf: s,
+                      width: double.infinity,
+                      height: double.infinity,
+                    ),
+                    if (selecting)
+                      Positioned(
+                        top: 4,
+                        right: 4,
+                        child: Checkbox(
+                          value: chosen,
+                          onChanged: (_) => open(),
+                        ),
                       ),
                   ],
                 ),
-                for (final (label, value) in [
-                  (t('Tempo registrado', 'Logged time'), duration(st.minutes)),
-                  (t('Sessões', 'Sessions'), st.sessions),
-                  (t('Dias ativos', 'Active days'), dates.length),
-                  (t('Itens concluídos', 'Distinct completions'), st.distinct),
-                  (t('Conclusões totais', 'All completions'), st.finishes),
-                  (t('Repetições', 'Replays'), st.replays),
-                ])
-                  ListTile(title: Text(label), trailing: Text('$value')),
-                if (dates.isNotEmpty)
-                  Text(
-                    t('Sessões por dia', 'Sessions by day'),
-                    style: Theme.of(c).textTheme.titleMedium,
+              ),
+              Padding(padding: const EdgeInsets.all(10), child: body),
+              if (!selecting && !trash && !isRecord(s))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: controls(s, e),
                   ),
-                for (final day in dates.reversed.take(30))
-                  ListTile(
-                    title: Text(day),
-                    subtitle: LinearProgressIndicator(
-                      value: st.daily[day]! / st.sessions,
-                    ),
-                    trailing: Text('${st.daily[day]}'),
-                  ),
-              ],
-            ),
-          );
-        },
+                ),
+            ],
+          ),
+        ),
+      );
+    return Card(
+      color: chosen ? Theme.of(context).colorScheme.secondaryContainer : null,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: open,
+        onLongPress: trash || top
+            ? null
+            : () => setState(() {
+                selecting = true;
+                selected.add(e);
+              }),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              if (selecting) Checkbox(value: chosen, onChanged: (_) => open()),
+              LibraryCover(data: e, shelf: s),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    body,
+                    if (!selecting && !trash && !isRecord(s))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: controls(s, e),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (trash)
+                IconButton(
+                  tooltip: t('Restaurar', 'Restore'),
+                  icon: const Icon(Icons.restore),
+                  onPressed: () {
+                    e.remove('trash');
+                    save();
+                  },
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  Widget detail(RecordData e) {
-    final st = CollectionStats([e]);
-    final u = unit(shelf!);
-    final total = number(e, 'total'), progress = number(e, 'progress');
-    final logs = rows(e, 'logs');
-    final done = e['state'] == 3;
-    return ListView(
-      padding: const EdgeInsets.all(16),
+  Widget shelfCard(RecordData s) => Card(
+    child: ListTile(
+      leading: LibraryCover(data: s, shelf: s, width: 44, height: 48),
+      title: Text(s['title']),
+      subtitle: Text(
+        '${rows(s, 'items').where((e) => e['trash'] != true).length} ' +
+            t('itens', 'items'),
+      ),
+      trailing: trash
+          ? IconButton(
+              tooltip: t('Restaurar', 'Restore'),
+              icon: const Icon(Icons.restore),
+              onPressed: () {
+                s.remove('trash');
+                save();
+              },
+            )
+          : const Icon(Icons.chevron_right),
+      onTap: trash ? null : () => openShelf(s),
+    ),
+  );
+  Widget heading(String title, {Widget? action}) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 20, 4, 10),
+    child: Row(
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: cover(e, shelf!['type']),
-                  title: Text(e['title']),
-                  subtitle: Text(states[e['state']]),
-                ),
-                Text(
-                  duration(st.minutes),
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                Text('${st.finishes} ' + t('conclusões', 'completions')),
-                if (u.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  if (total > 0)
-                    LinearProgressIndicator(
-                      value: (progress / total).clamp(0.0, 1.0),
-                    ),
-                  Text(total > 0 ? '$progress / $total $u' : '$progress $u'),
-                ],
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: done
-                      ? () async {
-                          restart(e);
-                          filter = -1;
-                          await save();
-                        }
-                      : log,
-                  icon: Icon(done ? Icons.replay : Icons.add),
-                  label: Text(
-                    done
-                        ? t('Começar novamente', 'Start again')
-                        : t('Registrar atividade', 'Log activity'),
-                  ),
-                ),
-                if (!done)
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      for (final i in [0, 1, 2, 4])
-                        StreakFilter(
-                          selected: e['state'] == i,
-                          label: Text(states[i]),
-                          onSelected: (_) async {
-                            e['state'] = i;
-                            filter = -1;
-                            await save();
-                          },
-                        ),
-                    ],
-                  ),
-              ],
-            ),
-          ),
+        Expanded(
+          child: Text(title, style: Theme.of(context).textTheme.titleLarge),
         ),
-        for (final (k, label) in [
-          ('rating', t('Nota', 'Rating')),
-          ('tags', t('Etiquetas', 'Tags')),
-          ('platform', t('Plataforma', 'Platform')),
-          for (final f in shelf!['fields'] as List) ('extra:$f', f.toString()),
-          ('notes', t('Notas', 'Notes')),
-        ])
-          if (e[k] != null && e[k] != '')
-            ListTile(title: Text(label), subtitle: Text('${e[k]}')),
-        ListTile(
-          title: Text(t('Histórico', 'History')),
-          trailing: logs.isEmpty
-              ? null
-              : TextButton(
-                  onPressed: () async {
-                    undoLog(e);
-                    filter = -1;
-                    await save();
-                  },
-                  child: Text(t('Desfazer último', 'Undo last')),
-                ),
+        ?action,
+      ],
+    ),
+  );
+  Widget yearBar() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        IconButton(
+          tooltip: t('Ano anterior', 'Previous year'),
+          onPressed: () =>
+              setState(() => year = (year ?? collectionToday.year) - 1),
+          icon: const Icon(Icons.chevron_left),
         ),
-        for (final l in logs.reversed)
-          ListTile(
-            leading: Icon(
-              l['done'] ? Icons.check_circle_outline : Icons.schedule,
-            ),
-            title: Text(l['date']),
-            subtitle: Text(
-              duration(l['minutes']) + (u.isEmpty ? '' : ' · ${l["after"]} $u'),
-            ),
+        TextButton(
+          onPressed: () => setState(() => year = collectionToday.year),
+          child: Text(year == null ? t('Todos os anos', 'All years') : '$year'),
+        ),
+        IconButton(
+          tooltip: t('Próximo ano', 'Next year'),
+          onPressed: year != null && year! < collectionToday.year
+              ? () => setState(() => year = year! + 1)
+              : null,
+          icon: const Icon(Icons.chevron_right),
+        ),
+        if (year != null)
+          IconButton(
+            tooltip: t('Todos os anos', 'All years'),
+            onPressed: () => setState(() => year = null),
+            icon: const Icon(Icons.close),
           ),
       ],
     );
+  }
+
+  List<Widget> groupWidgets(List<RecordData> data) {
+    List<Widget> group(List<RecordData> a, String? label) {
+      if (a.isEmpty) return [];
+      return [
+        if (label != null) heading('$label · ${a.length}'),
+        if (grid && !trash)
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 210,
+              mainAxisExtent: 250,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+            ),
+            itemCount: a.length,
+            itemBuilder: (_, i) => entryCard(a[i], tileGrid: true),
+          )
+        else
+          for (final e in a)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: entryCard(e),
+            ),
+      ];
+    }
+
+    if (trash || filter >= 0) return group(data, null);
+    final stateNames = shelf == null
+        ? [
+            t('Quero começar', 'Wishlist'),
+            t('Em andamento', 'In progress'),
+            t('Pausados', 'Paused'),
+            t('Concluídos', 'Completed'),
+            t('Abandonados', 'Dropped'),
+          ]
+        : itemStates(context, shelf!);
+    return [
+      for (final st in [1, 0, 2, 3, 4])
+        ...group(
+          data
+              .where((e) => !isRecord(owner(e)) && number(e, 'state') == st)
+              .toList(),
+          stateNames[st],
+        ),
+      ...group(
+        data.where((e) => isRecord(owner(e))).toList(),
+        shelf == null ? t('Registros', 'Records') : null,
+      ),
+    ];
   }
 
   Widget browse() {
-    final top = shelf == null;
-    final data = (top ? shelves : entries)
-        .where(
-          (e) =>
-              (e['trash'] == true) == trash &&
-              (filter < 0 || e['state'] == filter) &&
-              [
-                e['title'],
-                e['tags'],
-                e['platform'],
-              ].join(' ').toLowerCase().contains(query),
-        )
-        .toList();
-    Widget tile(RecordData e) {
-      final type = number(top ? e : shelf!, 'type');
-      final subtitle = top
-          ? '${rows(e, "items").where((i) => i["trash"] != true).length} ' +
-                t('itens', 'items')
-          : states[e['state']];
-      void open() => setState(() {
-        if (top) {
-          shelf = e;
-          query = '';
-          trash = false;
-        } else {
-          item = e;
-        }
-      });
-      return Card(
-        clipBehavior: Clip.antiAlias,
-        child: grid && !trash
-            ? InkWell(
-                onTap: open,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    cover(e, type),
-                    const SizedBox(height: 10),
-                    Text(
-                      e['title'],
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      subtitle,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              )
-            : ListTile(
-                leading: cover(e, type),
-                title: Text(e['title']),
-                subtitle: Text(subtitle),
-                onTap: trash ? null : open,
-                trailing: trash
-                    ? TextButton(
-                        onPressed: () async {
-                          e.remove('trash');
-                          await save();
-                        },
-                        child: Text(t('Restaurar', 'Restore')),
-                      )
-                    : const Icon(Icons.chevron_right),
-              ),
-      );
-    }
-
-    return Column(
+    final data = visible();
+    final continuing = top && !trash && query.isEmpty
+        ? liveShelves
+              .where((s) => !isRecord(s))
+              .expand((s) => rows(s, 'items'))
+              .where((e) => e['trash'] != true && number(e, 'state') == 1)
+              .take(3)
+              .toList()
+        : <RecordData>[];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: TextField(
-            key: ValueKey(top),
-            onChanged: (v) => setState(() => query = v.trim().toLowerCase()),
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: t('Pesquisar', 'Search'),
-            ),
+        TextField(
+          key: ValueKey('${shelf?.hashCode}/$allItems/$trash'),
+          onChanged: (v) => setState(() => query = v.trim().toLowerCase()),
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search),
+            hintText: t('Pesquisar', 'Search'),
           ),
         ),
-        if (!top && !trash)
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                for (int i = -1; i < states.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: StreakFilter(
-                      label: Text(i < 0 ? t('Todos', 'All') : states[i]),
-                      selected: i == filter,
-                      onSelected: (_) => setState(() => filter = i),
+        if (top && !trash) ...[
+          if (continuing.isNotEmpty) ...[
+            heading(t('Continuar', 'Continue')),
+            entryCard(continuing.first),
+          ],
+          heading(
+            t('Minhas coleções', 'My collections'),
+            action: TextButton(
+              onPressed: () => setState(() => managing = true),
+              child: Text(t('Gerenciar', 'Manage')),
+            ),
+          ),
+          if (liveShelves.isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () => setState(() {
+                allItems = true;
+                grid = false;
+                query = '';
+              }),
+              icon: const Icon(Icons.view_list_outlined),
+              label: Text(t('Todos os itens', 'All items')),
+            ),
+        ],
+        if (!top && !trash) ...[
+          const SizedBox(height: 12),
+          if (shelf == null || !isRecord(shelf!))
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (int i = -1; i < 5; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: StreakFilter(
+                        label: Text(
+                          i < 0
+                              ? t('Todos', 'All')
+                              : itemStates(
+                                  context,
+                                  shelf ?? newShelf('', 11),
+                                )[i],
+                        ),
+                        selected: filter == i,
+                        onSelected: (_) => setState(() => filter = i),
+                      ),
                     ),
+                ],
+              ),
+            ),
+          yearBar(),
+        ],
+        if (trash) heading(t('Lixeira', 'Trash')),
+        if (selecting)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  Text('${selected.length} ' + t('selecionados', 'selected')),
+                  TextButton(
+                    onPressed: () => setState(() {
+                      if (selected.containsAll(data))
+                        selected.clear();
+                      else
+                        selected.addAll(data);
+                    }),
+                    child: Text(t('Selecionar todos', 'Select all')),
                   ),
+                  if (selected.isNotEmpty) ...[
+                    TextButton(
+                      onPressed: () => bulk(1),
+                      child: Text(t('Mover', 'Move')),
+                    ),
+                    if (selected.any((e) => !isRecord(owner(e))))
+                      TextButton(
+                        onPressed: () => bulk(2),
+                        child: Text(t('Situação', 'Status')),
+                      ),
+                    TextButton(
+                      onPressed: () => bulk(0),
+                      child: Text(t('Excluir', 'Delete')),
+                    ),
+                  ],
+                  TextButton(
+                    onPressed: back,
+                    child: Text(t('Cancelar', 'Cancel')),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 12),
+        if (data.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              top && !trash
+                  ? t(
+                      'Toque em + para criar uma coleção do zero ou usar um modelo.',
+                      'Tap + to create from scratch or use a template.',
+                    )
+                  : t('Nenhum item neste filtro.', 'No items in this filter.'),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        if (top)
+          LayoutBuilder(
+            builder: (c, box) {
+              if (trash ||
+                  box.maxWidth < 540 ||
+                  MediaQuery.textScalerOf(c).scale(16) > 21)
+                return Column(
+                  children: [
+                    for (final s in data)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: shelfCard(s),
+                      ),
+                  ],
+                );
+              final columns = (box.maxWidth / 220).floor().clamp(2, 4).toInt();
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final s in data)
+                    SizedBox(
+                      width: (box.maxWidth - (columns - 1) * 10) / columns,
+                      child: shelfCard(s),
+                    ),
+                ],
+              );
+            },
+          )
+        else
+          ...groupWidgets(data),
+        if (top && !trash && continuing.length > 1) ...[
+          heading(t('Em andamento', 'In progress')),
+          for (final e in continuing.skip(1))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: entryCard(e),
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget management() => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      heading(
+        t('Minhas coleções', 'My collections'),
+        action: TextButton(
+          onPressed: () => configure(),
+          child: Text(t('Criar', 'Create')),
+        ),
+      ),
+      if (liveShelves.isEmpty)
+        Text(t('Nenhuma coleção criada.', 'No collections created.')),
+      for (final s in liveShelves)
+        Card(
+          child: ListTile(
+            leading: Icon(shelfIcon(s), color: shelfColor(context, s)),
+            title: Text(s['title']),
+            subtitle: Text(modeLabel(context, mode(s))),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: t('Editar', 'Edit'),
+                  onPressed: () => configure(original: s),
+                  icon: const Icon(Icons.edit_outlined),
+                ),
+                IconButton(
+                  tooltip: t('Excluir', 'Delete'),
+                  onPressed: () => deleteShelf(s),
+                  icon: const Icon(Icons.delete_outline),
+                ),
               ],
             ),
           ),
-        if (trash) Text(t('Lixeira', 'Trash')),
-        Expanded(
-          child: data.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(28),
-                    child: Text(
-                      top && shelves.isEmpty && !trash
-                          ? t(
-                              'Toque em + para escolher um modelo ou criar sua coleção.',
-                              'Tap + to select a template or create your own collection.',
-                            )
-                          : t('Nenhum resultado', 'No results'),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                )
-              : grid && !trash
-              ? GridView.builder(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 100),
-                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 220,
-                    mainAxisExtent:
-                        100 + MediaQuery.textScalerOf(context).scale(70),
-                  ),
-                  itemCount: data.length,
-                  itemBuilder: (_, i) => tile(data[i]),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 100),
-                  itemCount: data.length,
-                  itemBuilder: (_, i) => tile(data[i]),
-                ),
         ),
-      ],
+      heading(t('Meus modelos', 'My templates')),
+      for (final m in models)
+        Card(
+          child: ListTile(
+            leading: Icon(shelfIcon(m)),
+            title: Text(m['title']),
+            subtitle: Text(modeLabel(context, mode(m))),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(
+                  onPressed: () => configure(model: m),
+                  child: Text(t('Usar', 'Use')),
+                ),
+                IconButton(
+                  tooltip: t('Excluir modelo', 'Delete template'),
+                  onPressed: () => deleteModel(m),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ],
+            ),
+          ),
+        ),
+      const SizedBox(height: 12),
+      OutlinedButton(
+        onPressed: restoreDefaults,
+        child: Text(t('Restaurar modelos padrão', 'Restore default templates')),
+      ),
+    ],
+  );
+  void stats() {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => CollectionStatisticsPage(
+          shelves: liveShelves,
+          initial: item != null ? owner(item!) : shelf,
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final active = item ?? shelf;
+    final atRoot =
+        active == null && !allItems && !managing && !trash && !selecting;
     return PopScope(
-      canPop: active == null && !busy,
-      onPopInvokedWithResult: (pop, _) {
-        if (!pop && !busy) back();
+      canPop: atRoot && !busy,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !busy) back();
       },
       child: Scaffold(
         appBar: AppBar(
           leading: BackButton(onPressed: busy ? null : back),
-          title: Text(active?['title'] ?? t('Coleções', 'Collections')),
+          title: Text(
+            managing
+                ? t('Gerenciar coleções', 'Manage collections')
+                : allItems && item == null
+                ? t('Todos os itens', 'All items')
+                : active?['title'] ?? t('Coleções', 'Collections'),
+          ),
           actions: [
-            IconButton(
-              tooltip: t('Estatísticas', 'Statistics'),
-              icon: const Icon(Icons.bar_chart),
-              onPressed: stats,
-            ),
-            PopupMenuButton<int>(
-              enabled: !busy,
-              onSelected: (i) async {
-                if (i == 0) setState(() => grid = !grid);
-                if (i == 1)
-                  setState(() {
-                    trash = !trash;
-                    filter = -1;
-                  });
-                if (i == 2) await edit(item == null, active!, false);
-                if (i == 3) {
-                  active!['trash'] = true;
-                  back();
-                  await save();
-                }
-              },
-              itemBuilder: (_) => [
-                if (item == null)
-                  PopupMenuItem(
-                    value: 0,
-                    child: Text(grid ? t('Lista', 'List') : t('Grade', 'Grid')),
-                  ),
-                if (item == null)
-                  PopupMenuItem(
-                    value: 1,
-                    child: Text(
-                      trash
-                          ? t('Voltar à lista', 'Back to list')
-                          : t('Lixeira', 'Trash'),
+            if (!managing && !trash && !selecting)
+              IconButton(
+                tooltip: t('Estatísticas', 'Statistics'),
+                onPressed: stats,
+                icon: const Icon(Icons.bar_chart),
+              ),
+            if (!managing && item == null && !top && !trash && !selecting)
+              IconButton(
+                tooltip: t('Selecionar', 'Select'),
+                onPressed: () => setState(() => selecting = true),
+                icon: const Icon(Icons.checklist),
+              ),
+            if (!selecting && !managing)
+              PopupMenuButton<String>(
+                enabled: !busy,
+                onSelected: (v) async {
+                  switch (v) {
+                    case 'layout':
+                      setState(() => grid = !grid);
+                      if (shelf != null) {
+                        shelf!['layout'] = grid ? 'grid' : 'list';
+                        await save();
+                      }
+                      break;
+                    case 'trash':
+                      setState(() {
+                        trash = !trash;
+                        query = '';
+                        filter = -1;
+                        year = null;
+                      });
+                      break;
+                    case 'manage':
+                      setState(() => managing = true);
+                      break;
+                    case 'edit':
+                      if (item == null)
+                        await configure(original: shelf);
+                      else
+                        await editItem(owner(item!), item);
+                      break;
+                    case 'delete':
+                      if (item == null && shelf != null)
+                        await deleteShelf(shelf!);
+                      else if (item != null) {
+                        if (await confirm(
+                              t('Excluir item?', 'Delete item?'),
+                              t(
+                                'O item será enviado para a lixeira.',
+                                'The item will be sent to trash.',
+                              ),
+                            ) &&
+                            mounted) {
+                          final before = snapshot();
+                          item!['trash'] = true;
+                          setState(() => item = null);
+                          await save(
+                            undo: before,
+                            message: t('Item excluído', 'Item deleted'),
+                          );
+                        }
+                      }
+                      break;
+                  }
+                },
+                itemBuilder: (_) => [
+                  if (item == null && !top && !trash)
+                    PopupMenuItem(
+                      value: 'layout',
+                      child: Text(
+                        grid ? t('Lista', 'List') : t('Grade', 'Grid'),
+                      ),
                     ),
-                  ),
-                if (active != null) ...[
-                  PopupMenuItem(value: 2, child: Text(t('Editar', 'Edit'))),
-                  PopupMenuItem(
-                    value: 3,
-                    child: Text(t('Mover para a lixeira', 'Move to trash')),
-                  ),
+                  if (item == null)
+                    PopupMenuItem(
+                      value: 'trash',
+                      child: Text(
+                        trash
+                            ? t('Voltar à lista', 'Back to list')
+                            : t('Lixeira', 'Trash'),
+                      ),
+                    ),
+                  if (top && !trash)
+                    PopupMenuItem(
+                      value: 'manage',
+                      child: Text(t('Gerenciar', 'Manage')),
+                    ),
+                  if (active != null && !trash) ...[
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Text(t('Editar', 'Edit')),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text(t('Excluir', 'Delete')),
+                    ),
+                  ],
                 ],
-              ],
-            ),
+              ),
           ],
         ),
         body: SafeArea(
           child: AbsorbPointer(
             absorbing: busy,
-            child: item != null ? detail(item!) : browse(),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1120),
+                child: managing
+                    ? management()
+                    : item != null
+                    ? LayoutBuilder(
+                        builder: (c, b) => b.maxWidth >= 950
+                            ? Row(
+                                children: [
+                                  SizedBox(
+                                    width: 340,
+                                    child: ListView(
+                                      padding: const EdgeInsets.all(12),
+                                      children: [
+                                        for (final e in rows(
+                                          owner(item!),
+                                          'items',
+                                        ).where((e) => e['trash'] != true))
+                                          entryCard(e),
+                                      ],
+                                    ),
+                                  ),
+                                  const VerticalDivider(width: 1),
+                                  Expanded(child: detail(owner(item!), item!)),
+                                ],
+                              )
+                            : detail(owner(item!), item!),
+                      )
+                    : browse(),
+              ),
+            ),
           ),
         ),
-        floatingActionButton: item != null || trash
+        floatingActionButton:
+            managing || item != null || trash || selecting || allItems
             ? null
             : FloatingActionButton(
                 tooltip: t('Adicionar', 'Add'),
                 onPressed: busy
                     ? null
-                    : shelf == null
-                    ? create
-                    : () => edit(false, {
-                        'title': '',
-                        'state': 0,
-                        'logs': [],
-                        'total': shelf!['unit'] == '%' ? 100 : null,
-                      }, true),
+                    : () => shelf == null ? configure() : editItem(shelf!),
                 child: const Icon(Icons.add),
               ),
+      ),
+    );
+  }
+}
+
+class CollectionStatisticsPage extends StatefulWidget {
+  const CollectionStatisticsPage({
+    super.key,
+    required this.shelves,
+    this.initial,
+  });
+  final List<RecordData> shelves;
+  final RecordData? initial;
+  @override
+  State<CollectionStatisticsPage> createState() =>
+      _CollectionStatisticsPageState();
+}
+
+class _CollectionStatisticsPageState extends State<CollectionStatisticsPage> {
+  late RecordData? chosen = widget.initial;
+  int year = collectionToday.year;
+  String t(String pt, String en) => tr(context, pt, en);
+  Widget metric(String label, int value, IconData icon, Color color) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color),
+          const SizedBox(height: 12),
+          Text('$value', style: statNumber(context, 26)),
+          const SizedBox(height: 4),
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
+        ],
+      ),
+    ),
+  );
+  @override
+  Widget build(BuildContext context) {
+    final data = chosen == null
+        ? widget.shelves.where((s) => !isRecord(s)).toList()
+        : [chosen!];
+    final st = CollectionStats(data, year: year), total = CollectionStats(data);
+    final recordOnly = chosen != null && isRecord(chosen!);
+    final color = chosen == null
+        ? Theme.of(context).colorScheme.primary
+        : shelfColor(context, chosen!);
+    final entries = data
+        .expand((s) => rows(s, 'items'))
+        .where((e) => e['trash'] != true)
+        .length;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(t('Estatísticas das coleções', 'Collection statistics')),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1050),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: StreakFilter(
+                          label: Text(t('Todas', 'All')),
+                          selected: chosen == null,
+                          onSelected: (_) => setState(() => chosen = null),
+                        ),
+                      ),
+                      for (final s in widget.shelves)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: StreakFilter(
+                            label: Text(s['title']),
+                            selected: chosen == s,
+                            onSelected: (_) => setState(() => chosen = s),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton.filledTonal(
+                      tooltip: t('Ano anterior', 'Previous year'),
+                      onPressed: () => setState(() => year--),
+                      icon: const Icon(Icons.chevron_left),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Text(
+                        '$year',
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                    ),
+                    IconButton.filledTonal(
+                      tooltip: t('Próximo ano', 'Next year'),
+                      onPressed: year < collectionToday.year
+                          ? () => setState(() => year++)
+                          : null,
+                      icon: const Icon(Icons.chevron_right),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                if (!recordOnly)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            t('Conclusões por dia', 'Completions by day'),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 12),
+                          YearHeatmap(
+                            year: year,
+                            color: color,
+                            dailyCounts: st.daily,
+                            maxCount: st.daily.values.fold(
+                              1,
+                              (a, b) => a > b ? a : b,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                if (recordOnly) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: metric(
+                          t('Registros no total', 'Total records'),
+                          entries,
+                          Icons.collections_bookmark_outlined,
+                          color,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: metric(
+                          t('Registros no ano', 'Records this year'),
+                          st.records,
+                          Icons.calendar_today,
+                          color,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            t('Registros por mês', 'Records by month'),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              for (int i = 0; i < 12; i++)
+                                Expanded(
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        '${st.months[i]}',
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.labelSmall,
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Container(
+                                        height: 90,
+                                        alignment: Alignment.bottomCenter,
+                                        margin: const EdgeInsets.symmetric(
+                                          horizontal: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.surfaceContainerHighest,
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                        ),
+                                        child: FractionallySizedBox(
+                                          heightFactor:
+                                              st.months[i] /
+                                              st.months.fold(
+                                                1,
+                                                (a, b) => a > b ? a : b,
+                                              ),
+                                          widthFactor: 1,
+                                          child: DecoratedBox(
+                                            decoration: BoxDecoration(
+                                              color: color,
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      Text(
+                                        '${i + 1}',
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.labelSmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ] else ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: metric(
+                          t('Conclusões', 'Completions'),
+                          st.finishes,
+                          Icons.check_circle_outline,
+                          color,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: metric(
+                          t('Em andamento agora', 'Active now'),
+                          st.active,
+                          Icons.layers_outlined,
+                          Colors.teal,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: metric(
+                          t('Repetições registradas', 'Repeats recorded'),
+                          st.replays,
+                          Icons.replay,
+                          Colors.amber,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: metric(
+                          t('Dias com conclusões', 'Days completed'),
+                          st.daily.length,
+                          Icons.calendar_month,
+                          Colors.blue,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            t('Conclusões', 'Completions'),
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          if (chosen == null)
+                            for (final s in data)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(s['title']),
+                                trailing: Text(
+                                  '${CollectionStats([s], year: year).finishes}',
+                                ),
+                              ),
+                          const Divider(),
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(t('Total no ano', 'Total this year')),
+                            trailing: Text('${st.finishes}'),
+                          ),
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(t('Todo o período', 'All time')),
+                            trailing: Text('${total.finishes}'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

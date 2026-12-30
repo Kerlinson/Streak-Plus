@@ -11,6 +11,7 @@ const backupSettingKeys = {
   'accentColor',
   'plusFilterStyle',
   'plusCollectionsV1',
+  'plusCollectionTemplatesV1',
   'plusHiddenTabs',
   'plusTabOrder','datesOn','plusDates','boardColumns','boardLanes','matrixOverrides','matrixDays','matrixPriority','taskView',
   'plusInitialTab',

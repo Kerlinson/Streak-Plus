@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'package:streak/core/extensions/date_extensions.dart';
 
 typedef RecordData = Map<String, dynamic>;
 const libraryKey = 'plusCollectionsV1';
+const templatesKey = 'plusCollectionTemplatesV1';
 const templates = [
-  ('Jogos', 'Games', '%'),
+  ('Jogos', 'Games', ''),
   ('Filmes', 'Movies', ''),
   ('Séries', 'Shows', 'ep'),
   ('Livros', 'Books', 'p'),
@@ -12,81 +14,256 @@ const templates = [
   ('Cursos', 'Courses', 'lesson'),
   ('Certificados', 'Certificates', ''),
   ('Memórias', 'Memories', ''),
-  ('Audiolivros', 'Audiobooks', 'min'),
+  ('Audiolivros', 'Audiobooks', 'ch'),
   ('Podcasts', 'Podcasts', 'ep'),
   ('Personalizada', 'Custom', ''),
+  ('Desenhos', 'Drawings', ''),
 ];
+RecordData copyRecord(RecordData row) =>
+    jsonDecode(jsonEncode(row)) as RecordData;
+List<RecordData> rows(RecordData data, String key) =>
+    ((data[key] as List?) ?? const []).cast<RecordData>();
+int number(RecordData row, String key) => (row[key] as num?)?.toInt() ?? 0;
+String mode(RecordData shelf) =>
+    shelf['mode'] as String? ??
+    ((shelf['unit'] as String? ?? '').isNotEmpty
+        ? 'count'
+        : number(shelf, 'type') == 8 || number(shelf, 'type') == 12
+        ? 'record'
+        : 'status');
+bool isRecord(RecordData shelf) => mode(shelf) == 'record';
+bool isCount(RecordData shelf) => mode(shelf) == 'count';
+bool repeatable(RecordData shelf) =>
+    !isRecord(shelf) &&
+    (shelf['repeat'] as bool? ??
+        [0, 1, 2, 3, 4, 5, 9, 10].contains(number(shelf, 'type')));
+List<RecordData> fields(RecordData shelf) =>
+    ((shelf['fields'] as List?) ?? const [])
+        .map<RecordData>(
+          (f) => f is String
+              ? {'name': f, 'type': 'text'}
+              : Map<String, dynamic>.from(f as Map),
+        )
+        .toList();
 RecordData newShelf(String title, int type) => {
   'title': title,
   'type': type,
   'unit': templates[type].$3,
-  'items': [],
-  'fields': [],
+  'mode': templates[type].$3.isNotEmpty
+      ? 'count'
+      : [8, 11, 12].contains(type)
+      ? 'record'
+      : 'status',
+  'layout': [3, 7, 8, 12].contains(type) ? 'grid' : 'list',
+  'repeat': [0, 1, 2, 3, 4, 5, 9, 10].contains(type),
+  'items': <RecordData>[],
+  'fields': <RecordData>[
+    if (type == 3) {'name': 'Autor', 'type': 'text'},
+    if (type == 7) ...[
+      {'name': 'Instituição', 'type': 'text'},
+      {'name': 'Carga horária', 'type': 'number'},
+    ],
+    if (type == 12) ...[
+      {'name': 'Técnica', 'type': 'text'},
+      {'name': 'Material', 'type': 'text'},
+    ],
+  ],
 };
-List<RecordData> rows(RecordData data, String key) =>
-    (data[key] as List).cast<RecordData>();
-int number(RecordData row, String key) => row[key] as int? ?? 0;
-
-void logSession(
-  RecordData item, {
-  required String date,
-  required int minutes,
-  required int progress,
-  required bool finish,
-}) {
-  if (item['state'] == 3) throw StateError('Start another run first');
-  final total = number(item, 'total');
-  if (minutes < 0 || progress < 0 || (total > 0 && progress > total))
-    throw RangeError('progress');
-  final done = finish || total > 0 && progress == total;
-  final next = done && total > 0 ? total : progress;
-  rows(item, 'logs').add({
-    'date': date,
-    'minutes': minutes,
-    'before': number(item, 'progress'),
-    'state': item['state'],
-    'after': next,
-    'done': done,
-  });
-  item['progress'] = next;
-  item['state'] = done ? 3 : 1;
+RecordData shelfTemplate(RecordData shelf) => {
+  for (final k in [
+    'title',
+    'type',
+    'unit',
+    'mode',
+    'layout',
+    'repeat',
+    'fields',
+    'color',
+  ])
+    if (shelf[k] != null) k: shelf[k],
+};
+String dateKey(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+DateTime get collectionToday => AppClock.wallNow().atMidnight;
+DateTime? readDate(Object? value) {
+  if (value is! String || value.isEmpty) return null;
+  try {
+    final d = RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value)
+        ? DateTime.parse(value)
+        : RegExp(r'^\d{2}-\d{2}-\d{4}$').hasMatch(value)
+        ? parseDayKey(value)
+        : null;
+    if (d == null || (value != dateKey(d) && value != d.dayKey)) return null;
+    return d;
+  } catch (_) {
+    return null;
+  }
 }
 
-void restart(RecordData item) {
-  if (item['state'] != 3) return;
+String? canonicalDate(Object? value) {
+  final d = readDate(value);
+  return d == null || d.isAfter(collectionToday) ? null : dateKey(d);
+}
+
+String? firstDate(RecordData item) => canonicalDate(item['firstCompleted']);
+String? startDate(RecordData item) => canonicalDate(item['started']);
+List<String> repeatDates(RecordData item) =>
+    ((item['repeatDates'] as List?) ?? const [])
+        .whereType<String>()
+        .map(canonicalDate)
+        .whereType<String>()
+        .toList();
+RecordData newItem() => {
+  'title': '',
+  'state': 0,
+  'progress': 0,
+  'total': 0,
+  'repeatDates': <String>[],
+  'repeating': false,
+  'schema': 2,
+};
+void migrateItem(RecordData item) {
+  if (item['schema'] == 2) return;
+  final logs = rows(
+    item,
+    'logs',
+  ).where((l) => canonicalDate(l['date']) != null).toList();
+  // Old installations used DD-MM-YYYY; preserve the original logs as data.
+  final starts = logs.map((l) => canonicalDate(l['date'])!).toList()..sort();
+  final completions =
+      logs
+          .where((l) => l['done'] == true)
+          .map((l) => canonicalDate(l['date'])!)
+          .toList()
+        ..sort();
+  if (starts.isNotEmpty) item['started'] = starts.first;
+  if (completions.isNotEmpty) item['firstCompleted'] = completions.first;
+  item['repeatDates'] = completions.skip(1).toList();
+  item['repeating'] = false;
+  item['schema'] = 2;
+}
+
+void migrateShelf(RecordData shelf) {
+  if (number(shelf, 'type') == 0 && shelf['unit'] == '%') {
+    shelf['unit'] = '';
+    shelf['mode'] = 'status';
+    for (final item in rows(shelf, 'items')) {
+      item.putIfAbsent('legacyProgress', () => number(item, 'progress'));
+      item['progress'] = 0;
+      item['total'] = 0;
+    }
+  }
+  shelf['mode'] = mode(shelf);
+  shelf['layout'] ??= 'list';
+  shelf['fields'] = fields(shelf);
+  for (final item in rows(shelf, 'items')) migrateItem(item);
+}
+
+void setItemState(RecordData item, int state, {String? date}) {
+  migrateItem(item);
+  final day = canonicalDate(date ?? dateKey(collectionToday));
+  if (day == null) throw ArgumentError('Invalid or future date');
+  if (state < 0 || state > 4) throw ArgumentError('Invalid state');
+  if (state == 1 && startDate(item) == null && firstDate(item) == null)
+    item['started'] = day;
+  if (state == 3) {
+    if (firstDate(item) == null) {
+      final start = startDate(item);
+      if (start != null && day.compareTo(start) < 0)
+        throw ArgumentError('Completion before start');
+      item['firstCompleted'] = day;
+    }
+    if (number(item, 'total') > 0) item['progress'] = number(item, 'total');
+    item['repeating'] = false;
+  }
+  item['state'] = state;
+}
+
+void setProgress(RecordData item, int progress, {String? date}) {
+  migrateItem(item);
+  final total = number(item, 'total');
+  if (progress < 0 || total > 0 && progress > total)
+    throw RangeError('progress');
+  if (progress == number(item, 'progress')) return;
+  final day = canonicalDate(date ?? dateKey(collectionToday));
+  if (day == null) throw ArgumentError('Invalid or future date');
+  if (progress > 0 && startDate(item) == null && firstDate(item) == null)
+    item['started'] = day;
+  if (total > 0 && progress == total)
+    setItemState(item, 3, date: day);
+  else if (progress > 0 || number(item, 'state') != 0)
+    setItemState(item, 1, date: day);
+  item['progress'] = progress;
+}
+
+bool startRepeat(RecordData item, {String? date}) {
+  migrateItem(item);
+  if (firstDate(item) == null || item['repeating'] == true) return false;
+  final day = canonicalDate(date ?? dateKey(collectionToday));
+  if (day == null || day.compareTo(firstDate(item)!) < 0) return false;
+  item['repeatDates'] = [...repeatDates(item), day];
+  item['repeating'] = true;
   item['progress'] = 0;
   item['state'] = 1;
+  return true;
 }
 
-void undoLog(RecordData item) {
-  final events = rows(item, 'logs');
-  if (events.isEmpty) return;
-  final last = events.removeLast();
-  item['state'] = last['state'];
-  item['progress'] = last['before'];
+void adjustRepeat(RecordData item, int delta, {String? date}) {
+  migrateItem(item);
+  final first = firstDate(item);
+  if (first == null) return;
+  final dates = repeatDates(item);
+  if (delta > 0) {
+    final day = canonicalDate(date ?? dateKey(collectionToday));
+    if (day != null && day.compareTo(first) >= 0) dates.add(day);
+  } else if (delta < 0 && dates.length > (item['repeating'] == true ? 1 : 0)) {
+    dates.removeLast();
+  }
+  item['repeatDates'] = dates;
+}
+
+void moveItem(RecordData item, RecordData from, RecordData to) {
+  if (from['unit'] != to['unit'] || mode(from) != mode(to)) {
+    item.putIfAbsent('previousProgress', () => number(item, 'progress'));
+    item.putIfAbsent('previousTotal', () => number(item, 'total'));
+    item['progress'] = 0;
+    item['total'] = 0;
+  }
+  if (isRecord(to)) item['recordDate'] ??= firstDate(item) ?? startDate(item);
+  if (isRecord(from) && !isRecord(to) && firstDate(item) == null)
+    item['state'] = 0;
 }
 
 class CollectionStats {
-  int minutes = 0, distinct = 0, finishes = 0, replays = 0, sessions = 0;
+  int finishes = 0, replays = 0, active = 0, records = 0;
   final daily = <String, int>{};
-  CollectionStats(Iterable<RecordData> items, {DateTime? since}) {
-    for (final item in items) {
-      bool seen = false, inRange = false;
-      for (final log in rows(item, 'logs')) {
-        final String day = log['date'];
-        final done = log['done'] == true;
-        if (since == null || day.compareTo(since.dayKey) >= 0) {
-          minutes += number(log, 'minutes');
-          sessions++;
-          daily[day] = (daily[day] ?? 0) + 1;
-          if (done) {
-            if (!inRange) distinct++;
-            if (seen) replays++;
-            finishes++;
-            inRange = true;
+  final months = List<int>.filled(12, 0);
+  CollectionStats(Iterable<RecordData> shelves, {int? year}) {
+    bool inYear(String? date) =>
+        date != null && (year == null || readDate(date)?.year == year);
+    for (final shelf in shelves.where((s) => s['trash'] != true)) {
+      for (final item in rows(
+        shelf,
+        'items',
+      ).where((e) => e['trash'] != true)) {
+        migrateItem(item);
+        if (isRecord(shelf)) {
+          final date = canonicalDate(item['recordDate']);
+          if (inYear(date)) {
+            records++;
+            months[readDate(date)!.month - 1]++;
           }
+          continue;
         }
-        if (done) seen = true;
+        if (number(item, 'state') == 1) active++;
+        final first = firstDate(item);
+        if (inYear(first)) {
+          finishes++;
+          final key = readDate(first)!.dayKey;
+          daily[key] = (daily[key] ?? 0) + 1;
+        }
+        if (repeatable(shelf))
+          replays += repeatDates(item).where(inYear).length;
       }
     }
   }
