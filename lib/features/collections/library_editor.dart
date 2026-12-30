@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:streak/core/utils/cover_storage.dart';
 import 'library.dart';
@@ -78,7 +79,7 @@ class LibraryCover extends StatelessWidget {
     required this.shelf,
     this.width = 66,
     this.height = 86,
-    this.contain = false,
+    this.contain = true,
   });
   final RecordData data, shelf;
   final double width, height;
@@ -583,8 +584,11 @@ class CollectionItemEditor extends StatefulWidget {
     super.key,
     required this.initial,
     required this.shelf,
+    this.isPart = false,
+    this.isNew = false,
   });
   final RecordData initial, shelf;
+  final bool isPart, isNew;
   @override
   State<CollectionItemEditor> createState() => _CollectionItemEditorState();
 }
@@ -595,6 +599,17 @@ class _CollectionItemEditorState extends State<CollectionItemEditor> {
   bool picking = false;
   late bool unlimited;
   late int selectedState;
+  late String original;
+  bool leaving = false;
+  bool get dirty =>
+      jsonEncode(draft) != original ||
+      unlimited != (number(widget.initial, 'total') == 0);
+  RecordData get effectiveShelf =>
+      widget.isPart ? partShelf(widget.shelf, draft) : widget.shelf;
+  bool get derived => !widget.isPart && hasParts(draft);
+  bool get record => isRecord(effectiveShelf);
+  bool get count => isCount(effectiveShelf);
+  bool get repeats => repeatable(effectiveShelf);
   String t(String pt, String en) => tr(context, pt, en);
   @override
   void initState() {
@@ -603,6 +618,7 @@ class _CollectionItemEditorState extends State<CollectionItemEditor> {
     migrateItem(draft);
     unlimited = number(draft, 'total') == 0;
     selectedState = number(draft, 'state');
+    original = jsonEncode(draft);
   }
 
   Widget textField(
@@ -610,10 +626,13 @@ class _CollectionItemEditorState extends State<CollectionItemEditor> {
     String label, {
     String type = 'text',
     bool required = false,
+    int lines = 1,
   }) => Padding(
+    key: ValueKey(k),
     padding: const EdgeInsets.only(bottom: 16),
     child: TextFormField(
       initialValue: draft[k]?.toString() ?? '',
+      maxLines: lines,
       keyboardType: type == 'number'
           ? const TextInputType.numberWithOptions(decimal: true, signed: true)
           : type == 'url'
@@ -638,7 +657,8 @@ class _CollectionItemEditorState extends State<CollectionItemEditor> {
         }
         return null;
       },
-      onChanged: (v) => draft[k] = k == 'total' ? int.tryParse(v) ?? 0 : v,
+      onChanged: (v) =>
+          setState(() => draft[k] = k == 'total' ? int.tryParse(v) ?? 0 : v),
     ),
   );
   Widget dateField(String k, String label, {bool custom = false}) {
@@ -678,34 +698,323 @@ class _CollectionItemEditorState extends State<CollectionItemEditor> {
           if (picked != null && mounted)
             setState(() {
               draft[k] = dateKey(picked);
-              if (k == 'firstCompleted' && firstDate(widget.initial) == null)
+              if (k == 'firstCompleted' && firstDate(widget.initial) == null) {
                 selectedState = 3;
+                draft['state'] = 3;
+              }
             });
         },
       ),
     );
   }
 
+  Future<void> close() async {
+    if (leaving || picking) return;
+    if (dirty) {
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(t('Descartar alterações?', 'Discard changes?')),
+          content: Text(
+            t(
+              'As alterações não salvas serão perdidas.',
+              'Unsaved changes will be lost.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(t('Continuar editando', 'Keep editing')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(t('Descartar', 'Discard')),
+            ),
+          ],
+        ),
+      );
+      if (accepted != true || !mounted) return;
+    }
+    leaving = true;
+    Navigator.pop(context);
+  }
+
+  void error(String message) {
+    final m = ScaffoldMessenger.of(context);
+    m.clearSnackBars();
+    m.showSnackBar(
+      SnackBar(content: Text(message), persist: false, showCloseIcon: true),
+    );
+  }
+
+  void changeStatus(int value) {
+    try {
+      setState(() {
+        setItemState(draft, value);
+        selectedState = value;
+      });
+    } catch (_) {
+      error(t('Confira as datas.', 'Check the dates.'));
+    }
+  }
+
+  void changeNumber(bool repeat, int value) {
+    try {
+      setState(() {
+        if (repeat) {
+          setRepeatCount(draft, value);
+        } else {
+          if (unlimited) draft['total'] = 0;
+          setProgress(draft, value);
+          selectedState = number(draft, 'state');
+        }
+      });
+    } catch (_) {
+      error(t('Confira o valor.', 'Check the value.'));
+    }
+  }
+
+  Future<void> enterNumber(bool repeat) async {
+    final current = repeat
+        ? repeatDates(draft).length
+        : number(draft, 'progress');
+    int? value = current;
+    final total = unlimited ? 0 : number(draft, 'total');
+    final n = await showDialog<int>(
+      context: context,
+      builder: (c) => StatefulBuilder(
+        builder: (c, update) => AlertDialog(
+          title: Text(
+            repeat
+                ? repetitionLabel(context, effectiveShelf)
+                : t('Progresso', 'Progress'),
+          ),
+          content: TextFormField(
+            initialValue: '$current',
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+              helperText: repeat
+                  ? t('0 a 100.000', '0 to 100,000')
+                  : total > 0
+                  ? '0 – $total'
+                  : null,
+            ),
+            onChanged: (v) => update(() => value = int.tryParse(v)),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: Text(t('Cancelar', 'Cancel')),
+            ),
+            FilledButton(
+              onPressed:
+                  value != null &&
+                      value! >= 0 &&
+                      (repeat
+                          ? value! <= 100000
+                          : total == 0 || value! <= total)
+                  ? () => Navigator.pop(c, value)
+                  : null,
+              child: Text(t('OK', 'OK')),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (n != null && mounted) changeNumber(repeat, n);
+  }
+
+  Widget counter(bool repeat) {
+    final n = repeat ? repeatDates(draft).length : number(draft, 'progress');
+    final total = unlimited ? 0 : number(draft, 'total');
+    final enabled = !repeat || firstDate(draft) != null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            repeat
+                ? repetitionLabel(context, effectiveShelf)
+                : t('Progresso', 'Progress') +
+                      ' · ' +
+                      unitLabel(context, effectiveShelf),
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: t('Diminuir', 'Decrease'),
+                      onPressed: enabled && n > 0
+                          ? () => changeNumber(repeat, n - 1)
+                          : null,
+                      icon: const Icon(Icons.remove),
+                    ),
+                    TextButton(
+                      onPressed: enabled ? () => enterNumber(repeat) : null,
+                      child: Text(
+                        repeat ? '$n' : '$n / ${total == 0 ? '∞' : total}',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: t('Aumentar', 'Increase'),
+                      onPressed:
+                          enabled &&
+                              (repeat ? n < 100000 : total == 0 || n < total)
+                          ? () => changeNumber(repeat, n + 1)
+                          : null,
+                      icon: const Icon(Icons.add),
+                    ),
+                  ],
+                ),
+              ),
+              if (repeat)
+                OutlinedButton(
+                  onPressed: enabled && draft['repeating'] != true
+                      ? () async {
+                          if (number(draft, 'progress') > 0 &&
+                              number(draft, 'state') != 3) {
+                            final ok = await showDialog<bool>(
+                              context: context,
+                              builder: (c) => AlertDialog(
+                                title: Text(
+                                  t('Reiniciar progresso?', 'Reset progress?'),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(c, false),
+                                    child: Text(t('Cancelar', 'Cancel')),
+                                  ),
+                                  FilledButton(
+                                    onPressed: () => Navigator.pop(c, true),
+                                    child: Text(t('Começar', 'Start')),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (ok != true || !mounted) return;
+                          }
+                          setState(() {
+                            if (startRepeat(draft)) selectedState = 1;
+                          });
+                        }
+                      : null,
+                  child: Text(
+                    draft['repeating'] == true
+                        ? t('Em repetição', 'Repeating')
+                        : t('Começar', 'Start'),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget imageField(String key, String label) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Row(
+      children: [
+        LibraryCover(
+          data: {'cover': draft[key]},
+          shelf: effectiveShelf,
+          width: 76,
+          height: 92,
+          contain: true,
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: Theme.of(context).textTheme.titleSmall),
+              Wrap(
+                spacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: picking
+                        ? null
+                        : () async {
+                            setState(() => picking = true);
+                            try {
+                              final path = await CoverStorage.store(
+                                folder: 'collections',
+                              );
+                              if (path != null && mounted)
+                                setState(() => draft[key] = path);
+                            } catch (_) {
+                              if (mounted)
+                                error(
+                                  t(
+                                    'Não foi possível abrir a imagem',
+                                    'Could not open image',
+                                  ),
+                                );
+                            } finally {
+                              if (mounted) setState(() => picking = false);
+                            }
+                          },
+                    icon: const Icon(Icons.image_outlined),
+                    label: Text(t('Alterar imagem', 'Change image')),
+                  ),
+                  if (draft[key] != null)
+                    TextButton(
+                      onPressed: () => setState(() => draft.remove(key)),
+                      child: Text(t('Remover', 'Remove')),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
   void finish() {
     if (!form.currentState!.validate()) return;
+    if ((draft['title'] ?? '').toString().trim().isEmpty) {
+      error(t('Informe um nome.', 'Enter a name.'));
+      return;
+    }
+    if (count &&
+        !derived &&
+        !unlimited &&
+        (number(draft, 'total') < 1 ||
+            number(draft, 'total') < number(draft, 'progress'))) {
+      error(t('Confira o total.', 'Check total.'));
+      return;
+    }
     draft['title'] = (draft['title'] as String).trim();
-    if (!isRecord(widget.shelf)) {
-      draft['total'] = isCount(widget.shelf) && !unlimited
-          ? number(draft, 'total')
-          : 0;
+    if (widget.isPart) {
+      draft['kind'] = (draft['kind'] ?? '').toString().trim();
+      draft['unit'] = partUnit(draft).trim();
+    }
+    if (!record && !derived) {
+      draft['total'] = count && !unlimited ? number(draft, 'total') : 0;
       final start = startDate(draft), end = firstDate(draft);
       if (start != null && end != null && end.compareTo(start) < 0 ||
-          firstDate(widget.initial) != null &&
-              end == null &&
-              repeatDates(draft).isNotEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              t(
-                'Confira a ordem das datas e a primeira conclusão.',
-                'Check the dates and first completion.',
-              ),
-            ),
+          end == null && repeatDates(draft).isNotEmpty) {
+        error(
+          t(
+            'Confira a ordem das datas e a primeira conclusão.',
+            'Check the date order and first completion.',
           ),
         );
         return;
@@ -716,158 +1025,196 @@ class _CollectionItemEditorState extends State<CollectionItemEditor> {
           selectedState,
           date: end ?? dateKey(collectionToday),
         );
-        if (isCount(widget.shelf) &&
+        if (count &&
             number(draft, 'total') > 0 &&
             number(draft, 'progress') == number(draft, 'total') &&
-            selectedState == 1 &&
-            draft['repeating'] != true)
+            selectedState == 1)
           setItemState(draft, 3);
       } catch (_) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(t('Confira as datas.', 'Check the dates.'))),
-        );
+        error(t('Confira as datas.', 'Check the dates.'));
         return;
       }
     }
+    leaving = true;
     Navigator.pop(context, draft);
   }
 
   @override
   Widget build(BuildContext context) {
-    final s = widget.shelf;
-    final extras = fields(s);
-    final names = extras.map((f) => f['name']).toSet();
-    for (final k in draft.keys.where((k) => k.startsWith('extra:'))) {
-      if (!names.contains(k.substring(6)))
-        extras.add({'name': k.substring(6), 'type': 'text'});
+    final s = effectiveShelf;
+    final extras = widget.isPart ? <RecordData>[] : fields(s);
+    if (!widget.isPart) {
+      final names = extras.map((f) => f['name']).toSet();
+      for (final k in draft.keys.where((k) => k.startsWith('extra:'))) {
+        if (!names.contains(k.substring(6)))
+          extras.add({'name': k.substring(6), 'type': 'text'});
+      }
     }
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(t('Editar entrada', 'Edit entry')),
-        actions: [
-          TextButton(
-            onPressed: picking ? null : finish,
-            child: Text(t('Salvar', 'Save')),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !leaving) close();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: t('Cancelar', 'Cancel'),
+            onPressed: close,
+            icon: const Icon(Icons.close),
           ),
-        ],
-      ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: Form(
-              key: form,
-              child: ListView(
-                padding: const EdgeInsets.all(20),
-                children: [
-                  textField('title', t('Título', 'Title'), required: true),
-                  if (!isRecord(s)) ...[
-                    DropdownButtonFormField<int>(
-                      initialValue: selectedState,
-                      decoration: InputDecoration(
-                        labelText: t('Situação', 'Status'),
-                        border: const OutlineInputBorder(),
-                      ),
-                      items: [
-                        for (int i = 0; i < 5; i++)
-                          DropdownMenuItem(
-                            value: i,
-                            child: Text(itemStates(context, s)[i]),
-                          ),
-                      ],
-                      onChanged: (v) => setState(() => selectedState = v!),
+          title: Text(
+            widget.isPart
+                ? (widget.isNew
+                      ? t('Adicionar parte', 'Add part')
+                      : t('Editar parte', 'Edit part'))
+                : widget.isNew
+                ? t('Novo item', 'New item')
+                : t('Editar item', 'Edit item'),
+          ),
+        ),
+        body: SafeArea(
+          bottom: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Form(
+                key: form,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                  children: [
+                    imageField(
+                      'cover',
+                      t('Imagem de capa (opcional)', 'Cover image (optional)'),
                     ),
-                    const SizedBox(height: 12),
-                    if (isCount(s)) ...[
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          t('Sem total definido (∞)', 'Unknown total (∞)'),
+                    if (!widget.isPart)
+                      imageField(
+                        'banner',
+                        t(
+                          'Imagem de fundo (opcional)',
+                          'Background image (optional)',
                         ),
-                        value: unlimited,
-                        onChanged: (v) => setState(() => unlimited = v),
                       ),
-                      if (!unlimited)
-                        textField(
-                          'total',
-                          t('Total', 'Total') + ' · ' + unitLabel(context, s),
-                          type: 'number',
-                          required: true,
-                        ),
-                    ],
-                    dateField('started', t('Começou', 'Started')),
-                    dateField(
-                      'firstCompleted',
-                      repeatable(s)
-                          ? t('Primeira conclusão', 'First completion')
-                          : t('Finalizou', 'Finished'),
-                    ),
-                  ] else
-                    dateField(
-                      'recordDate',
-                      t('Data (opcional)', 'Date (optional)'),
-                    ),
-                  for (final f in extras)
-                    if (f['type'] == 'date')
-                      dateField('extra:${f['name']}', f['name'], custom: true)
-                    else
+                    const Divider(height: 30),
+                    textField('title', t('Nome', 'Name'), required: true),
+                    if (widget.isPart) ...[
                       textField(
-                        'extra:${f['name']}',
-                        f['name'],
-                        type: f['type'] ?? 'text',
+                        'kind',
+                        t(
+                          'Tipo (ex.: Temporada, Volume, DLC)',
+                          'Type (e.g. Season, Volume, DLC)',
+                        ),
                       ),
-                  if (number(s, 'type') == 0 && draft['platform'] != null)
-                    textField('platform', t('Plataforma', 'Platform')),
-                  Card(
-                    child: ListTile(
-                      leading: LibraryCover(
-                        data: draft,
-                        shelf: s,
-                        width: 44,
-                        height: 54,
+                      textField(
+                        'unit',
+                        t(
+                          'Unidade (vazio = por situação)',
+                          'Unit (empty = by status)',
+                        ),
                       ),
-                      title: Text(t('Imagem (opcional)', 'Image (optional)')),
-                      trailing: draft['cover'] == null
-                          ? null
-                          : IconButton(
-                              icon: const Icon(Icons.close),
-                              tooltip: t('Remover imagem', 'Remove image'),
-                              onPressed: () =>
-                                  setState(() => draft.remove('cover')),
+                    ],
+                    if (!record) ...[
+                      if (!derived) ...[
+                        DropdownButtonFormField<int>(
+                          key: ValueKey(selectedState),
+                          initialValue: selectedState,
+                          decoration: InputDecoration(
+                            labelText: t('Situação', 'Status'),
+                            border: const OutlineInputBorder(),
+                          ),
+                          items: [
+                            for (int i = 0; i < 5; i++)
+                              DropdownMenuItem(
+                                value: i,
+                                child: Text(itemStates(context, s)[i]),
+                              ),
+                          ],
+                          onChanged: (v) => changeStatus(v!),
+                        ),
+                        const SizedBox(height: 20),
+                        if (count) ...[
+                          counter(false),
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              t('Sem total definido (∞)', 'Unknown total (∞)'),
                             ),
-                      onTap: picking
-                          ? null
-                          : () async {
-                              setState(() => picking = true);
-                              try {
-                                final path = await CoverStorage.store(
-                                  folder: 'collections',
-                                );
-                                if (path != null) draft['cover'] = path;
-                              } catch (_) {
-                                if (mounted)
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        t(
-                                          'Não foi possível abrir a imagem',
-                                          'Could not open image',
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                              } finally {
-                                if (mounted) setState(() => picking = false);
-                              }
-                            },
+                            value: unlimited,
+                            onChanged: (v) => setState(() {
+                              unlimited = v;
+                              if (v)
+                                draft['total'] = 0;
+                              else
+                                draft['total'] = number(draft, 'progress') > 0
+                                    ? number(draft, 'progress')
+                                    : 1;
+                            }),
+                          ),
+                          if (!unlimited)
+                            textField(
+                              'total',
+                              t('Total', 'Total') +
+                                  ' · ' +
+                                  unitLabel(context, s),
+                              type: 'number',
+                              required: true,
+                            ),
+                        ],
+                        if (repeats) counter(true),
+                        const Divider(height: 26),
+                        dateField('started', t('Começou', 'Started')),
+                        dateField(
+                          'firstCompleted',
+                          t('Primeira conclusão', 'First completion'),
+                        ),
+                      ] else
+                        Text(
+                          t(
+                            'Situação e progresso calculados pelas partes.',
+                            'Status and progress calculated from parts.',
+                          ),
+                        ),
+                    ] else
+                      dateField(
+                        'recordDate',
+                        t('Data (opcional)', 'Date (optional)'),
+                      ),
+                    for (final f in extras)
+                      if (f['type'] == 'date')
+                        dateField('extra:${f['name']}', f['name'], custom: true)
+                      else
+                        textField(
+                          'extra:${f['name']}',
+                          f['name'],
+                          type: f['type'] ?? 'text',
+                        ),
+                    if (!widget.isPart &&
+                        number(s, 'type') == 0 &&
+                        draft['platform'] != null)
+                      textField('platform', t('Plataforma', 'Platform')),
+                    const Divider(height: 26),
+                    textField(
+                      'description',
+                      t('Descrição (opcional)', 'Description (optional)'),
+                      lines: 4,
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: picking ? null : finish,
-                    child: Text(t('Salvar', 'Save')),
-                  ),
-                ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        bottomNavigationBar: SafeArea(
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+                child: FilledButton.icon(
+                  onPressed: picking || !dirty ? null : finish,
+                  icon: const Icon(Icons.save_outlined),
+                  label: Text(t('Salvar alterações', 'Save changes')),
+                ),
               ),
             ),
           ),

@@ -89,6 +89,51 @@ void main() {
       expect(fields(legacy).single['name'], 'Plataforma');
     },
   );
+  test(
+    'Parts preserve legacy progress, aggregate compatible units and never duplicate conclusions',
+    () {
+      final shelf = newShelf('Animes', 5);
+      final parent = newItem()
+        ..['title'] = 'Anime'
+        ..['total'] = 12;
+      rows(shelf, 'items').add(parent);
+      setProgress(parent, 12, date: '2025-01-01');
+      final next = newPart(shelf)
+        ..['title'] = 'Temporada 2'
+        ..['unit'] = 'episódios'
+        ..['total'] = 6;
+      addPart(shelf, parent, next);
+      expect(itemParts(parent), hasLength(2));
+      expect(number(parent, 'progress'), 12);
+      expect(number(parent, 'total'), 18);
+      expect(number(parent, 'state'), 1);
+      expect(firstDate(parent), '2025-01-01');
+      setProgress(next, 6, date: '2025-02-01');
+      refreshParts(shelf, parent);
+      expect(number(parent, 'state'), 3);
+      expect(CollectionStats([shelf]).finishes, 1);
+      expect(firstDate(parent), '2025-01-01');
+      expect(startRepeat(next, date: '2025-03-01'), true);
+      setRepeatCount(next, 8, date: '2025-03-01');
+      expect(number(next, 'progress'), 0);
+      expect(repeatDates(next), hasLength(8));
+      expect(firstDate(next), '2025-02-01');
+      refreshParts(shelf, parent);
+      expect(number(parent, 'state'), 1);
+      removePart(shelf, parent, 1);
+      expect(number(parent, 'state'), 3);
+    },
+  );
+  test('Status-only parts do not create misleading totals', () {
+    final shelf = newShelf('Animes', 5);
+    final parent = newItem();
+    final part = newPart(shelf)..['unit'] = '';
+    addPart(shelf, parent, part);
+    setItemState(part, 3, date: '2025-01-01');
+    refreshParts(shelf, parent);
+    expect(number(parent, 'state'), 3);
+    expect(number(parent, 'total'), 0);
+  });
   test('Repeat daily milestone once per run and preserve best after lapse', () {
     final day = AppClock.today();
     final lapse = day.addDays(-3).dayKey;

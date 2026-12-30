@@ -156,7 +156,10 @@ void migrateShelf(RecordData shelf) {
   shelf['mode'] = mode(shelf);
   shelf['layout'] ??= 'list';
   shelf['fields'] = fields(shelf);
-  for (final item in rows(shelf, 'items')) migrateItem(item);
+  for (final item in rows(shelf, 'items')) {
+    migrateItem(item);
+    for (final part in itemParts(item)) migrateItem(part);
+  }
 }
 
 void setItemState(RecordData item, int state, {String? date}) {
@@ -232,6 +235,7 @@ void moveItem(RecordData item, RecordData from, RecordData to) {
   if (isRecord(to)) item['recordDate'] ??= firstDate(item) ?? startDate(item);
   if (isRecord(from) && !isRecord(to) && firstDate(item) == null)
     item['state'] = 0;
+  if (hasParts(item)) refreshParts(to, item);
 }
 
 class CollectionStats {
@@ -266,5 +270,121 @@ class CollectionStats {
           replays += repeatDates(item).where(inYear).length;
       }
     }
+  }
+}
+
+/// Parts are embedded in their parent, rather than independent library entries.
+List<RecordData> itemParts(RecordData item) => rows(item, 'parts');
+bool hasParts(RecordData item) => itemParts(item).isNotEmpty;
+String partUnit(RecordData part) => part['unit'] as String? ?? '';
+String canonicalUnit(Object? value) =>
+    switch (value?.toString().trim().toLowerCase()) {
+      'ep' ||
+      'episódios' ||
+      'episodio' ||
+      'episódio' ||
+      'episodes' ||
+      'episode' => 'ep',
+      'ch' || 'capítulos' || 'capítulo' || 'chapters' || 'chapter' => 'ch',
+      'p' || 'páginas' || 'página' || 'pages' || 'page' => 'p',
+      'lesson' || 'aulas' || 'aula' || 'lessons' => 'lesson',
+      _ => value?.toString().trim().toLowerCase() ?? '',
+    };
+RecordData partShelf(RecordData shelf, RecordData part) => {
+  ...shelf,
+  'mode': partUnit(part).isEmpty ? 'status' : 'count',
+  'unit': partUnit(part),
+  'fields': <RecordData>[],
+  'repeat': true,
+};
+RecordData newPart(RecordData shelf) => {
+  ...newItem(),
+  'kind': '',
+  'unit': isCount(shelf) ? shelf['unit'] : '',
+};
+
+void setRepeatCount(RecordData item, int count, {String? date}) {
+  if (count < 0 || count > 100000) throw RangeError('repeat count');
+  final first = firstDate(item);
+  if (first == null && count > 0)
+    throw ArgumentError('First completion required');
+  final d = canonicalDate(date ?? dateKey(collectionToday));
+  if (d == null || first != null && d.compareTo(first) < 0)
+    throw ArgumentError('Invalid repeat date');
+  final dates = repeatDates(item);
+  item['repeatDates'] = List<String>.generate(
+    count,
+    (i) => i < dates.length ? dates[i] : d,
+  );
+  if (count == 0) item['repeating'] = false;
+}
+
+/// Keep an existing item's progress as a first part when adding a continuation.
+/// This preserves old dates and repeat counts, avoiding destructive migration.
+void addPart(
+  RecordData shelf,
+  RecordData parent,
+  RecordData part, {
+  String originalTitle = 'História principal',
+}) {
+  final list = [...itemParts(parent)];
+  if (list.isEmpty &&
+      !isRecord(shelf) &&
+      (number(parent, 'progress') > 0 ||
+          number(parent, 'state') != 0 ||
+          firstDate(parent) != null ||
+          startDate(parent) != null)) {
+    list.add(
+      {
+        ...copyRecord(parent),
+        'title': originalTitle,
+        'kind': '',
+        'unit': isCount(shelf) ? shelf['unit'] : '',
+      }..remove('parts'),
+    );
+  }
+  list.add(part);
+  parent['parts'] = list;
+  refreshParts(shelf, parent);
+}
+
+void refreshParts(RecordData shelf, RecordData parent) {
+  final list = itemParts(parent);
+  if (list.isEmpty) return;
+  if (isRecord(shelf)) return;
+  final sameUnit =
+      isCount(shelf) &&
+      list.every(
+        (p) => canonicalUnit(partUnit(p)) == canonicalUnit(shelf['unit']),
+      );
+  parent['progress'] = sameUnit
+      ? list.fold<int>(0, (a, p) => a + number(p, 'progress'))
+      : 0;
+  parent['total'] = sameUnit && list.every((p) => number(p, 'total') > 0)
+      ? list.fold<int>(0, (a, p) => a + number(p, 'total'))
+      : 0;
+  final starts = list.map(startDate).whereType<String>().toList()..sort();
+  if (startDate(parent) == null && starts.isNotEmpty)
+    parent['started'] = starts.first;
+  if (list.every((p) => number(p, 'state') == 3)) {
+    setItemState(parent, 3);
+  } else {
+    parent['state'] =
+        list.any((p) => number(p, 'state') != 0) || firstDate(parent) != null
+        ? 1
+        : 0;
+  }
+}
+
+void removePart(RecordData shelf, RecordData parent, int index) {
+  final list = [...itemParts(parent)];
+  list.removeAt(index);
+  parent['parts'] = list;
+  if (list.isEmpty && !isRecord(shelf)) {
+    parent['progress'] = 0;
+    parent['total'] = 0;
+    parent['state'] = firstDate(parent) == null ? 0 : 3;
+  } else {
+    refreshParts(shelf, parent);
   }
 }

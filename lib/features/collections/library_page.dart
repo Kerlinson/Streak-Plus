@@ -110,10 +110,15 @@ class _LibraryPageState extends State<LibraryPage> {
         templatesKey,
         jsonDecode(jsonEncode(models)),
       );
-      if (mounted && message != null)
-        ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted && message != null) {
+        final messenger = ScaffoldMessenger.of(context);
+        messenger.clearSnackBars();
+        messenger.showSnackBar(
           SnackBar(
             content: Text(message),
+            persist: false,
+            duration: const Duration(seconds: 4),
+            showCloseIcon: true,
             action: undo == null
                 ? null
                 : SnackBarAction(
@@ -131,19 +136,25 @@ class _LibraryPageState extends State<LibraryPage> {
                   ),
           ),
         );
+      }
     } catch (_) {
-      if (mounted)
-        ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) {
+        final messenger = ScaffoldMessenger.of(context);
+        messenger.clearSnackBars();
+        messenger.showSnackBar(
           SnackBar(
             content: Text(
               t('Falha ao salvar. Tente novamente.', 'Save failed. Try again.'),
             ),
+            persist: false,
+            showCloseIcon: true,
             action: SnackBarAction(
               label: t('Salvar', 'Save'),
               onPressed: () => save(),
             ),
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -165,6 +176,7 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 
   void back() {
+    ScaffoldMessenger.of(context).clearSnackBars();
     if (selecting) {
       setState(() {
         selected.clear();
@@ -283,14 +295,15 @@ class _LibraryPageState extends State<LibraryPage> {
     final fresh = original == null;
     final data = fresh ? newItem() : original;
     if (fresh && isRecord(s)) data['recordDate'] = dateKey(collectionToday);
+    ScaffoldMessenger.of(context).clearSnackBars();
     final updated = await Navigator.push<RecordData>(
       context,
       MaterialPageRoute(
-        builder: (_) => CollectionItemEditor(initial: data, shelf: s),
+        builder: (_) =>
+            CollectionItemEditor(initial: data, shelf: s, isNew: fresh),
       ),
     );
     if (updated == null || !mounted) return;
-    final before = snapshot();
     if (fresh) {
       rows(s, 'items').add(updated);
       item = updated;
@@ -307,7 +320,7 @@ class _LibraryPageState extends State<LibraryPage> {
       year = null;
       query = '';
     });
-    await save(undo: before, message: t('Item salvo', 'Item saved'));
+    await save();
   }
 
   Future<bool> confirm(String title, String body) async =>
@@ -461,7 +474,7 @@ class _LibraryPageState extends State<LibraryPage> {
       );
       if (st == null || !mounted) return;
       for (final e in targets) {
-        if (!isRecord(owner(e))) setItemState(e, st);
+        if (!isRecord(owner(e)) && !hasParts(e)) setItemState(e, st);
       }
     }
     setState(() {
@@ -472,29 +485,27 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 
   Future<void> progress(RecordData e, int n) async {
-    final before = snapshot();
+    if (busy || hasParts(e)) return;
     try {
       setProgress(e, n);
     } catch (_) {
       return;
     }
-    await save(
-      undo: before,
-      message: t('Progresso atualizado', 'Progress updated'),
-    );
+    await save();
   }
 
   Future<void> changeState(RecordData e, int st) async {
-    final before = snapshot();
+    if (busy || hasParts(e)) return;
     try {
       setItemState(e, st);
     } catch (_) {
       return;
     }
-    await save(undo: before, message: stateLabel(context, owner(e), e));
+    await save();
   }
 
   Future<void> repeat(RecordData e) async {
+    if (busy || hasParts(e)) return;
     if (number(e, 'state') != 3 && number(e, 'progress') > 0) {
       if (!await confirm(
             t('Reiniciar progresso?', 'Reset progress?'),
@@ -506,21 +517,7 @@ class _LibraryPageState extends State<LibraryPage> {
           !mounted)
         return;
     }
-    final before = snapshot();
-    if (startRepeat(e))
-      await save(
-        undo: before,
-        message: t('Repetição iniciada', 'Repeat started'),
-      );
-  }
-
-  Future<void> repeatCount(RecordData e, int d) async {
-    final before = snapshot();
-    adjustRepeat(e, d);
-    await save(
-      undo: before,
-      message: t('Contagem atualizada', 'Count updated'),
-    );
+    if (startRepeat(e)) await save();
   }
 
   Future<void> directProgress(RecordData e) async {
@@ -560,6 +557,12 @@ class _LibraryPageState extends State<LibraryPage> {
         total = number(e, 'total'),
         st = number(e, 'state');
     if (isRecord(s)) return const SizedBox.shrink();
+    if (hasParts(e))
+      return Text(
+        '${itemParts(e).where((p) => number(p, 'state') == 3).length} / ${itemParts(e).length} ' +
+            t('partes concluídas', 'parts completed'),
+        style: Theme.of(context).textTheme.bodySmall,
+      );
     if (!isCount(s)) {
       if (st == 3 && !repeatable(s)) return const SizedBox.shrink();
       return FilledButton.tonal(
@@ -627,236 +630,439 @@ class _LibraryPageState extends State<LibraryPage> {
         : MaterialLocalizations.of(context).formatMediumDate(d);
   }
 
-  Widget detail(RecordData s, RecordData e) {
-    final theme = Theme.of(context);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      children: [
-        Card(
-          clipBehavior: Clip.antiAlias,
+  Future<void> editPart(RecordData s, RecordData e, [int? index]) async {
+    ScaffoldMessenger.of(context).clearSnackBars();
+    final original = index == null
+        ? (newPart(s)..['unit'] = unitLabel(context, s))
+        : itemParts(e)[index];
+    final updated = await Navigator.push<RecordData>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CollectionItemEditor(
+          initial: original,
+          shelf: s,
+          isPart: true,
+          isNew: index == null,
+        ),
+      ),
+    );
+    if (updated == null || !mounted) return;
+    if (index == null) {
+      addPart(
+        s,
+        e,
+        updated,
+        originalTitle: t('Parte original', 'Original part'),
+      );
+    } else {
+      itemParts(e)[index] = updated;
+      refreshParts(s, e);
+    }
+    await save();
+  }
+
+  Future<void> partProgress(
+    RecordData s,
+    RecordData e,
+    RecordData p,
+    int n,
+  ) async {
+    if (busy) return;
+    try {
+      setProgress(p, n);
+      refreshParts(s, e);
+    } catch (_) {
+      return;
+    }
+    await save();
+  }
+
+  Future<void> quickStatus(RecordData s, RecordData e) async {
+    if (busy || hasParts(e)) return;
+    final value = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: SingleChildScrollView(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              if (e['cover'] != null)
-                InkWell(
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => Scaffold(
-                        appBar: AppBar(title: Text(e['title'])),
-                        body: Center(
-                          child: InteractiveViewer(
-                            child: LibraryCover(
-                              data: e,
-                              shelf: s,
-                              width: double.infinity,
-                              height: double.infinity,
-                              contain: true,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  child: LibraryCover(
-                    data: e,
-                    shelf: s,
-                    width: double.infinity,
-                    height: 240,
-                    contain: isRecord(s),
-                  ),
-                ),
               Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        if (e['cover'] == null)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 12),
-                            child: LibraryCover(data: e, shelf: s),
-                          ),
-                        Expanded(
-                          child: Text(
-                            e['title'],
-                            style: theme.textTheme.headlineSmall,
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (!isRecord(s)) ...[
-                      const SizedBox(height: 16),
-                      DropdownButtonFormField<int>(
-                        initialValue: number(e, 'state'),
-                        key: ValueKey(number(e, 'state')),
-                        decoration: InputDecoration(
-                          labelText: t('Situação', 'Status'),
-                          border: const OutlineInputBorder(),
-                        ),
-                        items: [
-                          for (int i = 0; i < 5; i++)
-                            DropdownMenuItem(
-                              value: i,
-                              child: Text(itemStates(context, s)[i]),
-                            ),
-                        ],
-                        onChanged: busy ? null : (v) => changeState(e, v!),
-                      ),
-                      const SizedBox(height: 20),
-                      if (isCount(s))
-                        Text(
-                          t('Progresso', 'Progress') +
-                              ' · ' +
-                              unitLabel(context, s),
-                          style: theme.textTheme.titleSmall,
-                        ),
-                      if (isCount(s) || number(e, 'state') != 3)
-                        Center(child: controls(s, e)),
-                      meter(s, e),
-                      if (isCount(s) && number(e, 'state') != 3)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: OutlinedButton(
-                            onPressed: busy ? null : () => changeState(e, 3),
-                            child: Text(t('Concluir', 'Complete')),
-                          ),
-                        ),
-                      if (repeatable(s)) ...[
-                        const SizedBox(height: 20),
-                        const Divider(),
-                        const SizedBox(height: 12),
-                        Text(
-                          repetitionLabel(context, s),
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 10,
-                          runSpacing: 8,
-                          children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton.filledTonal(
-                                  tooltip: t(
-                                    'Diminuir contagem',
-                                    'Decrease count',
-                                  ),
-                                  onPressed:
-                                      busy ||
-                                          repeatDates(e).length <=
-                                              (e['repeating'] == true ? 1 : 0)
-                                      ? null
-                                      : () => repeatCount(e, -1),
-                                  icon: const Icon(Icons.remove),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                  ),
-                                  child: Text(
-                                    '${repeatDates(e).length}',
-                                    style: theme.textTheme.titleLarge,
-                                  ),
-                                ),
-                                IconButton.filledTonal(
-                                  tooltip: t(
-                                    'Aumentar contagem',
-                                    'Increase count',
-                                  ),
-                                  onPressed: busy || firstDate(e) == null
-                                      ? null
-                                      : () => repeatCount(e, 1),
-                                  icon: const Icon(Icons.add),
-                                ),
-                              ],
-                            ),
-                            FilledButton(
-                              onPressed:
-                                  busy ||
-                                      firstDate(e) == null ||
-                                      e['repeating'] == true
-                                  ? null
-                                  : () => repeat(e),
-                              child: Text(
-                                e['repeating'] == true
-                                    ? t('Em repetição', 'Repeating')
-                                    : t('Começar', 'Start'),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ],
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    t('Situação', 'Status'),
+                    style: Theme.of(c).textTheme.titleLarge,
+                  ),
                 ),
               ),
+              for (int i = 0; i < 5; i++)
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                  leading: Icon(
+                    [
+                      Icons.bookmark_border,
+                      Icons.play_circle_outline,
+                      Icons.pause_circle_outline,
+                      Icons.check_circle_outline,
+                      Icons.cancel_outlined,
+                    ][i],
+                  ),
+                  title: Text(itemStates(c, s)[i]),
+                  selected: number(e, 'state') == i,
+                  trailing: number(e, 'state') == i
+                      ? const Icon(Icons.check)
+                      : null,
+                  onTap: () => Navigator.pop(c, i),
+                ),
+              const SizedBox(height: 8),
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                if (isRecord(s))
-                  ListTile(
-                    title: Text(t('Data', 'Date')),
-                    trailing: Text(displayDate(e['recordDate'])),
-                  )
-                else ...[
-                  ListTile(
-                    title: Text(t('Começou', 'Started')),
-                    trailing: Text(displayDate(startDate(e))),
-                  ),
-                  ListTile(
-                    title: Text(
-                      repeatable(s)
-                          ? t('Primeira conclusão', 'First completion')
-                          : t('Finalizou', 'Finished'),
-                    ),
-                    trailing: Text(displayDate(firstDate(e))),
-                  ),
-                ],
-                for (final f in fields(s))
-                  if ((e['extra:${f['name']}'] ?? '').toString().isNotEmpty)
-                    ListTile(
-                      title: Text(f['name']),
-                      subtitle: Text(
-                        f['type'] == 'date'
-                            ? displayDate(e['extra:${f['name']}'])
-                            : e['extra:${f['name']}'].toString(),
-                      ),
-                    ),
-                if (e['platform'] != null && e['platform'] != '')
-                  ListTile(
-                    title: Text(t('Plataforma', 'Platform')),
-                    subtitle: Text(e['platform']),
-                  ),
-                for (final k in e.keys.where(
-                  (k) =>
-                      k.startsWith('extra:') &&
-                      !fields(s).any((f) => f['name'] == k.substring(6)),
-                ))
-                  if ((e[k] ?? '').toString().isNotEmpty)
-                    ListTile(
-                      title: Text(k.substring(6)),
-                      subtitle: Text(e[k].toString()),
-                    ),
-              ],
+      ),
+    );
+    if (value != null && mounted) await changeState(e, value);
+  }
+
+  void viewImage(RecordData s, RecordData e, String key) {
+    if (e[key] == null) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text(e['title'])),
+          body: Center(
+            child: InteractiveViewer(
+              child: LibraryCover(
+                data: {'cover': e[key]},
+                shelf: s,
+                width: double.infinity,
+                height: double.infinity,
+                contain: true,
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 16),
+      ),
+    );
+  }
+
+  Widget partRow(RecordData s, RecordData e, RecordData p, int i) {
+    final ps = partShelf(s, p),
+        n = number(p, 'progress'),
+        total = number(p, 'total');
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                if (p['cover'] != null) ...[
+                  LibraryCover(data: p, shelf: ps, width: 45, height: 60),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: InkWell(
+                    onTap: () => editPart(s, e, i),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          p['title'],
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          [
+                            if ((p['kind'] ?? '').toString().isNotEmpty)
+                              p['kind'],
+                            stateLabel(context, ps, p),
+                          ].join(' · '),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        if (isCount(ps))
+                          Text(
+                            '$n / ${total == 0 ? '∞' : total} ' +
+                                unitLabel(context, ps),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  onSelected: (v) async {
+                    if (v == 'edit') {
+                      await editPart(s, e, i);
+                    }
+                    if (v == 'up' || v == 'down') {
+                      final list = itemParts(e),
+                          target = i + (v == 'up' ? -1 : 1);
+                      if (target >= 0 && target < list.length) {
+                        final previous = list[target];
+                        list[target] = list[i];
+                        list[i] = previous;
+                        await save();
+                      }
+                    }
+                    if (v == 'delete' &&
+                        await confirm(
+                          t('Excluir parte?', 'Delete part?'),
+                          t(
+                            'O restante do item será mantido.',
+                            'The rest of the item will be kept.',
+                          ),
+                        ) &&
+                        mounted) {
+                      final before = snapshot();
+                      removePart(s, e, i);
+                      await save(
+                        undo: before,
+                        message: t('Parte excluída', 'Part deleted'),
+                      );
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Text(t('Editar', 'Edit')),
+                    ),
+                    if (i > 0)
+                      PopupMenuItem(
+                        value: 'up',
+                        child: Text(t('Mover para cima', 'Move up')),
+                      ),
+                    if (i < itemParts(e).length - 1)
+                      PopupMenuItem(
+                        value: 'down',
+                        child: Text(t('Mover para baixo', 'Move down')),
+                      ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text(t('Excluir', 'Delete')),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            if (isCount(ps)) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(child: meter(ps, p)),
+                  IconButton.filledTonal(
+                    tooltip: t('Diminuir', 'Decrease'),
+                    onPressed: busy || n == 0
+                        ? null
+                        : () => partProgress(s, e, p, n - 1),
+                    icon: const Icon(Icons.remove),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.filledTonal(
+                    tooltip: t('Aumentar', 'Increase'),
+                    onPressed:
+                        busy ||
+                            number(p, 'state') == 3 ||
+                            total > 0 && n >= total
+                        ? null
+                        : () => partProgress(s, e, p, n + 1),
+                    icon: const Icon(Icons.add),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget detail(RecordData s, RecordData e) {
+    final theme = Theme.of(context),
+        list = itemParts(e),
+        derived = list.isNotEmpty;
+    final description = (e['description'] ?? '').toString().trim();
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      children: [
+        if (e['banner'] != null) ...[
+          InkWell(
+            onTap: () => viewImage(s, e, 'banner'),
+            child: LibraryCover(
+              data: {'cover': e['banner']},
+              shelf: s,
+              width: double.infinity,
+              height: 150,
+              contain: true,
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 2,
+              child: LayoutBuilder(
+                builder: (_, b) => InkWell(
+                  onTap: e['cover'] == null
+                      ? null
+                      : () => viewImage(s, e, 'cover'),
+                  child: LibraryCover(
+                    data: e,
+                    shelf: s,
+                    width: b.maxWidth,
+                    height: (b.maxWidth * 1.45).clamp(108.0, 220.0).toDouble(),
+                    contain: true,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              flex: 3,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(s['title'], style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 6),
+                  Text(e['title'], style: theme.textTheme.headlineSmall),
+                  const SizedBox(height: 8),
+                  if (derived)
+                    Text(
+                      '${list.where((p) => number(p, 'state') == 3).length} / ${list.length} ' +
+                          t('partes concluídas', 'parts completed'),
+                      style: theme.textTheme.bodyMedium,
+                    )
+                  else if (isCount(s)) ...[
+                    Text(
+                      '${number(e, 'progress')} / ${number(e, 'total') == 0 ? '∞' : number(e, 'total')} ' +
+                          unitLabel(context, s),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    meter(s, e),
+                  ],
+                  if (!isRecord(s)) ...[
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: busy || derived
+                          ? null
+                          : () => quickStatus(s, e),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              stateLabel(context, s, e),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          if (!derived) const Icon(Icons.arrow_drop_down),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: busy ? null : () => editItem(s, e),
+                    icon: const Icon(Icons.edit_outlined),
+                    label: Text(t('Editar item', 'Edit item')),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (description.isNotEmpty) ...[
+          const Divider(height: 36),
+          Text(
+            t('Descrição', 'Description'),
+            style: theme.textTheme.titleLarge,
+          ),
+          const SizedBox(height: 12),
+          _ExpandableDescription(description: description),
+        ],
+        const Divider(height: 36),
+        if (isRecord(s))
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(t('Data', 'Date')),
+            trailing: Text(displayDate(e['recordDate'])),
+          )
+        else ...[
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(t('Começou', 'Started')),
+            trailing: Text(displayDate(startDate(e))),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(t('Primeira conclusão', 'First completion')),
+            trailing: Text(displayDate(firstDate(e))),
+          ),
+          if (repeatable(s))
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(repetitionLabel(context, s)),
+              trailing: Text('${repeatDates(e).length}'),
+            ),
+        ],
+        for (final f in fields(s))
+          if ((e['extra:${f['name']}'] ?? '').toString().isNotEmpty)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(f['name']),
+              subtitle: Text(
+                f['type'] == 'date'
+                    ? displayDate(e['extra:${f['name']}'])
+                    : e['extra:${f['name']}'].toString(),
+              ),
+            ),
+        if (e['platform'] != null && e['platform'] != '')
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(t('Plataforma', 'Platform')),
+            subtitle: Text(e['platform']),
+          ),
+        for (final k in e.keys.where(
+          (k) =>
+              k.startsWith('extra:') &&
+              !fields(s).any((f) => f['name'] == k.substring(6)),
+        ))
+          if ((e[k] ?? '').toString().isNotEmpty)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(k.substring(6)),
+              subtitle: Text(e[k].toString()),
+            ),
+        const Divider(height: 36),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                list.isEmpty
+                    ? t('Partes', 'Parts')
+                    : t('Partes', 'Parts') + ' · ${list.length}',
+                style: theme.textTheme.titleLarge,
+              ),
+            ),
+            IconButton(
+              tooltip: t('Adicionar parte', 'Add part'),
+              onPressed: busy ? null : () => editPart(s, e),
+              icon: const Icon(Icons.add),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        for (int i = 0; i < list.length; i++) partRow(s, e, list[i], i),
+        const SizedBox(height: 8),
         OutlinedButton.icon(
-          onPressed: busy ? null : () => editItem(s, e),
-          icon: const Icon(Icons.edit_outlined),
-          label: Text(t('Editar', 'Edit')),
+          onPressed: busy ? null : () => editPart(s, e),
+          icon: const Icon(Icons.add),
+          label: Text(t('Adicionar parte', 'Add part')),
         ),
       ],
     );
@@ -1389,6 +1595,8 @@ class _LibraryPageState extends State<LibraryPage> {
                 ? t('Gerenciar coleções', 'Manage collections')
                 : allItems && item == null
                 ? t('Todos os itens', 'All items')
+                : item != null
+                ? owner(item!)['title']
                 : active?['title'] ?? t('Coleções', 'Collections'),
           ),
           actions: [
@@ -1857,4 +2065,44 @@ class _CollectionStatisticsPageState extends State<CollectionStatisticsPage> {
       ),
     );
   }
+}
+
+class _ExpandableDescription extends StatefulWidget {
+  const _ExpandableDescription({required this.description});
+  final String description;
+  @override
+  State<_ExpandableDescription> createState() => _ExpandableDescriptionState();
+}
+
+class _ExpandableDescriptionState extends State<_ExpandableDescription> {
+  bool expanded = false;
+  @override
+  void didUpdateWidget(covariant _ExpandableDescription oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.description != widget.description) expanded = false;
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        widget.description,
+        maxLines: expanded ? null : 4,
+        overflow: expanded ? null : TextOverflow.ellipsis,
+      ),
+      if (widget.description.length > 140 || widget.description.contains('\n'))
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: () => setState(() => expanded = !expanded),
+            child: Text(
+              expanded
+                  ? tr(context, 'Ler menos', 'Read less')
+                  : tr(context, 'Ler mais', 'Read more'),
+            ),
+          ),
+        ),
+    ],
+  );
 }
