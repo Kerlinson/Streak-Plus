@@ -88,6 +88,7 @@ class PeriodSettings extends StatelessWidget {
         children: [
           SwitchListTile(
             secondary: const Icon(LucideIcons.calendar),
+ subtitle:Text(t('Defina a duração do hábito.','Set the habit duration.')),
             title: Text(t('Data-alvo', 'Target date')),
             value: end != null,
             onChanged: (v) {
@@ -109,7 +110,8 @@ class PeriodSettings extends StatelessWidget {
             },
           ),
           if (end != null) ...[
-            Text(t('Início', 'Start') + ' · ' + _date(context, first)),
+            const Divider(indent:16,endIndent:16),
+ Text(t('Início', 'Start') + ' · ' + _date(context, first)),
             Wrap(
               spacing: 8,
               children: [
@@ -137,6 +139,7 @@ class PeriodSettings extends StatelessWidget {
                 ),
               ],
             ),
+            Wrap(spacing:6,children:[for(final days in [7,30,60,90]) ChoiceChip(label:Text('$days '+t('dias','days')),selected:end.epochDay-first.epochDay+1==days,onSelected:(_)=>change('end',first.epochDay+days-1))]),
             SwitchListTile(
               title: Text(
                 t('Meta de conclusão', 'Completion goal') +

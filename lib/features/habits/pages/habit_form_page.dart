@@ -1,3 +1,4 @@
+import 'package:streak/core/database/local_store.dart';
 import 'package:streak/features/habits/pages/period_widgets.dart';
 import 'package:streak/features/focus/data/focus_intervals.dart';
 import 'package:streak/features/habits/pages/habit_presets_page.dart';
@@ -121,9 +122,18 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
   bool _autoZero = false;
   bool _follow = false;
 
-  void _chooseCategory(String name) {
+  Widget _visibilityCard() {
+ final pt=Localizations.localeOf(context).languageCode=='pt';
+ final hidden=_period['hideAvoid']==true;
+ return Padding(padding:const EdgeInsets.only(bottom:12),child:Card(margin:EdgeInsets.zero,child:Column(children:[
+ SwitchListTile(secondary:const Icon(Icons.visibility_off_outlined),title:Text(pt?'Ocultar em Todos':'Hide in All'),subtitle:Text(pt?'O hábito continua ativo.':'Tracking stays active.'),value:hidden,onChanged:(v)=>setState(()=>_period={..._period,'hideAvoid':v,'showInCategory':_period['showInCategory']??LocalStore.setting('plusInCategory',false)})),
+ if(hidden && _category.isNotEmpty) SwitchListTile(title:Text(pt?'Mostrar na categoria':'Show in category'),subtitle:Text(context.categoryLabel(_category)),value:_period['showInCategory']==true,onChanged:(v)=>setState(()=>_period={..._period,'showInCategory':v})),
+ ])));
+ }
+ void _chooseCategory(String name) {
     setState(() {
-      _category = name;
+      if(_category.isEmpty && name.isNotEmpty && !widget.isEditing) _follow=LocalStore.setting('plusAutoColor',true);
+ _category = name;
       if (name.isEmpty) _follow = false;
       if (_follow) _color = context.read<CategoriesController>().byName(name)?.color ?? _color;
     });
@@ -237,7 +247,18 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
   void initState() {
     super.initState();
     final habit = widget.habit ?? widget.template;
-    if (habit == null) _color = context.read<SettingsController>().accentColor;
+    if(habit==null){
+ final settings=context.read<SettingsController>();
+ _color=settings.accentColor;
+ if(widget.onSavePreset==null && LocalStore.setting('plusAutoCategory',true)){
+ final category=context.read<CategoriesController>().byName(settings.todayCategory);
+ if(category!=null && settings.todayCategory.isNotEmpty){
+ _category=settings.todayCategory;
+ _follow=LocalStore.setting('plusAutoColor',true);
+ if(_follow) _color=category.color;
+ }
+ }
+ }
     _name = TextEditingController(text: habit?.name ?? '');
     _name.selection = TextSelection.collapsed(offset: _name.text.length);
     _description = TextEditingController(text: habit?.description ?? '');
@@ -780,7 +801,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         child: Text(context.l10n.plus_preset_hint),
       );
     }
-    if (widget.isEditing || widget.template != null) return const SizedBox.shrink();
+    if (!LocalStore.setting('plusPresets',true) || widget.isEditing || widget.template != null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: OutlinedButton.icon(
@@ -1144,13 +1165,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
       ],
       const SizedBox(height: 26),
       if (widget.onSavePreset == null) ...[
-        if (_kind == HabitKind.negative)
-          SwitchListTile(
-            title: Text(Localizations.localeOf(context).languageCode == 'pt' ? 'Ocultar na tela Hoje' : 'Hide on Today'),
-            subtitle: Text(Localizations.localeOf(context).languageCode == 'pt' ? 'Continua registrando os dias normalmente.' : 'Day tracking continues normally.'),
-            value: _period['hideAvoid'] == true,
-            onChanged: (v)=>setState(()=>_period={..._period,'hideAvoid':v}),
-          ),
+        _visibilityCard(),
         PeriodSettings(value:_period, start:_avoidSince ?? _startShown,
           onChanged:(v)=>setState(()=>_period=v)),
         const SizedBox(height:20),
@@ -1561,13 +1576,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
       ],
       const SizedBox(height: 16),
       if (widget.onSavePreset == null) ...[
-        if (_kind == HabitKind.negative)
-          SwitchListTile(
-            title: Text(Localizations.localeOf(context).languageCode == 'pt' ? 'Ocultar na tela Hoje' : 'Hide on Today'),
-            subtitle: Text(Localizations.localeOf(context).languageCode == 'pt' ? 'Continua registrando os dias normalmente.' : 'Day tracking continues normally.'),
-            value: _period['hideAvoid'] == true,
-            onChanged: (v)=>setState(()=>_period={..._period,'hideAvoid':v}),
-          ),
+        _visibilityCard(),
         PeriodSettings(value:_period, start:_avoidSince ?? _startShown,
           onChanged:(v)=>setState(()=>_period=v)),
         const SizedBox(height:20),
@@ -2001,13 +2010,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
             ],
             const SizedBox(height: 20),
             if (widget.onSavePreset == null) ...[
-        if (_kind == HabitKind.negative)
-          SwitchListTile(
-            title: Text(Localizations.localeOf(context).languageCode == 'pt' ? 'Ocultar na tela Hoje' : 'Hide on Today'),
-            subtitle: Text(Localizations.localeOf(context).languageCode == 'pt' ? 'Continua registrando os dias normalmente.' : 'Day tracking continues normally.'),
-            value: _period['hideAvoid'] == true,
-            onChanged: (v)=>setState(()=>_period={..._period,'hideAvoid':v}),
-          ),
+        _visibilityCard(),
         PeriodSettings(value:_period, start:_avoidSince ?? _startShown,
           onChanged:(v)=>setState(()=>_period=v)),
         const SizedBox(height:20),

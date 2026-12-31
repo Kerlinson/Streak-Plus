@@ -21,7 +21,7 @@ const backupSettingKeys = {
   'plusTodayLayoutShortcut',
   'plusTodoLayoutShortcut',
   'plusConfirmMark',
-  'plusTodoLayout',
+  'plusTodoLayout', 'plusAutoColor','plusAutoCategory','plusInCategory','plusPresets','plusDeleteSeconds',
   'plusAgendaFilter',
   'plusAgendaView',
   'plusShowSupport',

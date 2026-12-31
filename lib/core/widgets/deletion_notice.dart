@@ -1,9 +1,10 @@
+import 'package:streak/core/database/local_store.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:streak/core/i18n/l10n.dart';
 import 'package:streak/core/utils/responsive.dart';
 
-const deletionDuration = Duration(seconds: 5);
+Duration get deletionDuration => Duration(seconds: LocalStore.setting('plusDeleteSeconds',5).clamp(2,10).toInt());
 final deletionNotices = ValueNotifier<int>(0);
 
 Future<SnackBarClosedReason> showDeletionNotice(
@@ -15,6 +16,7 @@ Future<SnackBarClosedReason> showDeletionNotice(
   final theme = Theme.of(context);
   final colors = theme.colorScheme;
   final compact = hasSideRail(context) || MediaQuery.viewInsetsOf(context).bottom > 0;
+  ScaffoldMessenger.of(context).clearSnackBars();
   final bar = ScaffoldMessenger.of(context).showSnackBar(SnackBar(
     duration: deletionDuration,
     persist: false,
@@ -31,14 +33,6 @@ Future<SnackBarClosedReason> showDeletionNotice(
             style: theme.textTheme.titleSmall?.copyWith(color: colors.onSurface)),
           Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-          const SizedBox(height: 8),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 1.0, end: 0.0),
-            duration: deletionDuration,
-            builder: (_, value, _) => LinearProgressIndicator(
-              value: value, minHeight: 3, color: colors.primary,
-              backgroundColor: colors.outlineVariant),
-          ),
         ])),
     ]),
     action: SnackBarAction(label: context.l10n.undo, textColor: colors.primary,

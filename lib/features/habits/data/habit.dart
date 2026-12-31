@@ -490,7 +490,7 @@ class Habit {
 
   bool get isArchived => archivedAt != null;
   DateTime get reportDay => archivedAt?.atMidnight ?? AppClock.today();
-  bool get hideAvoid => kind == HabitKind.negative && period["hideAvoid"] == true;
+  bool get hideAvoid => period["hideAvoid"] == true;
 
   bool get hasSubsteps => substeps.isNotEmpty;
 

@@ -6,7 +6,7 @@ import 'dart:io';
 import 'package:streak/features/settings/pages/profile_editor.dart';
 
 import 'package:flutter/material.dart';
-import 'package:streak/features/habits/widgets/quant_preset_grid.dart';
+import 'package:streak/features/settings/pages/habit_options.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -750,7 +750,7 @@ class _PreferencesPage extends StatelessWidget {
                 onChanged: settings.setDifficultyOption,
               ),
             ),
-            const PresetPreferences(),
+            const HabitOptions(),
             SoftRow(
               icon: LucideIcons.heartHandshake,
               title: context.l10n.second_chances,
@@ -935,6 +935,12 @@ class _DataPage extends StatelessWidget {
               title: context.l10n.archived_habits,
               subtitle: context.l10n.archived_habits_sub,
               onTap: () => AppNavigator.push(const ArchivedHabitsPage()),
+            ),
+            SoftRow(
+              icon: Icons.visibility_off_outlined,
+              title: Localizations.localeOf(context).languageCode=='pt'?'Hábitos escondidos':'Hidden habits',
+              subtitle: Localizations.localeOf(context).languageCode=='pt'?'Gerenciar visibilidade':'Manage visibility',
+              onTap: () => AppNavigator.push(const HiddenHabitsPage()),
             ),
             SoftRow(
               icon: LucideIcons.eraser,

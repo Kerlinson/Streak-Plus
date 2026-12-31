@@ -132,11 +132,10 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
                       subtitle: selected ? null : Text(
                         titles.isEmpty ? context.l10n.plus_agenda_empty : titles.join(' · '),
                         maxLines: 3, overflow: TextOverflow.ellipsis),
-                      trailing: Icon(selected ? LucideIcons.chevronUp : LucideIcons.chevronDown,
-                        color: selected ? colors.primary : null),
+                      trailing: AnimatedRotation(turns:selected ? 0.5:0,duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:220),child:Icon(LucideIcons.chevronDown,color:selected?colors.primary:null)),
                       onTap: () => _select(day),
                     ),
-                    if (selected) ...[
+                    AnimatedSize(alignment:Alignment.topCenter,duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:220),child:AnimatedSwitcher(duration:MediaQuery.disableAnimationsOf(context)?Duration.zero:const Duration(milliseconds:150),child:!selected?const SizedBox.shrink():Column(children:[
                       if (titles.isEmpty)
                         Padding(padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: Text(context.l10n.plus_agenda_empty)),
@@ -157,7 +156,7 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
                             label: Text(context.l10n.plus_agenda_day),
                           )),
                       ),
-                    ],
+                    ]))),
                   ]),
                 ),
               ),

@@ -1349,7 +1349,7 @@ class _TodosPageState extends State<TodosPage>
                 child: button,
               ),
               child: AnimatedScale(
-              scale: !_selecting ? 1 : 0,
+              scale: !_selecting && (_folders || sections.isNotEmpty || completed.isNotEmpty || (_filtering && !(papers && _projectFilter != null && _query.isEmpty && _tagFilter == null && _period == TodoPeriod.all))) ? 1 : 0,
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOutBack,
               child: KeyedSubtree(

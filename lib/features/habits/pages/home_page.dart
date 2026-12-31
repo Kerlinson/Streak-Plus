@@ -701,7 +701,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
               final tracked = settings.hideTracking
                   ? scheduled.where((h) => !h.tracking || h.isScale).toList()
                   : scheduled;
-              final unhidden = tracked.where((h)=>!h.hideAvoid || _search.trim().isNotEmpty).toList();
+              final unhidden = tracked.where((h)=>!h.hideAvoid).toList();
               final listed = settings.hideClean && _search.trim().isEmpty
                   ? unhidden
                       .where((h) =>
@@ -1099,7 +1099,8 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
     final ids = {for (final habit in shown) habit.id};
     return [
       for (final habit in all)
-        if (!ids.contains(habit.id) &&
+        if ((!habit.hideAvoid || (_category != null && habit.period['showInCategory'] == true)) &&
+            !ids.contains(habit.id) &&
             (_category == null || habit.category == _category))
           habit,
     ];

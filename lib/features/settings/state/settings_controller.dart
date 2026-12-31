@@ -81,7 +81,7 @@ class SettingsController extends ChangeNotifier {
     _todayLayoutShortcut = LocalStore.setting('plusTodayLayoutShortcut', true);
     _todoLayoutShortcut = LocalStore.setting('plusTodoLayoutShortcut', true);
     _markConfirmation = LocalStore.setting('plusConfirmMark', 1).clamp(0, 2).toInt();
-    _todoLayout = PresentationPreferences.layout(LocalStore.setting('plusTodoLayout', 'automatic'));
+    _todoLayout = LocalStore.setting('plusTodoLayout','list')=='automatic'?ItemLayout.automatic:ItemLayout.list;
     showSupport = LocalStore.setting('plusShowSupport', true);
     showAbout = LocalStore.setting('plusShowAbout', true);
     _accentColor = LocalStore.setting('accentColor', AppPalette.brand.toARGB32());

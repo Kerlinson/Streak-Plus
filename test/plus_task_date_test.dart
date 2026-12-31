@@ -17,7 +17,7 @@ void main(){
    final c=tester.element(find.text('test'));
    final result=pickTaskDate(c,period,1);
    await tester.pumpAndSettle();
-   if(period==TodoPeriod.week)expect(find.byType(ListTile),findsNWidgets(7));
+   if(period==TodoPeriod.week)expect(find.byKey(const ValueKey('week-day-1')),findsOneWidget);
    if(period==TodoPeriod.month)expect(find.byType(DatePickerDialog),findsOneWidget);
    Navigator.of(c).pop();
    await tester.pumpAndSettle();

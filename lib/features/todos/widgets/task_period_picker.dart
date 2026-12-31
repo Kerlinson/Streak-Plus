@@ -67,20 +67,54 @@ Future<String?> pickTaskDate(
                     ),
                   ],
                 ),
-                for (final d in List.generate(7, first.addDays))
-                  Card(
-                    color: picked == d
-                        ? Theme.of(c).colorScheme.primaryContainer
-                        : null,
-                    child: ListTile(
-                      title: Text(dates.formatMediumDate(d)),
-                      trailing: picked == d
-                          ? const Icon(Icons.check)
-                          : d == today
-                          ? Text(pt ? 'Hoje' : 'Today')
-                          : null,
-                      onTap: () => update(() => picked = d),
-                    ),
+                Row(
+                  children: [
+                    for (final d in List.generate(7, first.addDays))
+                      Expanded(
+                        child: Semantics(
+                          label: dates.formatFullDate(d),
+                          selected: picked == d,
+                          button: true,
+                          child: InkWell(
+                            key: ValueKey('week-day-${d.weekday}'),
+                            onTap: () => update(() => picked = d),
+                            child: Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 1),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              decoration: BoxDecoration(
+                                color: picked == d
+                                    ? Theme.of(c).colorScheme.primaryContainer
+                                    : Theme.of(
+                                        c,
+                                      ).colorScheme.surfaceContainerHigh,
+                                borderRadius: BorderRadius.circular(12),
+                                border: d == today
+                                    ? Border.all(
+                                        color: Theme.of(c).colorScheme.primary,
+                                      )
+                                    : null,
+                              ),
+                              child: Column(
+                                children: [
+                                  Text(dates.narrowWeekdays[d.weekday % 7]),
+                                  Text(
+                                    '${d.day}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                if (picked != null)
+                  Text(
+                    dates.formatFullDate(picked!),
+                    textAlign: TextAlign.center,
                   ),
                 const SizedBox(height: 12),
                 FilledButton(

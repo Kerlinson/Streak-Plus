@@ -15,11 +15,11 @@ Future<void> showItemLayouts(BuildContext context, {required bool habits}) {
   final options = [
     (ItemLayout.automatic, true, Icons.dashboard_outlined, pt ? 'Estilo do app' : 'App style'),
     (ItemLayout.list, false, Icons.view_agenda_outlined, pt ? 'Lista' : 'List'),
-    (ItemLayout.compact, false, Icons.view_list_outlined, pt ? 'Compacto' : 'Compact'),
+    if(habits) (ItemLayout.compact, false, Icons.view_list_outlined, pt ? 'Compacto' : 'Compact'),
     if (habits)
       (ItemLayout.automatic, false, Icons.calendar_month_outlined, pt ? 'Calendário' : 'Calendar'),
-    (ItemLayout.grid, false, Icons.grid_view, habits ? (pt ? 'Grade' : 'Grid') : (pt ? 'Cartões' : 'Cards')),
-    (ItemLayout.minimal, false, Icons.format_list_bulleted, pt ? 'Minimalista' : 'Minimal'),
+    if(habits) (ItemLayout.grid, false, Icons.grid_view, habits ? (pt ? 'Grade' : 'Grid') : (pt ? 'Cartões' : 'Cards')),
+    if(habits) (ItemLayout.minimal, false, Icons.format_list_bulleted, pt ? 'Minimalista' : 'Minimal'),
   ];
   return showModalBottomSheet<void>(
     context: context, useSafeArea: true, isScrollControlled: true, showDragHandle: true,
