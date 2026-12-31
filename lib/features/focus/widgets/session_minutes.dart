@@ -101,7 +101,7 @@ class _SessionMinutesPageState extends State<SessionMinutesPage> {
         minutes >= 0 &&
         minutes <= maxSessionMinutes &&
         (source != DurationSource.custom || input.text.isNotEmpty);
-    return SafeArea(
+    return Material(child: SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           16,
@@ -242,6 +242,6 @@ class _SessionMinutesPageState extends State<SessionMinutesPage> {
           ],
         ),
       ),
-    );
+    ));
   }
 }

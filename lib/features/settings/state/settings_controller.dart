@@ -81,7 +81,7 @@ class SettingsController extends ChangeNotifier {
     _todayLayoutShortcut = LocalStore.setting('plusTodayLayoutShortcut', true);
     _todoLayoutShortcut = LocalStore.setting('plusTodoLayoutShortcut', true);
     _markConfirmation = LocalStore.setting('plusConfirmMark', 1).clamp(0, 2).toInt();
-    _todoLayout = LocalStore.setting('plusTodoLayout','list')=='automatic'?ItemLayout.automatic:ItemLayout.list;
+    _todoLayout = LocalStore.setting('plusTodoLayout','automatic')=='automatic'?ItemLayout.automatic:ItemLayout.list;
     showSupport = LocalStore.setting('plusShowSupport', true);
     showAbout = LocalStore.setting('plusShowAbout', true);
     _accentColor = LocalStore.setting('accentColor', AppPalette.brand.toARGB32());
@@ -326,7 +326,7 @@ class SettingsController extends ChangeNotifier {
       _autoToday = false;
       await LocalStore.writeSetting('plusAutoToday', false);
     } else {
-      _todoLayout = layout;
+      _todoLayout = layout == ItemLayout.automatic ? layout : ItemLayout.list;
     }
     notifyListeners();
     await LocalStore.writeSetting(habits ? 'plusHabitLayout' : 'plusTodoLayout', layout.name);

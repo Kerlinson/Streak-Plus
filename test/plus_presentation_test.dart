@@ -32,7 +32,7 @@ void main() {
     expect(saved.initialTab, 'stats');
     expect(saved.tabVisible('settings'), isTrue);
     expect(saved.habitLayout, ItemLayout.grid);
-    expect(saved.todoLayout, ItemLayout.compact);
+    expect(saved.todoLayout, ItemLayout.list);
     await saved.setTabVisible('stats', false);
     expect(saved.initialTab, isNot('stats'));
     await saved.resetNavigation();
