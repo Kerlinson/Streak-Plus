@@ -1624,5 +1624,22 @@
   "plus_focus_vibration": "Vibração no celular",
   "plus_focus_alert_volume": "Volume do alerta",
   "plus_focus_alert_hint": "O som de alerta atual é utilizado. Alertas em segundo plano podem seguir as configurações de notificações do sistema.",
-  "plus_focus_phase_end": "Termina às"
+  "plus_focus_phase_end": "Termina às",
+  "plus_prefs_agenda": "Agenda",
+  "plus_prefs_interactions": "Interações",
+  "plus_prefs_desktop": "Desktop",
+  "plus_prefs_search": "Pesquisar preferências",
+  "plus_prefs_auto_category": "Usar a categoria aberta",
+  "plus_prefs_auto_color": "Usar cor da categoria por padrão",
+  "plus_prefs_in_category": "Ao ocultar, mostrar na categoria por padrão",
+  "plus_prefs_mark": "Perguntar antes de marcar",
+  "plus_prefs_delete": "Tempo para desfazer exclusões",
+  "plus_prefs_delete_sub": "Tempo de exibição do aviso de exclusão de hábitos e tarefas.",
+  "plus_prefs_gamification": "Gamificação",
+  "plus_prefs_display": "Exibição",
+  "plus_prefs_creation": "Criação",
+  "plus_prefs_behavior": "Comportamento",
+  "plus_prefs_tracking": "Acompanhamento",
+  "plus_prefs_completion": "Conclusão",
+  "plus_prefs_notices": "Confirmações e avisos"
 }

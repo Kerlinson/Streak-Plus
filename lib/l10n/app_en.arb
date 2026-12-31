@@ -2155,5 +2155,22 @@
   "plus_profile_color": "Solid color",
   "plus_profile_picture": "Image",
   "plus_cover_pick": "Change cover",
-  "plus_cover_remove": "Remove cover image"
+  "plus_cover_remove": "Remove cover image",
+  "plus_prefs_agenda": "Agenda",
+  "plus_prefs_interactions": "Interactions",
+  "plus_prefs_desktop": "Desktop",
+  "plus_prefs_search": "Search preferences",
+  "plus_prefs_auto_category": "Use current category",
+  "plus_prefs_auto_color": "Default to category color",
+  "plus_prefs_in_category": "When hiding, show in category by default",
+  "plus_prefs_mark": "Ask before marking",
+  "plus_prefs_delete": "Time to undo deletion",
+  "plus_prefs_delete_sub": "How long the habit or task deletion notice stays visible.",
+  "plus_prefs_gamification": "Gamification",
+  "plus_prefs_display": "Display",
+  "plus_prefs_creation": "Creation",
+  "plus_prefs_behavior": "Behaviour",
+  "plus_prefs_tracking": "Tracking",
+  "plus_prefs_completion": "Completion",
+  "plus_prefs_notices": "Confirmations and notices"
 }

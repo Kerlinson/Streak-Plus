@@ -1,7 +1,5 @@
+import 'package:streak/features/settings/pages/preferences_page.dart';
 import 'package:streak/core/widgets/streak_filter.dart';
-import '../../habits/widgets/mark_confirmation.dart';
-import 'package:streak/features/rewards/rewards_page.dart';
-import 'package:streak/features/todos/widgets/todo_cleanup.dart';
 import 'dart:io';
 import 'package:streak/features/settings/pages/profile_editor.dart';
 
@@ -10,7 +8,6 @@ import 'package:streak/features/settings/pages/habit_options.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
-import 'package:streak/features/desk_island/desk_island_host.dart';
 import 'package:streak/app/theme/app_tokens.dart';
 import 'package:streak/core/express/express_motion.dart';
 import 'package:streak/core/widgets/setting_info.dart';
@@ -23,17 +20,13 @@ import 'package:streak/core/extensions/inset_extensions.dart';
 import 'package:streak/core/i18n/l10n.dart';
 import 'package:streak/core/routing/app_navigator.dart';
 import 'package:streak/core/utils/app_dirs.dart';
-import 'package:streak/core/shortcuts/app_shortcuts.dart';
 import 'package:streak/core/utils/responsive.dart';
-import 'package:streak/core/widgets/section_label.dart';
-import 'package:streak/core/widgets/number_keypad_dialog.dart';
 import 'package:streak/features/settings/data_folder_actions.dart';
 import 'package:streak/features/settings/font_actions.dart';
 import 'package:streak/features/settings/pages/about_page.dart';
 import 'package:streak/features/settings/pages/app_style_page.dart';
 import 'package:streak/features/settings/pages/archived_habits_page.dart';
 import 'package:streak/features/settings/pages/todo_recycle_page.dart';
-import 'package:streak/features/settings/pages/quotes_page.dart';
 import 'package:streak/features/settings/settings_actions.dart';
 import 'package:streak/features/settings/widgets/support_thanks.dart';
 import 'package:streak/features/settings/state/settings_controller.dart';
@@ -87,7 +80,7 @@ class ExpressSettingsPage extends StatelessWidget {
               icon: LucideIcons.slidersHorizontal,
               title: context.l10n.preferences,
               subtitle: context.l10n.preferences_sub,
-              onTap: () => AppNavigator.push(const _PreferencesPage()),
+              onTap: () => AppNavigator.push(const PreferencesPage()),
             ),
             ExpressTile(
               icon: LucideIcons.database,
@@ -122,7 +115,7 @@ class ExpressSettingsPage extends StatelessWidget {
                 icon: LucideIcons.slidersHorizontal,
                 title: context.l10n.preferences,
                 subtitle: context.l10n.preferences_sub,
-                onTap: () => AppNavigator.push(const _PreferencesPage()),
+                onTap: () => AppNavigator.push(const PreferencesPage()),
               ),
             ),
           ],
@@ -262,17 +255,6 @@ class _AppearancePage extends StatelessWidget {
     title: context.l10n.appearance,
     subtitle: context.l10n.appearance_sub,
     children: _appearanceTiles(context),
-  ));
-}
-
-class _PreferencesPage extends StatelessWidget {
-  const _PreferencesPage();
-
-  @override
-  Widget build(BuildContext context) => BriefRows(child: ExpressScaffold(
-    title: context.l10n.preferences,
-    subtitle: context.l10n.preferences_sub,
-    children: _preferenceTiles(context),
   ));
 }
 
@@ -585,393 +567,6 @@ class _WidgetsPage extends StatelessWidget {
     subtitle: context.l10n.widgets_hint,
     children: const [WidgetStyleList()],
   ));
-}
-
-List<Widget> _preferenceTiles(BuildContext context) {
-  final settings = context.watch<SettingsController>();
-  final weekIndex = switch (settings.weekStart) {
-    6 => 1,
-    7 => 2,
-    _ => 0,
-  };
-  final weekDays = [context.l10n.mon, context.l10n.sat, context.l10n.sun];
-
-  return [
-    SectionLabel(context.l10n.prefs_general),
-const InteractionOptions(),
-    ExpressGroup(
-      children: [
-        ExpressTile(
-          icon: LucideIcons.languages,
-          title: context.l10n.language,
-          subtitle: context.l10n.language_sub,
-          value: SettingsActions.languageLabel(context, settings.localeCode),
-          onTap: () => showLanguageSheet(context),
-        ),
-        if (!isMobile)
-          ExpressTile(
-            icon: LucideIcons.keyboard,
-            title: context.l10n.shortcuts_title,
-            subtitle: context.l10n.shortcuts_sub,
-            onTap: AppShortcuts.showHelp,
-          ),
-        ExpressTile(
-          icon: LucideIcons.calendarDays,
-          title: context.l10n.week_starts_on,
-          subtitle: context.l10n.week_start_sub,
-          value: weekDays[weekIndex],
-          onTap: () => showOptionSheet(
-            context,
-            title: context.l10n.week_starts_on,
-            options: weekDays,
-            index: weekIndex,
-            onSelected: (i) => SettingsActions.setWeekStart(
-                context,
-              switch (i) {
-                1 => 6,
-                2 => 7,
-                _ => 1,
-              },
-            ),
-          ),
-        ),
-        ExpressTile(
-          icon: LucideIcons.moon,
-          title: context.l10n.day_start,
-          subtitle: context.l10n.day_start_sub,
-          value: SettingsActions.dayStartLabels(context)[settings.dayCutoff],
-          onTap: () => showOptionSheet(
-            context,
-            title: context.l10n.day_start,
-            options: SettingsActions.dayStartLabels(context),
-            index: settings.dayCutoff,
-            onSelected: settings.setDayCutoff,
-          ),
-        ),
-        ExpressTile(
-          icon: LucideIcons.sparkles,
-          title: context.l10n.celebration,
-          subtitle: context.l10n.celebration_sub,
-          value: SettingsActions.celebrationLabels(
-            context,
-          )[settings.celebration.index],
-          onTap: () => showOptionSheet(
-            context,
-            title: context.l10n.celebration,
-            options: SettingsActions.celebrationLabels(context),
-            index: settings.celebration.index,
-            onSelected: settings.setCelebration,
-          ),
-        ),
-        _Toggle(
-          icon: LucideIcons.volume2,
-          title: context.l10n.check_sound,
-          subtitle: context.l10n.check_sound_sub,
-          value: settings.checkSound,
-          onChanged: settings.setCheckSound,
-        ),
-      ],
-    ),
-    const SizedBox(height: 24),
-    SectionLabel(context.l10n.today),
-    ExpressGroup(
-      children: [
-        ExpressTile(
-          icon: LucideIcons.house,
-          title: context.l10n.start_view,
-          subtitle: context.l10n.start_view_sub,
-          value: SettingsActions.startViewLabels(context)[settings.startView],
-          onTap: () => showOptionSheet(
-            context,
-            title: context.l10n.start_view,
-            options: SettingsActions.startViewLabels(context),
-            index: settings.startView,
-            onSelected: settings.setStartView,
-          ),
-        ),
-        _Toggle(
-          icon: LucideIcons.layoutGrid,
-          title: context.l10n.card_activity,
-          subtitle: context.l10n.card_activity_sub,
-          value: settings.cardActivity,
-          onChanged: settings.setCardActivity,
-        ),
-        _Toggle(
-          icon: LucideIcons.layoutList,
-          title: context.l10n.view_switcher,
-          subtitle: settings.cardActivity
-              ? context.l10n.view_switcher_sub
-              : context.l10n.view_switcher_needs,
-          enabled: settings.cardActivity,
-          value: settings.viewSwitcher,
-          onChanged: settings.setViewSwitcher,
-        ),
-        _Toggle(
-          icon: LucideIcons.route,
-          title: context.l10n.heatmap_path,
-          subtitle: context.l10n.heatmap_path_sub,
-          value: settings.heatmapPath,
-          onChanged: settings.setHeatmapPath,
-        ),
-        _Toggle(
-          icon: LucideIcons.calendarRange,
-          title: context.l10n.heatmap_rolling,
-          subtitle: context.l10n.heatmap_rolling_sub,
-          value: settings.heatmapRolling,
-          onChanged: settings.setHeatmapRolling,
-        ),
-        _Toggle(
-          icon: LucideIcons.arrowDownWideNarrow,
-          title: context.l10n.sort_completed_last,
-          subtitle: context.l10n.sort_completed_last_sub,
-          value: settings.sortCompletedLast,
-          onChanged: settings.setSortCompletedLast,
-        ),
-        _Toggle(
-          icon: LucideIcons.palmtree,
-          title: context.l10n.vacation_all,
-          subtitle: context.l10n.vacation_all_sub,
-          value: settings.vacationAll,
-          onChanged: (on) => SettingsActions.setVacationAll(context, on),
-        ),
-        _Toggle(
-          icon: LucideIcons.calendarCheck,
-          title: context.l10n.today_only,
-          subtitle: context.l10n.today_only_sub,
-          value: settings.todayOnly,
-          onChanged: settings.setTodayOnly,
-        ),
-        _Toggle(
-          icon: LucideIcons.listChecks,
-          title: context.l10n.hide_done,
-          subtitle: context.l10n.hide_done_sub,
-          value: settings.hideDone,
-          onChanged: settings.setHideDone,
-        ),
-        const MarkPreference(),
-          _Toggle(
-          icon: LucideIcons.history,
-          title: context.l10n.past_first,
-          subtitle: context.l10n.past_first_sub,
-          value: settings.pastFirst,
-          onChanged: settings.setPastFirst,
-        ),
-      ],
-    ),
-    const SizedBox(height: 24),
-    SectionLabel(context.l10n.prefs_features),
-    ExpressGroup(
-      children: [
-        if (DeskIslandHost.supported)
-          _Toggle(
-            icon: LucideIcons.panelTopOpen,
-            title: context.l10n.desk_island,
-            subtitle: context.l10n.desk_island_sub,
-            value: settings.deskIsland,
-            onChanged: settings.setDeskIsland,
-          ),
-        if (DeskIslandHost.supported)
-          _Toggle(
-            icon: LucideIcons.minimize2,
-            title: context.l10n.tray_minimize,
-            subtitle: context.l10n.tray_minimize_sub,
-            value: settings.minimizeToTray,
-            onChanged: settings.setMinimizeToTray,
-          ),
-        if (DeskIslandHost.supported)
-          _Toggle(
-            icon: LucideIcons.power,
-            title: context.l10n.start_with_windows,
-            subtitle: context.l10n.start_with_windows_sub,
-            value: settings.startWithWindows,
-            onChanged: settings.setStartWithWindows,
-          ),
-        _Toggle(
-          icon: LucideIcons.timer,
-          title: context.l10n.focus,
-          subtitle: context.l10n.focus_enable_sub,
-          value: settings.focusEnabled,
-          onChanged: settings.setFocusEnabled,
-        ),
-        if (settings.focusEnabled)
-          ExpressTile(
-            icon: LucideIcons.target,
-            title: context.l10n.focus_daily_goal,
-            subtitle: context.l10n.focus_daily_goal_sub,
-            value: settings.focusDailyGoal == 0
-                ? context.l10n.off
-                : context.l10n.minutes_short('${settings.focusDailyGoal}'),
-            onTap: () async {
-              final value = await showNumberKeypadDialog(
-                context,
-                title: context.l10n.focus_daily_goal,
-                value: settings.focusDailyGoal.toDouble(),
-                unit: context.l10n.unit_min_short,
-                min: 0,
-              );
-              if (value != null) settings.setFocusDailyGoal(value.round());
-            },
-          ),
-        _Toggle(
-          icon: LucideIcons.notebookPen,
-          title: context.l10n.notes,
-          subtitle: context.l10n.notes_enable_sub,
-          value: settings.notesEnabled,
-          onChanged: settings.setNotesEnabled,
-        ),
-        _Toggle(
-          icon: LucideIcons.listChecks,
-          title: context.l10n.todos,
-          subtitle: context.l10n.todos_enable_sub,
-          value: settings.todosEnabled,
-          onChanged: settings.setTodosEnabled,
-        ),
-        if (settings.todosEnabled) const TodoCleanupTile(),
-        if (settings.todosEnabled)
-          ExpressTile(
-            icon: LucideIcons.stickyNote,
-            title: context.l10n.todo_style,
-            subtitle: context.l10n.todo_style_sub,
-            value: SettingsActions.todoStyles(context)[
-                settings.todoPapers ? 1 : 0],
-            onTap: () => SettingsActions.pickTodoStyle(context),
-          ),
-        if (settings.todosEnabled)
-          _Toggle(
-            icon: LucideIcons.wandSparkles,
-            title: context.l10n.smart_titles,
-            subtitle: context.l10n.smart_titles_sub,
-            value: settings.smartTitles,
-            onChanged: settings.setSmartTitles,
-          ),
-        const RewardsTile(),
-        ExpressTile(
-          icon: LucideIcons.calendarClock,
-          title: context.l10n.plan_day,
-          subtitle: context.l10n.plan_day_sub,
-          value: SettingsActions.planOptions(context)[settings.planChoice],
-          onTap: () => SettingsActions.pickPlan(context),
-        ),
-        _Toggle(
-          icon: LucideIcons.moveHorizontal,
-          title: context.l10n.swipe_cards,
-          subtitle: context.l10n.swipe_cards_sub,
-          value: settings.swipeCards,
-          onChanged: settings.setSwipeCards,
-        ),
-        _Toggle(
-          icon: LucideIcons.activity,
-          title: context.l10n.just_tracking_option,
-          subtitle: context.l10n.just_tracking_option_sub,
-          value: settings.trackingOption,
-          onChanged: settings.setTrackingOption,
-        ),
-        _Toggle(
-          icon: LucideIcons.mountain,
-          title: context.l10n.difficulty_option,
-          subtitle: context.l10n.difficulty_option_sub,
-          value: settings.difficultyOption,
-          onChanged: settings.setDifficultyOption,
-        ),
-        const HabitOptions(),
-        _Toggle(
-          icon: LucideIcons.heartHandshake,
-          title: context.l10n.second_chances,
-          subtitle: context.l10n.second_chances_sub,
-          value: settings.secondChances,
-          onChanged: (value) => SettingsActions.setSecondChances(context, value),
-        ),
-        _Toggle(
-          icon: LucideIcons.chartPie,
-          title: context.l10n.today_progress_option,
-          subtitle: context.l10n.today_progress_option_sub,
-          value: settings.showTodayProgress,
-          onChanged: settings.setShowTodayProgress,
-        ),
-        _Toggle(
-          icon: LucideIcons.calendarRange,
-          title: context.l10n.today_week_strip,
-          subtitle: context.l10n.today_week_strip_sub,
-          value: settings.todayWeekStrip,
-          onChanged: settings.setTodayWeekStrip,
-        ),
-        _Toggle(
-          icon: LucideIcons.bellOff,
-          title: context.l10n.quiet_when_done,
-          subtitle: context.l10n.quiet_when_done_sub,
-          value: settings.quietWhenDone,
-          onChanged: (v) => SettingsActions.toggleQuietWhenDone(context, v),
-        ),
-        _Toggle(
-          icon: LucideIcons.trophy,
-          title: context.l10n.streak_alerts,
-          subtitle: context.l10n.streak_alerts_sub,
-          value: settings.streakAlerts,
-          onChanged: settings.setStreakAlerts,
-        ),
-        _Toggle(
-          icon: LucideIcons.shieldCheck,
-          title: context.l10n.confirm_undo,
-          subtitle: context.l10n.confirm_undo_sub,
-          value: settings.confirmUndo,
-          onChanged: settings.setConfirmUndo,
-        ),
-        ExpressTile(
-          icon: LucideIcons.quote,
-          title: context.l10n.quotes,
-          subtitle: context.l10n.quotes_sub,
-          onTap: () => AppNavigator.push(const QuotesPage()),
-        ),
-      ],
-    ),
-    const SizedBox(height: 24),
-    SectionLabel(context.l10n.prefs_privacy),
-    ExpressGroup(
-      children: [
-        _Toggle(
-          icon: LucideIcons.fingerprint,
-          title: context.l10n.app_lock,
-          subtitle: context.l10n.app_lock_sub,
-          value: settings.appLock,
-          onChanged: (v) => SettingsActions.toggleAppLock(context, v),
-        ),
-        if (settings.appLock)
-          ExpressTile(
-            icon: LucideIcons.timer,
-            title: context.l10n.app_lock_delay,
-            subtitle: context.l10n.app_lock_delay_sub,
-            value: SettingsActions.appLockDelayLabels(
-              context,
-            )[SettingsActions.appLockDelayIndex(settings.appLockDelay)],
-            onTap: () => showOptionSheet(
-              context,
-              title: context.l10n.app_lock_delay,
-              options: SettingsActions.appLockDelayLabels(context),
-              index: SettingsActions.appLockDelayIndex(settings.appLockDelay),
-              onSelected: (i) => settings.setAppLockDelay(
-                SettingsActions.appLockDelays[i],
-              ),
-            ),
-          ),
-        if (settings.appLock && hasBiometricLock)
-          ExpressTile(
-            icon: LucideIcons.keyRound,
-            title: context.l10n.app_lock_method,
-            value: settings.appLockMode == 1
-                ? context.l10n.pin_lock
-                : context.l10n.app_lock_biometric,
-            onTap: () => SettingsActions.chooseLockMethod(context),
-          ),
-        if (settings.appLock && settings.appLockMode == 1)
-          ExpressTile(
-            icon: LucideIcons.pencil,
-            title: context.l10n.pin_change,
-            subtitle: context.l10n.pin_lock_sub,
-            onTap: SettingsActions.changePin,
-          ),
-      ],
-    ),
-  ];
 }
 
 List<Widget> _dataTiles(BuildContext context) {
