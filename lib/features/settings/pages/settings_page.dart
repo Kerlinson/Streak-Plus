@@ -1,3 +1,4 @@
+import 'package:streak/core/widgets/return_top.dart';
 import 'package:streak/core/widgets/streak_filter.dart';
 import '../../habits/widgets/mark_confirmation.dart';
 import 'package:streak/features/rewards/rewards_page.dart';
@@ -379,10 +380,11 @@ class _ClassicPreferencesPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.preferences)),
-      body: ScrollTopFade(child: ListView(
+      body: ReturnTop(bottom:14,child:ScrollTopFade(child: ListView(
         padding: context.pagePadding(16, 8, 16, 24),
         children: [
           Entrance(child: SectionLabel(context.l10n.prefs_general)),
+const InteractionOptions(),
           Entrance(
             index: 1,
             child: Card(
@@ -939,7 +941,7 @@ class _ClassicPreferencesPage extends StatelessWidget {
             ),
           ),
         ],
-      )),
+      ))),
     );
   }
 }

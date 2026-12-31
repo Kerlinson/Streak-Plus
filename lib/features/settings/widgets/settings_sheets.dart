@@ -84,7 +84,7 @@ Future<void> showBackgroundSheet(BuildContext context) {
                         index: i,
                         selected: s.appBackground == i,
                         label: SettingsActions.backgroundLabel(inner, i),
-                        onTap: () => s.setAppBackground(i),
+                        onTap: () {Navigator.pop(inner); s.setAppBackground(i);},
                       ),
                     ),
                   ],

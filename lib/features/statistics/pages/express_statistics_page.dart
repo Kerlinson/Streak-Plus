@@ -1,3 +1,4 @@
+import 'package:streak/features/statistics/widgets/stats_view.dart';
 import 'package:streak/features/statistics/widgets/multi_stats_filter.dart';
 import 'package:streak/features/rewards/rewards_page.dart';
 import 'package:flutter/material.dart';
@@ -115,8 +116,16 @@ class _ExpressStatisticsPageState extends State<ExpressStatisticsPage> {
           return Center(
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: wide ? 1080 : 760),
-              child: ListView(
-                padding: context.pagePadding(16, 4, 16, 128),
+              child: StatsView(habits:all,choose:_quick,filters:_HabitScope(
+                    habits: all,
+                    selected: _habitId,
+                    onSelected: _quick,
+                  ),year:ExpressYearNav(
+                      year: _year,
+                      canGoForward: _year < AppClock.now().year,
+                      onChanged: (delta) => setState(() => _year += delta),
+                    ),
+ padding: context.pagePadding(16, 4, 16, 128),
                 children: [
                   _Header(
                     wide: wide,
@@ -129,24 +138,7 @@ class _ExpressStatisticsPageState extends State<ExpressStatisticsPage> {
                   const SizedBox(height: 16),
                   const RoomEntry(),
               const RewardLinks(),
-              MultiStatsFilter(habits: all,scope: _scope,
-                onChanged: (value) => setState(() => _scope = value)),
-                  if (_scope.all || (!_scope.categories && _scope.keys.length == 1)) _HabitScope(
-                    habits: all,
-                    selected: _habitId,
-                    onSelected: _quick,
-                  ),
-                  const SizedBox(height: 14),
-                  _Header(
-                    wide: wide,
-                    child: ExpressYearNav(
-                      year: _year,
-                      canGoForward: _year < AppClock.now().year,
-                      onChanged: (delta) => setState(() => _year += delta),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  AnimatedSwitcher(
+                                AnimatedSwitcher(
                     duration: Express.quick,
                     switchInCurve: Express.emphasized,
                     switchOutCurve: Express.emphasized,

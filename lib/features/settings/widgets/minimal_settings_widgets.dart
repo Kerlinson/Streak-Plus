@@ -1,3 +1,4 @@
+import 'package:streak/core/widgets/return_top.dart';
 import 'package:flutter/material.dart';
 import 'package:streak/core/widgets/top_fade.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -29,13 +30,13 @@ class MinimalPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(toolbarHeight: 52, leading: leading),
-      body: ScrollTopFade(child: ListView(
+      body: ReturnTop(bottom:14,child:ScrollTopFade(child: ListView(
         padding: context.pagePadding(22, 0, 22, 40),
         children: [
           MinimalTitle(title: title, subtitle: subtitle),
           ...children,
         ],
-      )),
+      ))),
     );
   }
 }

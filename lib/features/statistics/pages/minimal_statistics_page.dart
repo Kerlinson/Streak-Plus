@@ -1,3 +1,4 @@
+import 'package:streak/features/statistics/widgets/stats_view.dart';
 import 'package:streak/features/statistics/widgets/multi_stats_filter.dart';
 import 'package:streak/features/rewards/rewards_page.dart';
 import 'package:flutter/material.dart';
@@ -102,7 +103,7 @@ class _MinimalStatisticsPageState extends State<MinimalStatisticsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(toolbarHeight: 52),
+      appBar: AppBar(toolbarHeight: 52,title: Text(context.l10n.statistics)),
       body: Consumer<HabitsController>(
         builder: (context, controller, _) {
           final all = controller.habits;
@@ -127,16 +128,7 @@ class _MinimalStatisticsPageState extends State<MinimalStatisticsPage> {
           return Center(
             child: ConstrainedBox(
               constraints: BoxConstraints(maxWidth: wide ? 1120 : 720),
-              child: ListView(
-                padding: context.pagePadding(20, 0, 20, 40),
-                children: spanned(context, [
-                  MinimalTitle(title: context.l10n.statistics),
-                  const RoomEntry(),
-              const RewardLinks(),
-              MultiStatsFilter(habits: all,scope: _scope,
-                onChanged: (value) => setState(() => _scope = value)),
-                  if (all.length > 1 && (_scope.all || (!_scope.categories && _scope.keys.length == 1))) ...[
-                    MinimalChips(
+              child: StatsView(habits:all,choose:_quick,filters:MinimalChips(
                       children: [
                         MinimalChip(
                           label: context.l10n.all,
@@ -151,10 +143,17 @@ class _MinimalStatisticsPageState extends State<MinimalStatisticsPage> {
                             onTap: () => _quick(entry.id),
                           ),
                       ],
+                    ),year:_YearNav(
+                      year: _year,
+                      canGoForward: _year < AppClock.now().year,
+                      onChanged: (delta) => setState(() => _year += delta),
                     ),
-                    const SizedBox(height: 24),
-                  ],
-                  MinimalGrid(
+ padding: context.pagePadding(20, 0, 20, 40),
+                children: spanned(context, [
+                  
+                  const RoomEntry(),
+              const RewardLinks(),
+                                MinimalGrid(
                     children: [
                       MinimalTile(
                         icon: LucideIcons.flame,
@@ -179,11 +178,7 @@ class _MinimalStatisticsPageState extends State<MinimalStatisticsPage> {
                   const SizedBox(height: 26),
                   MinimalSection(
                     title: context.l10n.activity,
-                    trailing: _YearNav(
-                      year: _year,
-                      canGoForward: _year < AppClock.now().year,
-                      onChanged: (delta) => setState(() => _year += delta),
-                    ),
+                    
                     child: MinimalCard(
                       padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
                       child: YearHeatmap(

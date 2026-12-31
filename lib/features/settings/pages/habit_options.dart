@@ -1,3 +1,4 @@
+import 'package:streak/features/habits/pages/habit_form_page.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:streak/core/database/local_store.dart';
@@ -22,12 +23,7 @@ class HabitOptions extends StatelessWidget {
             );
         return Column(
           children: [
-            toggle(
-              'plusPresets',
-              pt ? 'Mostrar predefinições' : 'Show presets',
-            ),
-            if (LocalStore.setting('plusPresets', true))
-              const PresetPreferences(),
+            const PresetPreferences(),
             toggle(
               'plusAutoCategory',
               pt ? 'Usar a categoria aberta' : 'Use current category',
@@ -45,25 +41,6 @@ class HabitOptions extends StatelessWidget {
                   : 'When hiding, show in category by default',
               false,
             ),
-            ListTile(
-              title: Text(
-                pt
-                    ? 'Aviso de exclusão de hábitos e tarefas'
-                    : 'Habit and task deletion notice',
-              ),
-              trailing: DropdownButton<int>(
-                value: LocalStore.setting('plusDeleteSeconds', 5),
-                items: [
-                  for (final n in [2, 3, 5, 7, 10])
-                    DropdownMenuItem(value: n, child: Text('$n s')),
-                ],
-                onChanged: (n) async {
-                  if (n == null) return;
-                  await LocalStore.writeSetting('plusDeleteSeconds', n);
-                  if (c.mounted) refresh(() {});
-                },
-              ),
-            ),
           ],
         );
       },
@@ -78,12 +55,15 @@ class HiddenHabitsPage extends StatefulWidget {
 }
 
 class _HiddenHabitsPageState extends State<HiddenHabitsPage> {
+  String query = '';
   final selected = <String>{};
   @override
   Widget build(BuildContext context) {
     final pt = Localizations.localeOf(context).languageCode == 'pt';
     final controller = context.watch<HabitsController>();
-    final items = controller.habits.where((h) => h.hideAvoid).toList();
+    final items = controller.habits
+        .where((h) => h.hideAvoid && h.name.toLowerCase().contains(query))
+        .toList();
     Future<void> restore(Set<String> ids) async {
       for (final id in ids) {
         final h = controller.habits.where((x) => x.id == id).firstOrNull;
@@ -101,6 +81,16 @@ class _HiddenHabitsPageState extends State<HiddenHabitsPage> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            TextField(
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: pt ? 'Pesquisar hábito' : 'Search habits',
+              ),
+              onChanged: (v) => setState(() {
+                selected.clear();
+                query = v.trim().toLowerCase();
+              }),
+            ),
             if (items.isEmpty)
               Center(
                 child: Text(
@@ -123,9 +113,25 @@ class _HiddenHabitsPageState extends State<HiddenHabitsPage> {
                   value: selected.contains(h.id),
                   title: Text(h.name),
                   subtitle: Text(h.category),
-                  secondary: TextButton(
-                    onPressed: () => restore({h.id}),
-                    child: Text(pt ? 'Exibir' : 'Show'),
+                  secondary: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.edit_outlined),
+                        onPressed: () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => HabitFormPage(habit: h),
+                            ),
+                          );
+                          if (mounted) setState(() => selected.clear());
+                        },
+                      ),
+                      TextButton(
+                        onPressed: () => restore({h.id}),
+                        child: Text(pt ? 'Exibir' : 'Show'),
+                      ),
+                    ],
                   ),
                   onChanged: (v) => setState(() {
                     if (v == true) {
@@ -141,6 +147,42 @@ class _HiddenHabitsPageState extends State<HiddenHabitsPage> {
                 onPressed: () => restore({...selected}),
                 child: Text(pt ? 'Exibir selecionados' : 'Show selected'),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class InteractionOptions extends StatelessWidget {
+  const InteractionOptions({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final pt = Localizations.localeOf(context).languageCode == 'pt';
+    return StatefulBuilder(
+      builder: (c, refresh) => Card(
+        child: Column(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.undo),
+              title: Text(
+                pt
+                    ? 'Aviso de exclusão de hábitos e tarefas'
+                    : 'Habit and task deletion notice',
+              ),
+              trailing: DropdownButton<int>(
+                value: LocalStore.setting('plusDeleteSeconds', 5),
+                items: [
+                  for (final n in [2, 3, 5, 7, 10])
+                    DropdownMenuItem(value: n, child: Text('$n s')),
+                ],
+                onChanged: (n) async {
+                  if (n == null) return;
+                  await LocalStore.writeSetting('plusDeleteSeconds', n);
+                  if (c.mounted) refresh(() {});
+                },
+              ),
+            ),
           ],
         ),
       ),

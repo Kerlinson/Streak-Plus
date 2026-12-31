@@ -1,3 +1,4 @@
+import 'package:streak/core/widgets/return_top.dart';
 import 'package:flutter/material.dart';
 import 'package:streak/core/widgets/top_fade.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -161,7 +162,7 @@ class ExpressScaffold extends StatelessWidget {
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: floatingActionButton,
-      body: Center(
+      body: ReturnTop(bottom:14,child:Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: Column(
@@ -187,7 +188,7 @@ class ExpressScaffold extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

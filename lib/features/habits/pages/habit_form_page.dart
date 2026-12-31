@@ -801,7 +801,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
         child: Text(context.l10n.plus_preset_hint),
       );
     }
-    if (!LocalStore.setting('plusPresets',true) || widget.isEditing || widget.template != null) return const SizedBox.shrink();
+    if (widget.isEditing || widget.template != null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: OutlinedButton.icon(

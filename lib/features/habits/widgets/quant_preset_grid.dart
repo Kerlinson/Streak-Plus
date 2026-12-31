@@ -94,7 +94,7 @@ class _QuantPresetGridState extends State<QuantPresetGrid> {
 
   @override
   Widget build(BuildContext context) {
-    if(!LocalStore.setting('plusPresets',true)) return const SizedBox.shrink();
+
     final hidden = _hiddenPresets();
     final presets = [
       _Preset.water,

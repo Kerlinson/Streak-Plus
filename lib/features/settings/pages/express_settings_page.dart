@@ -598,6 +598,7 @@ List<Widget> _preferenceTiles(BuildContext context) {
 
   return [
     SectionLabel(context.l10n.prefs_general),
+const InteractionOptions(),
     ExpressGroup(
       children: [
         ExpressTile(

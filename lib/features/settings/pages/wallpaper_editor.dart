@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:streak/core/i18n/l10n.dart';
@@ -71,6 +72,17 @@ class _WallpaperEditorState extends State<WallpaperEditor> {
         settings.bgImage,
         ...style.recent,
       }.where(CoverImage.exists).take(5).toList();
+      final selected = value.pathFor(main, night);
+      if (selected.isEmpty || !CoverImage.exists(selected))
+        throw StateError('Invalid wallpaper');
+      Object? failure;
+      await precacheImage(
+        FileImage(File(selected.split('?').first)),
+        context,
+        onError: (e, _) => failure = e,
+      );
+      if (!mounted) return;
+      if (failure != null) throw failure!;
       await settings.saveWallpaper(main, value.set('recent', recent));
       if (mounted) Navigator.pop(context);
     } catch (_) {
@@ -95,6 +107,19 @@ class _WallpaperEditorState extends State<WallpaperEditor> {
       appBar: AppBar(
         title: Text(t.app_background),
         actions: [
+          if (settings.appBackground == 4)
+            IconButton(
+              tooltip: Localizations.localeOf(context).languageCode == 'pt'
+                  ? 'Remover plano de fundo'
+                  : 'Remove wallpaper',
+              icon: const Icon(Icons.hide_image_outlined),
+              onPressed: busy
+                  ? null
+                  : () async {
+                      await settings.setAppBackground(0);
+                      if (context.mounted) Navigator.pop(context);
+                    },
+            ),
           TextButton(
             onPressed: !valid || busy ? null : save,
             child: Text(t.save),

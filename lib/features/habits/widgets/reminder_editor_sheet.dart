@@ -256,13 +256,10 @@ class _ReminderEditorSheetState extends State<ReminderEditorSheet> {
           20,
           20 + MediaQuery.viewInsetsOf(context).bottom,
         ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+        child:Column(mainAxisSize:MainAxisSize.min,children:[
               Row(
                 children: [
+                  IconButton(icon:const Icon(Icons.close),onPressed:()=>Navigator.pop(context)),
                   Expanded(
                     child: Text(
                       widget.initial == null
@@ -280,6 +277,8 @@ class _ReminderEditorSheetState extends State<ReminderEditorSheet> {
                   ),
                 ],
               ),
+const Divider(height:1),
+ Flexible(child:SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
               const SizedBox(height: 8),
               if (_offersAfterMiss) ...[
                 _AfterMissRow(value: _afterMiss, onChanged: _setAfterMiss),
@@ -515,29 +514,9 @@ class _ReminderEditorSheetState extends State<ReminderEditorSheet> {
                   ? context.l10n.reminder_after_miss_hint
                   : context.l10n.reminder_message_hint,
             ),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              height: minimal ? 48 : 54,
-              child: FilledButton(
-                onPressed: (_needsDays && _days.isEmpty) ? null : _save,
-                style: FilledButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(minimal ? 13 : 16),
-                  ),
-                ),
-                child: Text(
-                  context.l10n.save_reminder,
-                  style: sheetActionStyle(context, size: minimal ? 15 : 16),
-                ),
-              ),
-            ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+]))),
+ ])));
+ }
 }
 
 class _AfterMissRow extends StatelessWidget {

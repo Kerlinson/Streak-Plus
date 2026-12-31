@@ -21,55 +21,53 @@ class AppBackground extends StatelessWidget {
     final themed = settings.colorTheme != null;
     final scheme = Theme.of(context).colorScheme;
 
-    if (settings.appBackground == 4 && settings.wallpaper.active) {
-      final style = settings.wallpaper;
-      return ValueListenableBuilder<String>(
-        valueListenable: wallpaperTab,
-        child: child,
-        builder: (context, tab, content) {
-          final path = style.pathFor(
-            settings.bgImage,
-            Theme.of(context).brightness == Brightness.dark,
-          );
-          final enabled =
-              style.applies(section ?? tab) && CoverImage.exists(path);
-          final theme = Theme.of(context);
-          final selectedTheme = enabled && style.customCards
-              ? theme.copyWith(
-                  cardTheme: theme.cardTheme.copyWith(
-                    color: (theme.cardTheme.color ?? scheme.surfaceContainer)
-                        .withValues(alpha: style.cardAlpha),
-                  ),
-                )
-              : theme;
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              if (enabled)
-                PhotoFrame(path: path, style: style, wallpaper: true)
-              else
-                ColoredBox(color: scheme.surface),
-              Theme(data: selectedTheme, child: content!),
-            ],
-          );
-        },
-      );
-    }
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        _Backdrop(
-          type: settings.appBackground,
-          image: settings.bgImage,
-          isDark: Theme.of(context).brightness == Brightness.dark,
-          flat: themed || settings.isExpressStyle || settings.isMinimalStyle
-              ? scheme.surface
-              : null,
-          glow: themed ? scheme.surfaceContainerHigh : null,
-          dotAlpha: settings.isMinimalStyle ? 0.06 : null,
-        ),
-        child,
-      ],
+    final style = settings.wallpaper;
+    return ValueListenableBuilder<String>(
+      valueListenable: wallpaperTab,
+      child: child,
+      builder: (context, tab, content) {
+        final custom = settings.appBackground == 4 && style.active;
+        final path = style.pathFor(
+          settings.bgImage,
+          Theme.of(context).brightness == Brightness.dark,
+        );
+        final enabled =
+            custom && style.applies(section ?? tab) && CoverImage.exists(path);
+        final theme = Theme.of(context);
+        final selectedTheme = enabled && style.customCards
+            ? theme.copyWith(
+                cardTheme: theme.cardTheme.copyWith(
+                  color: (theme.cardTheme.color ?? scheme.surfaceContainer)
+                      .withValues(alpha: style.cardAlpha),
+                ),
+              )
+            : theme;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            IgnorePointer(
+              child: custom
+                  ? (enabled
+                        ? PhotoFrame(path: path, style: style, wallpaper: true)
+                        : ColoredBox(color: scheme.surface))
+                  : _Backdrop(
+                      type: settings.appBackground,
+                      image: settings.bgImage,
+                      isDark: Theme.of(context).brightness == Brightness.dark,
+                      flat:
+                          themed ||
+                              settings.isExpressStyle ||
+                              settings.isMinimalStyle
+                          ? scheme.surface
+                          : null,
+                      glow: themed ? scheme.surfaceContainerHigh : null,
+                      dotAlpha: settings.isMinimalStyle ? 0.06 : null,
+                    ),
+            ),
+            Theme(data: selectedTheme, child: content!),
+          ],
+        );
+      },
     );
   }
 }

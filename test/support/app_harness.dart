@@ -229,7 +229,7 @@ Future<void> pumpScreen(
 }
 
 Future<void> scrollToEnd(WidgetTester tester, {int drags = 10}) async {
-  final list = find.byType(Scrollable).first;
+  final list = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;
   for (var i = 0; i < drags; i++) {
     await tester.drag(list, const Offset(0, -600), warnIfMissed: false);
     await tester.pumpAndSettle();

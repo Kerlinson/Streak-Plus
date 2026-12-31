@@ -1,3 +1,4 @@
+import 'package:streak/core/widgets/return_top.dart';
 import 'package:streak/core/widgets/streak_filter.dart';
 import 'package:flutter/material.dart';
 import 'package:streak/core/database/local_store.dart';
@@ -73,7 +74,8 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
       settings.todosEnabled && (_filter.todos ?? settings.planTodos);
 
   void _setView(AgendaView view) {
-    setState(() { _view = view; _flip++; });
+    setState(() { _view = view; _flip++; _selection++; });
+    if(view==AgendaView.week)_select(_day);
     LocalStore.writeSetting('plusAgendaView', view.name);
     context.read<SettingsController>().setPlanMonth(view == AgendaView.month);
   }
@@ -182,20 +184,28 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
         : day.startOfWeek(settings.weekStart);
   }
 
+  int _selection=0;
   void _select(DateTime day) {
     setState(() {
       _direction = day.atMidnight.compareTo(_day).sign;
       if (_anchor(day) != _anchor(_day)) _flip++;
       _day = day.atMidnight;
     });
+    final token=++_selection;
     if (_view == AgendaView.week) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      final reduced=MediaQuery.disableAnimationsOf(context);
+      Future.delayed(reduced?Duration.zero:const Duration(milliseconds:245),(){
+        if(!mounted || token!=_selection || _view!=AgendaView.week)return;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+        if(token!=_selection)return;
         if (!mounted || _view != AgendaView.week) return;
         final weekStart = context.read<SettingsController>().weekStart;
         final index = _day.epochDay - _day.startOfWeek(weekStart).epochDay;
         final card = _weekCards[index].currentContext;
         if (card != null) Scrollable.ensureVisible(card,
-          duration: const Duration(milliseconds: 220), alignment: .08);
+          duration: reduced?Duration.zero:const Duration(milliseconds:180), alignment: 0);
+        });
+        WidgetsBinding.instance.scheduleFrame();
       });
     }
   }
@@ -524,7 +534,7 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
                   ),
         ],
       ),
-      body: Stack(
+      body: ReturnTop(bottom:104,child:Stack(
         children: [
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -688,7 +698,7 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

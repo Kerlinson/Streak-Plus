@@ -444,6 +444,7 @@ class _PreferencesPage extends StatelessWidget {
       subtitle: context.l10n.preferences_sub,
       children: [
         SectionLabel(context.l10n.prefs_general),
+const InteractionOptions(),
         SoftCard(
           children: [
             SoftRow(

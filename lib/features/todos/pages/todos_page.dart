@@ -1,3 +1,4 @@
+import 'package:streak/core/widgets/return_top.dart';
 import '../widgets/task_period_picker.dart';
 import 'package:streak/core/widgets/streak_filter.dart';
 import 'package:streak/features/settings/data/presentation_preferences.dart';
@@ -1169,7 +1170,7 @@ class _TodosPageState extends State<TodosPage>
           const SizedBox(width: 4),
         ],
       ),
-      body: Stack(
+      body: ReturnTop(bottom:178,child:Stack(
         key: _body,
         children: [
           _ghostLayer(tags, FolderLayer.back),
@@ -1400,7 +1401,7 @@ class _TodosPageState extends State<TodosPage>
             ),
           ),
         ],
-      ),
+      )),
     ),
     );
   }

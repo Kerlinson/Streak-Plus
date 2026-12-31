@@ -1,3 +1,4 @@
+import 'package:streak/core/widgets/return_top.dart';
 import 'package:streak/core/widgets/streak_filter.dart';
 import 'package:streak/features/habits/pages/period_widgets.dart';
 import '../widgets/mark_confirmation.dart';
@@ -660,7 +661,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
           ),
         ],
       ),
-      body: Stack(
+      body: ReturnTop(bottom:104,child:Stack(
         children: [
           NotificationListener<ScrollUpdateNotification>(
             onNotification: (note) {
@@ -701,11 +702,11 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
               final tracked = settings.hideTracking
                   ? scheduled.where((h) => !h.tracking || h.isScale).toList()
                   : scheduled;
-              final unhidden = tracked.where((h)=>!h.hideAvoid).toList();
+              final unhidden = tracked.where((h)=>!h.hideAvoid || (_category!=null && h.category==_category && h.period['showInCategory']==true)).toList();
               final listed = settings.hideClean && _search.trim().isEmpty
                   ? unhidden
                       .where((h) =>
-                          h.kind != HabitKind.negative || h.isRelapseOn(today))
+                          h.hideAvoid || h.kind != HabitKind.negative || h.isRelapseOn(today))
                       .toList()
                   : unhidden;
               final inCategory = _category == null
@@ -721,7 +722,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
               final hidingDone = settings.hideDone && !_reordering;
               final shown = hidingDone
                   ? filtered
-                      .where((h) => !(_frozen[h.id] ?? h.isDoneForNow))
+                      .where((h) => h.hideAvoid || !(_frozen[h.id] ?? h.isDoneForNow))
                       .where((h) => !h.isPausedOn(today))
                       .toList()
                   : filtered;
@@ -730,7 +731,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                   : _completedLast(shown);
               _visible = visible;
               final hidden = _reordering ||
-                      !(todayFiltered(settings) || settings.hideDone || all.any((h)=>h.hideAvoid))
+                      !(todayFiltered(settings) || settings.hideDone)
                   ? const <Habit>[]
                   : _hiddenFrom(all, visible);
               if (hidden.isEmpty) _peek = false;
@@ -981,7 +982,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 
@@ -1099,7 +1100,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
     final ids = {for (final habit in shown) habit.id};
     return [
       for (final habit in all)
-        if ((!habit.hideAvoid || (_category != null && habit.period['showInCategory'] == true)) &&
+        if (!habit.hideAvoid &&
             !ids.contains(habit.id) &&
             (_category == null || habit.category == _category))
           habit,
