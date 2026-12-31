@@ -376,7 +376,6 @@ class _Toggle extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.subtitle,
-    this.enabled = true,
   });
 
   final IconData icon;
@@ -384,7 +383,6 @@ class _Toggle extends StatelessWidget {
   final String? subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
-  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -395,7 +393,7 @@ class _Toggle extends StatelessWidget {
       onTap: () => onChanged(!value),
       trailing: ExpressSwitch(value: value, onChanged: onChanged),
     );
-    if (enabled && subtitle != null) {
+    if (subtitle != null) {
       return SettingInfo(
         icon: icon,
         title: title,
@@ -409,8 +407,7 @@ class _Toggle extends StatelessWidget {
         ),
       );
     }
-    if (enabled) return tile;
-    return IgnorePointer(child: Opacity(opacity: 0.45, child: tile));
+    return tile;
   }
 }
 
