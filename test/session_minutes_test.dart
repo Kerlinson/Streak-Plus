@@ -60,7 +60,7 @@ void main() {
   });
 
   for (final desktop in [false, true]) {
-    testWidgets('duration page keeps the picker open (desktop: $desktop)', (tester) async {
+    testWidgets('duration sheet supports direct input and shortcuts (desktop: $desktop)', (tester) async {
       final habit = testHabit(id: 'a', name: 'Read').copyWith(focusMinutes: 25);
       int? result;
       await pumpScreen(
@@ -87,7 +87,7 @@ void main() {
       }
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.byType(BottomSheet), findsOneWidget);
       expect(find.text('Use last duration'), findsNothing);
       await tester.tap(find.text('Choose duration'));
       await tester.pumpAndSettle();
