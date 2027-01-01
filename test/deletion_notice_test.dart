@@ -9,7 +9,7 @@ void main() {
     var undone = false;
     await pumpScreen(tester, Scaffold(body: Builder(builder: (context) =>
       TextButton(onPressed: () {
-        showDeletionNotice(context, title: 'Deleted', detail: 'Study',
+        showDeletionNotice(context, title: 'Deleted',
           onUndo: () { undone = true; });
       }, child: const Text('Delete')))));
     await tester.tap(find.text('Delete'));
@@ -18,7 +18,8 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     expect(tester.widget<SnackBar>(find.byType(SnackBar)).duration, const Duration(seconds: 5));
     expect(find.byType(LinearProgressIndicator), findsNothing);
-    expect(find.text('Study'), findsOneWidget);
+    expect(find.text('Deleted'), findsOneWidget);
+    expect(find.text('Study'), findsNothing);
     await tester.tap(find.byType(SnackBarAction));
     await tester.pumpAndSettle();
     expect(undone, isTrue);

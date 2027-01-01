@@ -1,5 +1,4 @@
 import 'package:streak/features/focus/widgets/focus_phase_overview.dart';
-import 'package:streak/features/rewards/rewards.dart';
 import 'dart:async';
 import '../data/focus_alert_preferences.dart';
 import '../widgets/session_minutes.dart';
@@ -127,12 +126,7 @@ class _FocusPageState extends State<FocusPage> with ShortcutHost {
       }
       requested = chosen;
     }
-    final minutes = await rewardFocus(context, widget.startHabitId ?? '', requested);
-    if (!mounted) return;
-    if (minutes == null) {
-      Navigator.of(context).pop();
-      return;
-    }
+    final minutes = requested;
     _chosenMinutes = minutes;
     _tapsFrom = DateTime.now().add(const Duration(milliseconds: 800));
     _runLead(() {

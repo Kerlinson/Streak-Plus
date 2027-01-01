@@ -10,7 +10,6 @@ final deletionNotices = ValueNotifier<int>(0);
 Future<SnackBarClosedReason> showDeletionNotice(
   BuildContext context, {
   required String title,
-  required String detail,
   VoidCallback? onUndo,
 }) {
   final theme = Theme.of(context);
@@ -22,20 +21,14 @@ Future<SnackBarClosedReason> showDeletionNotice(
     persist: false,
     behavior: SnackBarBehavior.floating,
     margin: EdgeInsets.fromLTRB(16, 8, 16, compact ? 12 : 98),
-    backgroundColor: colors.surfaceContainerHighest,
+    backgroundColor: colors.primary,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     content: Row(children: [
-      Icon(LucideIcons.trash2, color: colors.onSurfaceVariant, size: 20),
+      Icon(LucideIcons.info, color: colors.onPrimary, size: 20),
       const SizedBox(width: 12),
-      Expanded(child: Column(mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleSmall?.copyWith(color: colors.onSurface)),
-          Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-        ])),
+      Expanded(child: Text(title, style: theme.textTheme.titleSmall?.copyWith(color: colors.onPrimary))),
     ]),
-    action: SnackBarAction(label: context.l10n.undo, textColor: colors.primary,
+    action: SnackBarAction(label: context.l10n.undo, textColor: colors.onPrimary,
         onPressed: onUndo ?? () {}),
   ));
   deletionNotices.value++;

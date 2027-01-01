@@ -16,7 +16,6 @@ import 'package:streak/core/widgets/top_fade.dart';
 import 'package:streak/features/desk_island/desk_island_host.dart';
 import 'package:streak/features/habits/widgets/mark_confirmation.dart';
 import 'package:streak/features/habits/widgets/quant_preset_grid.dart';
-import 'package:streak/features/rewards/rewards_page.dart';
 import 'package:streak/features/settings/pages/quotes_page.dart';
 import 'package:streak/features/settings/settings_actions.dart';
 import 'package:streak/features/settings/state/settings_controller.dart';
@@ -551,11 +550,6 @@ List<_Category> _catalogue(BuildContext context) {
             onChanged: (i) => settings.setNotesEnabled(i == 1),
           ),
         ),
-      ),
-      _Preference(
-        'rewards',
-        context.l10n.plus_prefs_gamification,
-        const RewardsTile(),
       ),
     ]),
     if (DeskIslandHost.supported)

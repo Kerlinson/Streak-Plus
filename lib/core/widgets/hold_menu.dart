@@ -25,11 +25,13 @@ typedef HoldPreviewBuilder = Widget Function(BuildContext context, bool lifted);
 class HoldMenu extends StatefulWidget {
   const HoldMenu({
     super.key,
+    this.vertical = false,
     required this.actions,
     required this.preview,
     required this.child,
   });
 
+  final bool vertical;
   final List<HoldMenuAction> actions;
   final HoldPreviewBuilder preview;
   final Widget child;
@@ -122,7 +124,14 @@ class HoldMenuState extends State<HoldMenu>
     final spaceRight = screen.width - _anchor.right;
     final mid = (count - 1) / 2;
     List<Offset> spots;
-    if (math.max(spaceLeft, spaceRight) >= room + _caption) {
+    if (widget.vertical) {
+      _away = const Offset(-1, 0);
+      final x = screen.width * .64;
+      spots = [
+        for (var i = 0; i < count; i++)
+          Offset(x, _origin.dy + (i - mid) * span),
+      ];
+    } else if (math.max(spaceLeft, spaceRight) >= room + _caption) {
       final right = spaceRight >= spaceLeft;
       _away = Offset(right ? 1 : -1, 0);
       final x = right
@@ -169,6 +178,20 @@ class HoldMenuState extends State<HoldMenu>
 
   void open([Offset? finger]) {
     if (_entry != null) return;
+    final media = MediaQuery.of(context);
+    if (widget.vertical && (media.size.height - media.padding.vertical < widget.actions.length * (_button + 12) + 120 ||
+        media.size.width < 320 || media.textScaler.scale(14) > 18)) {
+      showModalBottomSheet<HoldMenuAction>(
+        context: context, showDragHandle: true,
+        builder: (sheet) => SafeArea(child: ListView(shrinkWrap: true, children: [
+          for (final action in widget.actions)
+            ListTile(leading: Icon(action.icon), title: Text(action.label),
+              textColor: action.danger ? Theme.of(sheet).colorScheme.error : null,
+              onTap: () => Navigator.pop(sheet, action)),
+        ])),
+      ).then((action) { if (mounted) action?.onSelected(); });
+      return;
+    }
     _measure(finger);
     _hovered.value = null;
     final entry = OverlayEntry(builder: _build);

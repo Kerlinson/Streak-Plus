@@ -27,7 +27,6 @@ import 'package:streak/features/habits/pages/health_info_page.dart';
 import 'package:streak/features/habits/state/categories_controller.dart';
 import 'package:streak/features/habits/state/habits_controller.dart';
 import 'package:streak/features/habits/widgets/day_actions_sheet.dart';
-import 'package:streak/features/room/state/room_controller.dart';
 import 'package:streak/features/habits/state/notes_controller.dart';
 import 'package:streak/features/settings/state/settings_controller.dart';
 import 'package:streak/features/statistics/pages/statistics_page.dart';
@@ -193,7 +192,6 @@ void _run() {
           },
         ),
         ChangeNotifierProvider(create: (_) => FocusController()),
-        ChangeNotifierProvider(create: (_) => RoomController()),
         ChangeNotifierProvider(
           create: (context) {
             final controller = HabitsController();

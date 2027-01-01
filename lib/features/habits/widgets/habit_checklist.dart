@@ -18,6 +18,13 @@ Set<String> checkedStepsOf(Habit habit, [DateTime? date]) =>
     habit.completions[(date ?? AppClock.now()).dayKey]?.steps ??
     const <String>{};
 
+class StepCompletionScope extends InheritedWidget {
+  const StepCompletionScope({super.key, required this.apply, required super.child});
+  final Future<void> Function(Habit, DateTime, Future<void> Function()) apply;
+  @override
+  bool updateShouldNotify(StepCompletionScope oldWidget) => oldWidget.apply != apply;
+}
+
 Future<void> setHabitStep(
   BuildContext context,
   Habit habit,
@@ -35,7 +42,10 @@ Future<void> setHabitStep(
     );
     if (!allowed) return;
   }
-  await controller.setStep(habit.id, day, stepId, value);
+  if (!context.mounted) return;
+  Future<void> change() => controller.setStep(habit.id, day, stepId, value);
+  final scope = context.getInheritedWidgetOfExactType<StepCompletionScope>();
+  await (scope?.apply(habit, day, change) ?? change());
 }
 
 List<Substep> orderedSteps(BuildContext context, Habit habit, [DateTime? date]) {

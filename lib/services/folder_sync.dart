@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:streak/core/database/local_store.dart';
 import 'package:streak/features/habits/data/completion.dart';
-import 'package:streak/features/room/state/room_controller.dart';
 import 'package:streak/services/backup_service.dart';
 import 'package:streak/services/notification_service.dart';
 
@@ -187,7 +186,6 @@ class FolderSync {
         LocalStore.todo, (t) => t.toMap(), LocalStore.writeTodo);
     brought += await _records(data.todoTags, stamps, (t) => t.id,
         LocalStore.todoTag, (t) => t.toMap(), LocalStore.writeTodoTag);
-    if (await mergeRoomPurchases(data.settings)) brought++;
     return brought;
   }
 

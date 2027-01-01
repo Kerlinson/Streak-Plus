@@ -33,13 +33,9 @@ Future<void> confirmHabitRemoval(BuildContext context, List<Habit> items,
   final confirmed = await showAppConfirmDialog(
     context,
     title: t.delete_forever,
-    message: [
-      ...items.take(3).map((h) => h.name),
-      if (count > 3) '+ ${count - 3}',
-      '',
-      count == 1 ? t.plus_confirm : t.plus_batch,
-    ].join('\n'),
-    confirmLabel: '${t.delete} ($count)',
+    message: (count == 1 ? t.plus_confirm : t.plus_batch)
+        .replaceFirst('8 ', '${deletionDuration.inSeconds} '),
+    confirmLabel: count == 1 ? t.delete : '${t.delete} ($count)',
   );
 
   if (confirmed != true || !context.mounted) return;
@@ -50,8 +46,7 @@ Future<void> confirmHabitRemoval(BuildContext context, List<Habit> items,
   habits.pendingRemoval(ids, true);
   try {
     final closed = showDeletionNotice(context,
-      title: count == 1 ? t.deleted_forever : t.plus_deleted,
-      detail: items.take(3).map((h) => h.name).join(' · '),
+      title: count == 1 ? t.deleted_forever : '${t.plus_deleted} ($count)',
     );
     onConfirmed?.call();
     final reason = await closed;

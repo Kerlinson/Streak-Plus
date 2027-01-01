@@ -1,6 +1,5 @@
 import 'package:streak/features/statistics/widgets/stats_view.dart';
 import 'package:streak/features/statistics/widgets/multi_stats_filter.dart';
-import 'package:streak/features/rewards/rewards_page.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -27,7 +26,6 @@ import 'package:streak/features/focus/state/focus_controller.dart';
 import 'package:streak/features/habits/data/habit.dart';
 import 'package:streak/features/habits/pages/quant_stats_page.dart';
 import 'package:streak/features/habits/state/habits_controller.dart';
-import 'package:streak/features/room/widgets/room_entry.dart';
 import 'package:streak/features/habits/widgets/saved_money.dart';
 import 'package:streak/features/settings/state/settings_controller.dart';
 import 'package:streak/features/statistics/data/habit_stats.dart';
@@ -100,7 +98,6 @@ class _ExpressStatisticsPageState extends State<ExpressStatisticsPage> {
               icon: LucideIcons.chartColumn,
               title: context.l10n.no_data_yet,
               message: context.l10n.stats_empty,
-              action: const RewardLinks(),
             );
           }
 
@@ -136,8 +133,6 @@ class _ExpressStatisticsPageState extends State<ExpressStatisticsPage> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const RoomEntry(),
-              const RewardLinks(),
                                 AnimatedSwitcher(
                     duration: Express.quick,
                     switchInCurve: Express.emphasized,

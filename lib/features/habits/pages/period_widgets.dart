@@ -12,7 +12,6 @@ import 'package:streak/features/habits/data/period_report.dart';
 import 'package:streak/features/habits/state/habits_controller.dart';
 import 'package:streak/features/habits/state/notes_controller.dart';
 import 'package:streak/features/focus/state/focus_controller.dart';
-import 'package:streak/features/rewards/rewards.dart';
 import 'package:streak/features/settings/state/settings_controller.dart';
 import 'package:streak/core/express/express_page.dart';
 import 'package:streak/core/minimal/minimal_kit.dart';
@@ -266,35 +265,28 @@ Widget _page(BuildContext c, String title, List<Widget> children) {
 }
 
 class PeriodLink extends StatelessWidget {
-  const PeriodLink({super.key, this.awards = false});
-  final bool awards;
+  const PeriodLink({super.key});
   @override
   Widget build(BuildContext context) {
     final list = context.watch<HabitsController>().withArchived;
     if (!list.any(
-      (h) => awards
-          ? _wins(h).isNotEmpty
-          : h.isArchived || h.period['end'] != null || _cycles(h).isNotEmpty,
+          (h) => h.isArchived || h.period['end'] != null || _cycles(h).isNotEmpty,
     ))
       return const SizedBox.shrink();
-    final title = awards
-        ? _t(context, 'Metas alcançadas', 'Goals reached')
-        : _t(context, 'Histórico de hábitos', 'Habit history');
+        final title = _t(context, 'Histórico de hábitos', 'Habit history');
     return ListTile(
-      leading: Icon(awards ? LucideIcons.trophy : LucideIcons.chartColumn),
+      leading: Icon(LucideIcons.chartColumn),
       title: Text(title),
       trailing: const Icon(LucideIcons.chevronRight),
-      onTap: () => AppNavigator.push(_History(awards, title)),
+      onTap: () => AppNavigator.push(_History(title)),
     );
   }
 }
 
 List _cycles(Habit h) => h.period['cycles'] as List? ?? const [];
-Iterable _wins(Habit h) => _cycles(h).where((m) => m['won'] == true);
 
 class _History extends StatefulWidget {
-  const _History(this.awards, this.title);
-  final bool awards;
+  const _History(this.title);
   final String title;
   @override
   State<_History> createState() => _HistoryState();
@@ -310,7 +302,7 @@ class _HistoryState extends State<_History> {
     final all = <Habit>[
       ...controller.habits,
       ...controller.archived,
-    ].where((h) => !widget.awards || _wins(h).isNotEmpty).toList();
+    ];
     final rows = all
         .where(
           (h) =>
@@ -318,7 +310,6 @@ class _HistoryState extends State<_History> {
         )
         .toList();
     return _page(context, widget.title, [
-      if (!widget.awards)
         Wrap(
           spacing: 8,
           children: [
@@ -337,9 +328,6 @@ class _HistoryState extends State<_History> {
       PeriodGroups(all, group, (v) => setState(() => group = v)),
       if (rows.isEmpty) Center(child: Text(t('Sem registros', 'No records'))),
       for (final h in rows)
-        if (widget.awards)
-          for (final m in _wins(h).toList().reversed) _result(context, h, m)
-        else
           Card(
             child: ListTile(
               title: Text(h.name),
@@ -357,22 +345,13 @@ class _HistoryState extends State<_History> {
   }
 }
 
-String _tier(BuildContext c,int score)=>switch(score){
- 100=>_t(c,'Diamante','Diamond'),
- >=90=>_t(c,'Ouro','Gold'),
- >=80=>_t(c,'Prata','Silver'),
- >=70=>_t(c,'Bronze','Bronze'),
- _=>_t(c,'Meta alcançada','Goal reached'),
-};
 Widget _result(BuildContext c, Habit h, dynamic m) => Card(
   child: ListTile(
     leading: Icon(
-      m['won'] == true && Rewards.load().achievementsEnabled
-          ? LucideIcons.trophy
-          : LucideIcons.chartColumn,
+          LucideIcons.chartColumn,
       color: Theme.of(c).colorScheme.primary,
     ),
-    title: Text(m['won']==true&&Rewards.load().achievementsEnabled?h.name+' · '+_tier(c,m['percent']):h.name),
+    title: Text(h.name),
     subtitle: Text(
       '${_date(c, epochDayDate(m["start"]))} – ${_date(c, epochDayDate(m["end"]))}\n${m["done"]}/${m["total"]} · ${m["percent"]}%',
     ),
@@ -684,10 +663,7 @@ Future<void> _finish(
     final r = PeriodReport(h, from: first, until: end);
     final goal = h.period['goal'] as int?;
     final won = r.meets(goal);
-    final medal = won && Rewards.load().achievementsEnabled;
-    final title = medal
-        ? t('Meta alcançada!', 'Goal reached!')
-        : t('Resumo do período', 'Period summary');
+        final title = t('Resumo do período', 'Period summary');
     final auto = !manual && target < today.epochDay && h.period['auto'] == true;
     final action = auto
         ? 'archive'
@@ -700,11 +676,10 @@ Future<void> _finish(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    medal ? LucideIcons.trophy : LucideIcons.chartColumn,
+                    LucideIcons.chartColumn,
                     size: 52,
                     color: Theme.of(c).colorScheme.primary,
                   ),
-                  if(medal)Text(_tier(c,r.percent)),
                   Text(
                     h.name,
                     textAlign: TextAlign.center,

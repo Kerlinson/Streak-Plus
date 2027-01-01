@@ -8,8 +8,6 @@ import 'package:streak/core/database/local_store.dart';
 import 'package:streak/core/extensions/date_extensions.dart';
 import 'package:streak/features/habits/data/completion.dart';
 import 'package:streak/features/habits/data/habit.dart';
-import 'package:streak/features/room/data/room_layout.dart';
-import 'package:streak/features/room/state/room_controller.dart';
 import 'package:streak/features/todos/data/todo.dart';
 import 'package:streak/services/folder_sync.dart';
 
@@ -338,28 +336,6 @@ void main() {
     });
   });
 
-  group('room', () {
-    test('things bought on the other device arrive and are paid once', () async {
-      final dir = await _folder();
-      final sofa = roomItemById['sofa_gold']!;
-      final starters = {for (final item in roomStarter()) item.id: 1};
-      await _drop(dir, [_run()], at: DateTime(2026, 3, 3, 10), settings: {
-        'roomPlaced': const [],
-        'roomOwned': {...starters, sofa.id: 1},
-        'roomStyles': ['w$roomStarterWall', 'f$roomStarterFloor', 'w5'],
-        'roomSpent': sofa.price + roomStylePrice,
-      });
-
-      expect(await FolderSync.pull(), 2);
-      final owned = LocalStore.settingMap('roomOwned');
-      expect(owned[sofa.id], 1);
-      expect(owned['bed_small_navy'], 1);
-      expect(LocalStore.setting<List<dynamic>>('roomStyles', const []), contains('w5'));
-      expect(LocalStore.setting('roomSpent', 0), sofa.price + roomStylePrice);
-      expect(RoomController().stored(sofa.id), 1);
-      expect(await FolderSync.pull(), 0);
-    });
-  });
 
   group('deleting', () {
     test('a habit deleted on the other device is deleted here', () async {

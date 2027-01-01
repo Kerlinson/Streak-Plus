@@ -1,3 +1,4 @@
+import 'package:streak/features/habits/widgets/habit_checklist.dart';
 import 'package:streak/core/widgets/return_top.dart';
 import 'package:streak/core/widgets/streak_filter.dart';
 import 'package:streak/features/habits/pages/period_widgets.dart';
@@ -41,8 +42,6 @@ import 'package:streak/features/habits/state/categories_controller.dart';
 import 'package:streak/features/habits/widgets/category_editor_sheet.dart';
 import 'package:streak/features/habits/widgets/past_check_notice.dart';
 import 'package:streak/features/habits/state/habits_controller.dart';
-import 'package:streak/features/room/data/coin_ledger.dart';
-import 'package:streak/features/room/widgets/coin_burst.dart';
 import 'package:streak/features/habits/widgets/classic_habit_list.dart';
 import 'package:streak/features/habits/widgets/daily_quote.dart';
 import 'package:streak/features/habits/widgets/express_habit_list.dart';
@@ -141,9 +140,6 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
     return true;
   }
 
-  final _coins = ValueNotifier<int>(0);
-  int _coinAmount = 0;
-
   void _pickCategory(String? category) {
     setState(() => _category = category);
     context.read<SettingsController>().setTodayCategory(category ?? '');
@@ -168,15 +164,6 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
   }
 
   void _celebrate() => _confetti.value++;
-
-  void _payout(HabitsController controller, DateTime date) {
-    final counted = controller.habits.where((h) => !h.tracking);
-    final due = counted.where((h) => h.isScheduledOn(date));
-    final perfect = due.isNotEmpty && due.every((h) => h.isCompletedOn(date));
-    _coinAmount = CoinLedger.perCheck +
-        (perfect ? CoinLedger.perPerfectDay : 0);
-    _coins.value++;
-  }
 
   void _trackClick(PointerEvent event) {
     if (event is! PointerDownEvent) return;
@@ -656,7 +643,9 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
           ),
         ],
       ),
-      body: ReturnTop(bottom:104,child:Stack(
+      body: StepCompletionScope(
+        apply: _applyTodayChange,
+        child: ReturnTop(bottom:104,child:Stack(
         children: [
           Consumer<HabitsController>(
             builder: (context, controller, _) {
@@ -920,17 +909,8 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
               ),
             ),
           ),
-          Positioned.fill(
-            child: RepaintBoundary(
-              child: ValueListenableBuilder<int>(
-                valueListenable: _coins,
-                builder: (context, trigger, _) =>
-                    CoinBurst(trigger: trigger, amount: _coinAmount),
-              ),
-            ),
-          ),
         ],
-      )),
+      ))),
     );
   }
 
@@ -964,7 +944,6 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
     if (!await confirmUnscheduledDay(context, habit: habit, date: date)) return;
 
     final id = habit.id;
-    final wasSettled = habit.isDoneForNow;
     final wasDone = habit.isCompletedOn(date);
     if (!wasDone && (settings.markConfirmation == 2 ||
         (settings.markConfirmation == 1 && date.atMidnight.isBefore(AppClock.today())))) {
@@ -972,11 +951,21 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
       final current = controller.byId(id);
       if (current == null || current.isCompletedOn(date)) return;
     }
+    await _applyTodayChange(habit, date, () => controller.toggle(id, date));
+  }
+
+  Future<void> _applyTodayChange(Habit habit, DateTime date, Future<void> Function() change) async {
+    final controller = context.read<HabitsController>();
+    final id = habit.id;
+    final current = controller.byId(id);
+    if (current == null) return;
+    final wasSettled = current.isDoneForNow;
+    final wasDone = current.isCompletedOn(date);
     final today = date.dayKey == AppClock.now().dayKey;
     final animate = today && !_moving(id);
     animate ? _frozen[id] = wasSettled : _stopMoving(id);
 
-    await controller.toggle(id, date);
+    await change();
     if (!mounted) return;
     announcePastCheck(context, controller, habit, date, wasDone);
 
@@ -986,7 +975,6 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
         !habit.tracking &&
         (updated?.isCompletedOn(date) ?? false)) {
       _celebrate();
-      _payout(controller, date);
     }
     if (!animate) return;
 

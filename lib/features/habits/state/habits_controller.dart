@@ -14,7 +14,6 @@ import 'package:streak/features/habits/data/streak_milestones.dart';
 import 'package:streak/features/habits/data/substep.dart';
 import 'package:streak/features/habits/data/todo_credit.dart';
 import 'package:streak/features/habits/data/vacation.dart';
-import 'package:streak/features/room/state/room_controller.dart';
 import 'package:streak/features/todos/data/todo.dart';
 import 'package:streak/services/backup_archive.dart';
 import 'package:streak/services/backup_service.dart';
@@ -817,8 +816,6 @@ class HabitsController extends ChangeNotifier {
         if (value == null || !backupSettingKeys.contains(entry.key)) continue;
         await LocalStore.writeSetting(entry.key, value);
       }
-    } else {
-      await mergeRoomPurchases(data.settings);
     }
     for (final habit in data.habits) {
       final current = _habits[habit.id];

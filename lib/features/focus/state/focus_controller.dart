@@ -2,7 +2,6 @@ import '../data/focus_vibration.dart';
 import 'package:streak/features/focus/data/focus_intervals.dart';
 import 'package:streak/features/focus/data/focus_alert_preferences.dart';
 import 'package:streak/services/desktop_window.dart';
-import 'package:streak/features/rewards/rewards.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -200,7 +199,6 @@ class FocusController extends ChangeNotifier {
       _perDay = null;
       try {
         await LocalStore.writeFocusSession(piece);
-        await debitFocus(piece.habitId, piece.seconds, piece.id);
       } catch (e) {
         debugPrint('Could not save a focus session: $e');
       }

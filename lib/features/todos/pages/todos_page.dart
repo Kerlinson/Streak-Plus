@@ -1,3 +1,5 @@
+import 'package:streak/features/focus/pages/focus_page.dart';
+import 'package:streak/features/focus/widgets/focus_pill.dart';
 import 'package:streak/core/widgets/return_top.dart';
 import '../widgets/task_period_picker.dart';
 import 'package:streak/core/widgets/streak_filter.dart';
@@ -355,7 +357,13 @@ class _TodosPageState extends State<TodosPage>
   }
 
   Widget _held(Todo todo, {required bool paper, required Widget child}) =>
-      HoldMenu(
+      _selecting ? GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _tap(todo),
+        child: TodoSelectable(selecting: true, selected: _selected.contains(todo.id),
+          radius: paper ? 8 : 18, child: IgnorePointer(child: child)),
+      ) : HoldMenu(
+        vertical: true,
         preview: (context, lifted) => _preview(todo.id, paper),
         actions: [
           HoldMenuAction(
@@ -380,6 +388,15 @@ class _TodosPageState extends State<TodosPage>
                 ? context.l10n.todo_mark_open
                 : context.l10n.todo_mark_done,
             onSelected: () => _toggle(todo),
+          ),
+          HoldMenuAction(
+            icon: LucideIcons.timer,
+            label: Localizations.localeOf(context).languageCode == 'pt'
+                ? 'Iniciar foco' : context.l10n.focus_start,
+            onSelected: () => pushFocus(context, FocusPage(
+              startMinutes: (todo.estimate ?? 0) > 0 ? todo.estimate : context.read<SettingsController>().focusMinutes,
+              startLabel: todo.title, startTodoId: todo.id,
+            )),
           ),
           HoldMenuAction(
             icon: LucideIcons.listChecks,
@@ -601,7 +618,7 @@ class _TodosPageState extends State<TodosPage>
     return TodoSwipeable(
       todo: todo,
       corners: corners,
-      onDelete: () => _delete(todo),
+      onDelete: () async { if (!_selecting) await _delete(todo); },
       onComplete: layout==ItemLayout.grid || todo.futureLocked || _selecting ? null : () => _toggle(todo),
       child: Opacity(
         opacity: _hidden(todo.id) ? 0 : 1,

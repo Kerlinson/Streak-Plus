@@ -60,7 +60,7 @@ Future<bool> chooseSeriesRemoval(BuildContext context, List<Todo> items) async {
   }
   final undo = await controller.removeSeries(items, scope);
   if (context.mounted) {
-    unawaited(showDeletionNotice(context, detail: detail, onUndo: undo,
+    unawaited(showDeletionNotice(context, onUndo: undo,
       title: switch (scope) {
         SeriesRemoval.skip => t.series_skipped,
         SeriesRemoval.end => t.series_ended,
@@ -88,7 +88,6 @@ Future<void> discardTodos(BuildContext context, List<Todo> todos, {bool clearHis
     title: todos.length == 1
         ? context.l10n.todo_deleted
         : context.l10n.todo_deleted_many(todos.length),
-    detail: todos.take(3).map((todo) => todo.text).join(' · '),
     onUndo: undoRecord ?? () async {
       for (final todo in todos) {
         await controller.restore(todo);
@@ -105,7 +104,7 @@ Future<bool> confirmTrash(BuildContext context, int count) async =>
       context,
       title: context.l10n.todo_delete_title(count),
       message: context.l10n.todo_delete_body,
-      confirmLabel: context.l10n.delete,
+      confirmLabel: count == 1 ? context.l10n.delete : '${context.l10n.delete} ($count)',
     ) ==
     true;
 
