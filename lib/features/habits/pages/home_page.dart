@@ -99,7 +99,6 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
       };
 
   final _confetti = ValueNotifier(0);
-  final _scrolled = ValueNotifier(false);
   String? _category;
   String _search = '';
   late HeatmapMode _mode;
@@ -133,7 +132,6 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
       timer.cancel();
     }
     _confetti.dispose();
-    _scrolled.dispose();
     super.dispose();
   }
 
@@ -660,14 +658,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
       ),
       body: ReturnTop(bottom:104,child:Stack(
         children: [
-          NotificationListener<ScrollUpdateNotification>(
-            onNotification: (note) {
-              if (note.depth == 0 && note.metrics.axis == Axis.vertical) {
-                _scrolled.value = note.metrics.pixels > 2;
-              }
-              return false;
-            },
-            child: Consumer<HabitsController>(
+          Consumer<HabitsController>(
             builder: (context, controller, _) {
               if (controller.isEmpty) return const _EmptyState();
 
@@ -746,6 +737,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
               void openFilter() => _openFilter(settings);
 
               final shortViewport = MediaQuery.sizeOf(context).height < 420;
+              final safe = context.safeInsets;
 
               // Keep the category controls beside the daily progress, outside
               // the scrolling list. Optional extras remain in the list header.
@@ -813,39 +805,38 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                 children: [
                   if (!_reordering && (settings.showTodayProgress || classic || express))
                     Padding(
-                      padding: context.pagePadding(16, 4, 16, 4),
-                      child: ValueListenableBuilder<bool>(
-                        valueListenable: _scrolled,
-                        builder: (context, scrolled, _) => Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (classic || express)
-                              (scrolled || shortViewport) ? const SizedBox.shrink() : Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  if (express)
-                                    ExpressTodayHero(
-                                      habits: counted,
-                                      done: done,
-                                      total: total,
-                                      ratio: ratio,
-                                      showProgress: false,
-                                    )
-                                  else
-                                    const DailyQuote(),
-                                  const SizedBox(height: 8),
-                                ],
-                              ),
-                            if (settings.showTodayProgress)
-                              TodayProgress(key: const ValueKey('pinned-progress'), done: done, total: total, ratio: ratio, compact: scrolled || shortViewport),
+                      padding: EdgeInsets.fromLTRB(16 + safe.left, 4, 16 + safe.right, 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (!shortViewport && (classic || express)) ...[
+                            if (express)
+                              ExpressTodayHero(
+                                habits: counted,
+                                done: done,
+                                total: total,
+                                ratio: ratio,
+                                showProgress: false,
+                              )
+                            else
+                              const DailyQuote(),
+                            const SizedBox(height: 8),
                           ],
-                        ),
+                          if (settings.showTodayProgress)
+                            TodayProgress(
+                              key: const ValueKey('pinned-progress'),
+                              done: done,
+                              total: total,
+                              ratio: ratio,
+                              compact: shortViewport,
+                            ),
+                        ],
                       ),
                     ),
                   if (!_reordering && (!minimal || categories.isNotEmpty))
                     Padding(
                       key: const ValueKey('today-pinned-categories'),
-                      padding: context.pagePadding(16, 4, 16, 6),
+                      padding: EdgeInsets.fromLTRB(16 + safe.left, 4, 16 + safe.right, 6),
                       child: categoryBar,
                     ),
                   Expanded(child: RefreshIndicator(
@@ -919,7 +910,6 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                 ],
               );
             },
-          ),
           ),
           Positioned.fill(
             child: RepaintBoundary(

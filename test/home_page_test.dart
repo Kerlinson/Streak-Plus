@@ -72,10 +72,14 @@ void main() {
       final categories = find.byKey(const ValueKey('today-pinned-categories'));
       final progress = find.byKey(const ValueKey('pinned-progress'));
       final list = find.byType(ReorderableListView);
+      final initialProgress = tester.getRect(progress);
+      final initialCategories = tester.getRect(categories);
       expect(categories, findsOneWidget);
       expect(progress, findsOneWidget);
       await tester.drag(list, const Offset(0, -240));
       await tester.pumpAndSettle();
+      expect(tester.getRect(progress), initialProgress);
+      expect(tester.getRect(categories), initialCategories);
       final pinned = tester.getTopLeft(categories);
       expect(tester.getBottomLeft(progress).dy, lessThanOrEqualTo(pinned.dy));
       await tester.drag(list, const Offset(0, -240));
