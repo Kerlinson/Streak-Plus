@@ -745,15 +745,18 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                   hidingDone && visible.isEmpty && filtered.isNotEmpty;
               void openFilter() => _openFilter(settings);
 
-              final header = _reordering
-                  ? _ReorderBanner(text: context.l10n.reorder_hint)
-                  : express
+              final shortViewport = MediaQuery.sizeOf(context).height < 420;
+
+              // Keep the category controls beside the daily progress, outside
+              // the scrolling list. Optional extras remain in the list header.
+              final categoryBar = express
                   ? ExpressTodayHeader(
                       habits: counted,
                       done: done,
                       total: total,
                       ratio: ratio,
                       showProgress: false,
+                      showHero: false,
                       mode: _mode,
                       onMode: _changeMode,
                       showModes: false,
@@ -762,85 +765,53 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                       onCategory: _pickCategory,
                       filtered: todayFiltered(settings) || _search.isNotEmpty,
                       onFilter: openFilter,
-                      allDone: allDone,
+                      allDone: false,
                     )
-                  : TodayHeaderSwitch(
-                      wide: minimal
-                          ? null
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: _CategoryBar(
-                                        categories: categories,
-                                        selected: _category,
-                                        onSelected: _pickCategory,
-                                        filtered: todayFiltered(settings) ||
-                                            _search.isNotEmpty,
-                                        onFilter: openFilter,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 16),
-                                if (settings.showTodayProgress) ...[
-                                  Row(children: [
-                                    if (settings.focusEnabled) ...[
-                                      const Expanded(child: FocusTodayTile()),
-                                      const SizedBox(width: 12),
-                                    ],
-                                    Expanded(child: PerfectStreakTile(habits: all)),
-                                  ]),
-                                  const SizedBox(height: 16),
-                                ],
-                                if (allDone) const TodayAllDone(),
-                              ],
-                            ),
-                      narrow: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (!minimal || categories.isNotEmpty) ...[
-                          const SizedBox(height: 14),
-                          _CategoryBar(
-                            categories: categories,
-                            selected: _category,
-                            onSelected: _pickCategory,
-                            filtered: todayFiltered(settings) || _search.isNotEmpty,
-                            onFilter: minimal ? null : openFilter,
-                          ),
-                        ],
-                        const SizedBox(height: 14),
-                        if (allDone) const TodayAllDone(),
-                      ],
-                    ),
+                  : _CategoryBar(
+                      categories: categories,
+                      selected: _category,
+                      onSelected: _pickCategory,
+                      filtered: todayFiltered(settings) || _search.isNotEmpty,
+                      onFilter: minimal ? null : openFilter,
                     );
-
-              final strip = settings.todayWeekStrip && !_reordering
-                  ? TodayWeekStrip(
-                      habits: all,
-                      onSelected: (day) => showTodayDaySheet(
-                        context,
-                        day: day,
-                        onToggle: _toggle,
-                      ),
-                    )
-                  : null;
-              final heading = strip == null
-                  ? header
+              final headed = _reordering
+                  ? _ReorderBanner(text: context.l10n.reorder_hint)
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [strip, header],
+                      children: [
+                        if (settings.todayWeekStrip)
+                          TodayWeekStrip(
+                            habits: all,
+                            onSelected: (day) => showTodayDaySheet(
+                              context,
+                              day: day,
+                              onToggle: _toggle,
+                            ),
+                          ),
+                        if (classic && settings.showTodayProgress)
+                          TodayHeaderSwitch(
+                            wide: Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Row(children: [
+                                if (settings.focusEnabled) ...[
+                                  const Expanded(child: FocusTodayTile()),
+                                  const SizedBox(width: 12),
+                                ],
+                                Expanded(child: PerfectStreakTile(habits: all)),
+                              ]),
+                            ),
+                            narrow: const SizedBox.shrink(),
+                          ),
+                        if (allDone) const TodayAllDone(),
+                      ],
                     );
 
-              final headed=heading;
               final ValueChanged<Habit>? swipe = settings.swipeCards
                   ? (habit) => _toggle(habit, today)
                   : null;
               return Column(
                 children: [
-                  if (!_reordering && (settings.showTodayProgress || classic))
+                  if (!_reordering && (settings.showTodayProgress || classic || express))
                     Padding(
                       padding: context.pagePadding(16, 4, 16, 4),
                       child: ValueListenableBuilder<bool>(
@@ -848,15 +819,34 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                         builder: (context, scrolled, _) => Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            if (classic)
-                              scrolled ? const SizedBox.shrink() : const Column(
-                                children: [DailyQuote(), SizedBox(height: 8)],
+                            if (classic || express)
+                              (scrolled || shortViewport) ? const SizedBox.shrink() : Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (express)
+                                    ExpressTodayHero(
+                                      habits: counted,
+                                      done: done,
+                                      total: total,
+                                      ratio: ratio,
+                                      showProgress: false,
+                                    )
+                                  else
+                                    const DailyQuote(),
+                                  const SizedBox(height: 8),
+                                ],
                               ),
                             if (settings.showTodayProgress)
-                              TodayProgress(key: const ValueKey('pinned-progress'), done: done, total: total, ratio: ratio, compact: scrolled),
+                              TodayProgress(key: const ValueKey('pinned-progress'), done: done, total: total, ratio: ratio, compact: scrolled || shortViewport),
                           ],
                         ),
                       ),
+                    ),
+                  if (!_reordering && (!minimal || categories.isNotEmpty))
+                    Padding(
+                      key: const ValueKey('today-pinned-categories'),
+                      padding: context.pagePadding(16, 4, 16, 6),
+                      child: categoryBar,
                     ),
                   Expanded(child: RefreshIndicator(
                 color: minimal
@@ -868,7 +858,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                         ? context.colors.surfaceContainerHighest
                         : null,
                 strokeWidth: express ? 3.4 : (minimal ? 2 : 2.5),
-                edgeOffset: classic ? MediaQuery.paddingOf(context).top : 0,
+                edgeOffset: 0,
                 displacement: express ? 58 : (minimal ? 32 : 40),
                 onRefresh: () async {
                   await Future<void>.delayed(

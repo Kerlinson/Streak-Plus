@@ -61,6 +61,31 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('progress and category controls stay visible during scrolling',
+        (tester) async {
+      await seedHabits(tester, [
+        for (var i = 0; i < 12; i++)
+          testHabit(id: 'p$i', name: 'Habit $i', order: i,
+              category: i.isEven ? 'Health' : 'Learning'),
+      ]);
+      await _pumpHome(tester, HeatmapMode.week);
+      final categories = find.byKey(const ValueKey('today-pinned-categories'));
+      final progress = find.byKey(const ValueKey('pinned-progress'));
+      final list = find.byType(ReorderableListView);
+      expect(categories, findsOneWidget);
+      expect(progress, findsOneWidget);
+      await tester.drag(list, const Offset(0, -240));
+      await tester.pumpAndSettle();
+      final pinned = tester.getTopLeft(categories);
+      expect(tester.getBottomLeft(progress).dy, lessThanOrEqualTo(pinned.dy));
+      await tester.drag(list, const Offset(0, -240));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(categories), pinned);
+      expect(find.text('All'), findsOneWidget);
+      expect(progress, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('annual grid builds a window and keeps the latest day tappable',
         (tester) async {
       final today = AppClock.today();
@@ -110,7 +135,8 @@ void main() {
         await tester.scrollUntilVisible(
           find.text('No sugar'),
           240,
-          scrollable: find.byType(Scrollable).first,
+          scrollable: find.byWidgetPredicate((widget) =>
+              widget is Scrollable && widget.axisDirection == AxisDirection.down).first,
         );
         expect(find.text('No sugar'), findsOneWidget);
       });

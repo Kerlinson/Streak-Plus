@@ -70,7 +70,7 @@ class ClassicHabitList extends StatelessWidget {
       gap: compact ? 4 : 12,
       padding: context.pagePadding(
         16,
-        8 + MediaQuery.paddingOf(context).top,
+        8,
         16,
         104,
       ),
@@ -120,7 +120,7 @@ class ClassicHabitList extends StatelessWidget {
     return ReorderableListView.builder(
       padding: context.pagePadding(
         16,
-        8 + MediaQuery.paddingOf(context).top,
+        8,
         16,
         104,
       ),

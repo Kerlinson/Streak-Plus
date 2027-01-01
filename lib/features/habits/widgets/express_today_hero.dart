@@ -339,6 +339,7 @@ class ExpressTodayHeader extends StatelessWidget {
     required this.filtered,
     required this.onFilter,
     required this.allDone,
+    this.showHero = true,
   });
 
   final List<Habit> habits;
@@ -355,6 +356,7 @@ class ExpressTodayHeader extends StatelessWidget {
   final bool filtered;
   final VoidCallback onFilter;
   final bool allDone;
+  final bool showHero;
 
   @override
   Widget build(BuildContext context) =>
@@ -364,14 +366,16 @@ class ExpressTodayHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ExpressTodayHero(
-          habits: habits,
-          done: done,
-          total: total,
-          ratio: ratio,
-          showProgress: showProgress,
-        ),
-        const SizedBox(height: 18),
+        if (showHero) ...[
+          ExpressTodayHero(
+            habits: habits,
+            done: done,
+            total: total,
+            ratio: ratio,
+            showProgress: showProgress,
+          ),
+          const SizedBox(height: 18),
+        ],
         Row(
           children: [
             if (showModes) ...[
@@ -421,8 +425,10 @@ class ExpressTodayHeader extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        if (allDone) const TodayAllDone(),
+        if (allDone) ...[
+          const SizedBox(height: 16),
+          const TodayAllDone(),
+        ],
       ],
     );
   }
@@ -431,13 +437,16 @@ class ExpressTodayHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ExpressTodayHero(
-          habits: habits,
-          done: done,
-          total: total,
-          ratio: ratio,
-          showProgress: showProgress,
-        ),
+        if (showHero) ...[
+          ExpressTodayHero(
+            habits: habits,
+            done: done,
+            total: total,
+            ratio: ratio,
+            showProgress: showProgress,
+          ),
+          const SizedBox(height: 12),
+        ],
         if (showModes) ...[
           const SizedBox(height: 18),
           ExpressTabs(
@@ -450,7 +459,6 @@ class ExpressTodayHeader extends StatelessWidget {
             onChanged: (i) => onMode(HeatmapMode.values[i]),
           ),
         ],
-        const SizedBox(height: 12),
         Row(
           children: [
             Expanded(child: ExpressChipBar(
@@ -483,8 +491,10 @@ class ExpressTodayHeader extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        if (allDone) const TodayAllDone(),
+        if (allDone) ...[
+          const SizedBox(height: 16),
+          const TodayAllDone(),
+        ],
       ],
     );
   }
