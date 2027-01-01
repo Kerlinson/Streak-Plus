@@ -392,7 +392,7 @@ class FocusController extends ChangeNotifier {
   }
 
   void refreshAlertSettings() {
-    if (!FocusAlertPreferences.load().repeatVibration) silenceVibration();
+    silenceVibration();
     _sync();
     notifyListeners();
   }
@@ -558,6 +558,7 @@ class FocusController extends ChangeNotifier {
   }
 
   void _advancePhase({DateTime? at}) {
+    if (!Platform.isAndroid) unawaited(FocusAudio.stopAlert(resume: _isBreak));
     silenceVibration();
     final endedAt = _phaseEnd;
     if (!_isBreak) {
@@ -627,7 +628,7 @@ class FocusController extends ChangeNotifier {
           !isFlow &&
           remainingSeconds <= FocusAudio.fadeSeconds) {
         final preferences = FocusAlertPreferences.load();
-        if (preferences.soundFor(breakEnded: _isBreak)) {
+        if (!Platform.isAndroid && preferences.soundFor(breakEnded: _isBreak)) {
           unawaited(FocusAudio.fadeOut(LocalStore.setting('focusAlert', '')));
         }
       }
@@ -642,20 +643,25 @@ class FocusController extends ChangeNotifier {
         final always = isPomodoro && LocalStore.setting('focusHold', false);
         final hold = always || (isPomodoro && _isBreak && !_autoNext);
         if (DateTime.now().difference(_phaseEnd).inSeconds < 60) {
+          if (Platform.isAndroid) {
+            unawaited(playAndroidAlert(preferences, LocalStore.setting('focusAlert',''), _isBreak).then<void>((_) {}));
+          } else {
           if (isMobile && preferences.vibrates(_isBreak)) {
             unawaited(vibrateForFocus(repeat: preferences.repeatVibration && (!isPomodoro || hold)).then<void>((_) {}));
           }
-          if (preferences.soundFor(breakEnded: _isBreak)) {
+          if (!Platform.isAndroid && preferences.soundFor(breakEnded: _isBreak)) {
           unawaited(
             FocusAudio.alert(
               LocalStore.setting('focusAlert', ''),
-              loop: always,
+              loop: true,
+              durationSeconds: preferences.seconds,
               resume: !isPomodoro || _isBreak,
               alertVolume: preferences.volume,
             ),
           );
           } else {
             unawaited(FocusAudio.stopAlert());
+          }
           }
         } else {
           unawaited(FocusAudio.stopAlert());
@@ -812,7 +818,12 @@ class FocusController extends ChangeNotifier {
         hold: always || (isPomodoro && _isBreak && !_autoNext),
         endSound: alertEnabled && preferences.soundFor(breakEnded: _isBreak),
         endVibration: preferences.vibrates(_isBreak),
-        repeatVibration: preferences.repeatVibration,
+        repeatVibration: preferences.seconds == 0,
+        alertOptions: {
+          'path': LocalStore.setting('focusAlert', ''), 'seconds': preferences.seconds,
+          'volume': preferences.volume, 'override': preferences.overrideVolume,
+          'restore': preferences.restoreVolume,
+        },
         upcoming: isPomodoro ? _upcoming(strings, always: always) : const [],
       );
     } catch (e) {

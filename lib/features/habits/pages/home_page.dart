@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoSlidingSegmentedControl;
 import 'package:streak/features/habits/widgets/habit_checklist.dart';
 import 'package:streak/core/widgets/return_top.dart';
 import 'package:streak/core/widgets/streak_filter.dart';
@@ -820,6 +821,23 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                               compact: shortViewport,
                             ),
                         ],
+                      ),
+                    ),
+                  if (!_reordering && settings.cardActivity && !minimal)
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(16 + safe.left, 6, 16 + safe.right, 6),
+                      child: CupertinoSlidingSegmentedControl<HeatmapMode>(
+                        groupValue: _mode,
+                        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        thumbColor: Theme.of(context).colorScheme.primary,
+                        onValueChanged: (m) { if (m != null) _changeMode(m); },
+                        children: {
+                          for (final m in [HeatmapMode.week, HeatmapMode.month, HeatmapMode.year])
+                            m: Padding(padding: const EdgeInsets.symmetric(vertical: 9),
+                              child: Text([context.l10n.week, context.l10n.month, context.l10n.year][m.index],
+                                style: TextStyle(fontWeight: FontWeight.bold, color: _mode == m
+                                  ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.onSurface))),
+                        },
                       ),
                     ),
                   if (!_reordering && (!minimal || categories.isNotEmpty))

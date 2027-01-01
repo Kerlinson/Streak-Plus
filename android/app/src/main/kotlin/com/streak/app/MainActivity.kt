@@ -45,7 +45,12 @@ class MainActivity : FlutterFragmentActivity() {
         SoundBridge.attach(applicationContext, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SoundBridge.CHANNEL))
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "streak/focus_vibration")
             .setMethodCallHandler { call, result ->
-                if (call.method == "cancel") {
+                if (call.method == "alert") {
+                    val options = org.json.JSONObject(call.arguments as Map<*, *>)
+                    SessionAlert.play(applicationContext, options)
+                    result.success(null)
+                } else if (call.method == "cancel") {
+                    SessionAlert.stop()
                     (getSystemService(android.content.Context.VIBRATOR_SERVICE) as? android.os.Vibrator)?.cancel()
                     result.success(null)
                 } else if (call.method != "pulse") {

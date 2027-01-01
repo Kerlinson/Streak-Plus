@@ -6,7 +6,8 @@ import 'package:streak/features/focus/state/focus_controller.dart';
 /// A compact status row shared by the normal focus screen and its smaller
 /// desktop companion. A prediction only exists while the clock is running.
 class FocusPhaseOverview extends StatelessWidget {
-  const FocusPhaseOverview({super.key, required this.focus, required this.accent});
+  const FocusPhaseOverview({super.key, required this.focus, required this.accent, this.compact = false});
+  final bool compact;
   final FocusController focus;
   final Color accent;
 
@@ -21,11 +22,24 @@ class FocusPhaseOverview extends StatelessWidget {
         alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context));
       final status = focus.isAwaiting || focus.switchIn > 0 ? t.focus_continue
           : focus.isFinished ? t.focus_target_reached
-          : !focus.isRunning ? t.focus_paused
+          : !focus.isRunning ? (Localizations.localeOf(context).languageCode == 'pt' ? 'Pausado' : t.focus_paused)
           : focus.isLongBreak ? t.focus_long_break
           : focus.isBreak ? t.focus_break : t.focus_notif_running;
       final cycle = focus.isPomodoro
           ? '${(focus.round - 1) % focus.cycleRounds + 1}/${focus.cycleRounds}' : '';
+      if (compact) {
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          decoration: BoxDecoration(color: Colors.black38, borderRadius: BorderRadius.circular(30),
+            border: Border.all(color: accent)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(!focus.isRunning ? Icons.pause : focus.isBreak ? LucideIcons.coffee : LucideIcons.timer, color: accent, size: 19),
+            const SizedBox(width: 8),
+            Flexible(child: Text([status, if (cycle.isNotEmpty) cycle].join(' · '),
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15))),
+          ]),
+        );
+      }
       return Container(
         margin: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

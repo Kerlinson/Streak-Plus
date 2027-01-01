@@ -551,8 +551,11 @@ class _HabitHeatmapState extends State<HabitHeatmap> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (widget.period == null && date.day == 1)
+              Text(cardDayNumber(context, date), maxLines: 1, style: TextStyle(
+                height: 1, fontSize: side * (showValue ? .19 : .24), color: color, fontWeight: FontWeight.w700)),
             Text(
-              widget.period == null ? cardDayNumber(context, date) : '${date.day}',
+              '${date.day}',
               maxLines: 1,
               overflow: TextOverflow.clip,
               style: TextStyle(

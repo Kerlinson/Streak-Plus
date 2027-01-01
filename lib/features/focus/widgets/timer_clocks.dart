@@ -108,9 +108,9 @@ class _PlainClock extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              FocusClock.clockText(seconds),
+              FocusClock.clockText(seconds).padLeft(5, "0"),
               maxLines: 1,
-              style: _digitWeight(context, FontWeight.w300).copyWith(
+              style: _digitWeight(context, FontWeight.w700).copyWith(
                 fontSize: size * 0.32,
                 height: 1,
                 letterSpacing: -2,

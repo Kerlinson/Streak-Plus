@@ -142,7 +142,7 @@ class SettingsController extends ChangeNotifier {
     _customQuotes =
         List<String>.from(LocalStore.setting('customQuotes', const <String>[]));
     _focusEnabled = LocalStore.setting('focusEnabled', true);
-    _focusClockStyle = LocalStore.setting('focusClockStyle', 2);
+    _focusClockStyle = LocalStore.setting('focusClockStyle', 3);
     _focusScene = LocalStore.setting('focusScene', defaultFocusScene);
     _focusImage = LocalStore.setting('focusImage', '');
     _focusTracks =

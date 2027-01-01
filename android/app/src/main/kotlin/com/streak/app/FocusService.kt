@@ -35,6 +35,7 @@ class FocusService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun cancelVibration() {
+        SessionAlert.stop()
         (getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator)?.cancel()
     }
 
@@ -132,20 +133,10 @@ class FocusService : Service() {
         val manager = getSystemService(NotificationManager::class.java) ?: return
         val sound = state.optBoolean("endSound", true)
         val vibration = state.optBoolean("endVibration", false)
-        val repeating = vibration && state.optBoolean("repeatVibration") &&
-            (state.optBoolean("hold") || state.optJSONArray("upcoming")?.length() == 0)
-        if (repeating && !FocusBridge.attached) {
-            val motor = getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
-            val pattern = longArrayOf(0, 240, 110, 240, 1200)
-            val audio = android.media.AudioAttributes.Builder()
-                .setUsage(android.media.AudioAttributes.USAGE_ALARM).build()
-            if (motor?.hasVibrator() == true) {
-                if (Build.VERSION.SDK_INT >= 26) {
-                    motor.vibrate(android.os.VibrationEffect.createWaveform(pattern, 0), audio)
-                } else {
-                    motor.vibrate(pattern, 0, audio)
-                }
-            }
+        val options = state.optJSONObject("alertOptions")
+        if (!FocusBridge.attached && options != null) {
+            options.put("sound", sound).put("vibrate", vibration)
+            SessionAlert.play(applicationContext, options)
         }
         // Separate stable channels: Android channel alert behavior is immutable
         // after creation. The OS can still override channel preferences.
@@ -167,7 +158,7 @@ class FocusService : Service() {
                 .setContentText(state.optString("endBody"))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
-                .setSilent(FocusBridge.attached || (!sound && !vibration))
+                .setSilent(options != null || FocusBridge.attached || (!sound && !vibration))
                 .setAutoCancel(true)
                 .setContentIntent(open())
                 .build(),

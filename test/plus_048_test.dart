@@ -30,6 +30,18 @@ void main() {
     expect(FocusAlertPreferences.load().showMinute, isFalse);
   });
 
+  test('alert duration and alarm volume survive restart', () async {
+    await const FocusAlertPreferences(seconds: 45, overrideVolume: true, volume: .5).save();
+    await coldStart();
+    final saved = FocusAlertPreferences.load();
+    expect(saved.seconds, 45);
+    expect(saved.overrideVolume, isTrue);
+    expect(saved.restoreVolume, isTrue);
+    expect(saved.volume, .5);
+    await saved.copyWith(seconds: 0).save();
+    expect(FocusAlertPreferences.load().seconds, 0);
+  });
+
   test('discard does not write a focus session', () async {
     final focus = FocusController();
     addTearDown(focus.dispose);

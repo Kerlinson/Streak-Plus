@@ -70,7 +70,7 @@ Future<void> showMusicSheet(BuildContext context, {bool alerts = false}) async {
       child: Column(children: [
         TabBar(tabs: [
           Tab(text: Localizations.localeOf(context).languageCode == 'pt' ? 'Ambiente' : 'Ambient'),
-          Tab(text: context.l10n.plus_focus_alerts),
+          Tab(text: Localizations.localeOf(context).languageCode == 'pt' ? 'Alertas' : context.l10n.plus_focus_alerts),
         ]),
         Expanded(child: TabBarView(children: [
           const _MusicSheet(),
@@ -345,7 +345,7 @@ class _AlertRow extends StatelessWidget {
         final kept = await FocusTrack.store(path, folder: 'alerts');
         await CoverStorage.clearPickerCache();
         await settings.setFocusAlert(kept);
-        await FocusAudio.alert(kept);
+        await FocusAudio.alert(kept, durationSeconds: 3);
       },
     );
   }

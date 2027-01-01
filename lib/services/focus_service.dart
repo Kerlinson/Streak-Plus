@@ -57,6 +57,7 @@ class FocusService {
     required bool hold,
     bool endSound = true,
     bool endVibration = false,
+    Map<String,Object> alertOptions = const {},
     bool repeatVibration = false,
     required List<Map<String, Object>> upcoming,
   }) =>
@@ -83,6 +84,7 @@ class FocusService {
         'hold': hold,
         'endSound': endSound,
         'endVibration': endVibration,
+        'alertOptions': alertOptions,
         'repeatVibration': repeatVibration,
         'upcoming': upcoming,
       });

@@ -52,6 +52,7 @@ object FocusState {
         state.put("hold", arguments["hold"] as? Boolean ?: false)
         state.put("endSound", arguments["endSound"] as? Boolean ?: true)
         state.put("endVibration", arguments["endVibration"] as? Boolean ?: false)
+        (arguments["alertOptions"] as? Map<*, *>)?.let { state.put("alertOptions", JSONObject(it)) }
         state.put("repeatVibration", arguments["repeatVibration"] as? Boolean ?: false)
         state.put("upcoming", JSONArray().apply {
             (arguments["upcoming"] as? List<*>)?.forEach { phase ->

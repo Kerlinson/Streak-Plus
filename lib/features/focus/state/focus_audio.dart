@@ -307,12 +307,13 @@ class FocusAudio {
     String sound, {
     bool loop = false,
     bool resume = true,
+    int durationSeconds = 120,
     double alertVolume = 0.9,
   }) async {
     if (sound == silentAlert || alertVolume <= 0) return;
     _resumeAfter = resume;
     _alertCutoff?.cancel();
-    if (loop) _alertCutoff = Timer(const Duration(minutes: 2), stopAlert);
+    if (durationSeconds > 0) _alertCutoff = Timer(Duration(seconds: durationSeconds), stopAlert);
     try {
       await _readyEffects();
       await _duckMusic();

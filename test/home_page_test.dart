@@ -50,13 +50,13 @@ void main() {
   useEmptyStore();
 
   group('classic', () {
-    testWidgets('the daily list has no period selector', (tester) async {
+    testWidgets('daily list offers week, month and year', (tester) async {
       await seedHabits(tester, [testHabit(id: 'a', name: 'Read')]);
       await _pumpHome(tester, HeatmapMode.week);
       expect(find.text('Read'), findsOneWidget);
-      expect(find.text('Month'), findsNothing);
-      expect(find.text('Year'), findsNothing);
-      expect(find.text('Week'), findsNothing);
+      expect(find.text('Month'), findsOneWidget);
+      expect(find.text('Year'), findsOneWidget);
+      expect(find.text('Week'), findsOneWidget);
       expect(_openingMode(tester), HeatmapMode.week);
       expect(tester.takeException(), isNull);
     });

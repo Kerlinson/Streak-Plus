@@ -500,7 +500,7 @@ class _FocusPageState extends State<FocusPage> with ShortcutHost {
                     final paused = !leading && focus.isActive && !focus.isRunning;
                     final accent = habit?.color.shownIn(context) ?? context.colors.primary;
                     return AnimatedOpacity(
-                      opacity: paused ? (style == ClockStyle.ring ? 0.7 : 0.55) : 1,
+                      opacity: paused ? .92 : 1,
                       duration: const Duration(milliseconds: 300),
                       child: TweenAnimationBuilder<Color?>(
                         tween: ColorTween(
@@ -515,7 +515,7 @@ class _FocusPageState extends State<FocusPage> with ShortcutHost {
                               : focus.displaySeconds,
                           progress: leading ? 0 : focus.progress,
                           color: color ?? accent,
-                          label: paused ? context.l10n.focus_paused : label,
+                          label: !landscape && !typing && !leading && switchIn == 0 ? '' : (paused ? context.l10n.focus_paused : label),
                           size: _clockSize(constraints, landscape),
                           paused: paused,
                           resting: onBreak && switchIn == 0 && !leading,
@@ -612,7 +612,7 @@ class _FocusPageState extends State<FocusPage> with ShortcutHost {
                   );
                 }
 
-                final overview = FocusPhaseOverview(focus: focus, accent: habit?.color.shownIn(context) ?? context.colors.primary);
+                final overview = FocusPhaseOverview(compact: !landscape, focus: focus, accent: habit?.color.shownIn(context) ?? context.colors.primary);
                 if (landscape) {
                   return Column(
                     children: [
@@ -668,10 +668,29 @@ class _FocusPageState extends State<FocusPage> with ShortcutHost {
                 return Column(
                   children: [
                     header,
-                    if (!typing && constraints.maxHeight > 550) overview,
+
                     Expanded(
                       child: Center(
-                        child: FittedBox(fit: BoxFit.scaleDown, child: clock),
+                        child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(
+                          width: constraints.maxWidth,
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            if (!typing && !leading) overview,
+                            const SizedBox(height: 12),
+                            clock,
+                            if (!typing && !leading) AnimatedBuilder(animation: focus, builder: (context, _) {
+                              final end = focus.phaseEndsAt;
+                              return Column(children: [
+                                SizedBox(height: 34, child: end == null || !focus.isRunning ? null : Text(
+                                  '${context.l10n.plus_focus_phase_end} ${TimeOfDay.fromDateTime(end).format(context)}',
+                                  style: const TextStyle(fontSize: 17, color: Colors.white))),
+                                Padding(padding: const EdgeInsets.symmetric(horizontal: 48),
+                                  child: LinearProgressIndicator(value: focus.progress, minHeight: 5,
+                                    borderRadius: BorderRadius.circular(8), backgroundColor: Colors.white30,
+                                    color: habit?.color.shownIn(context) ?? context.colors.primary)),
+                              ]);
+                            }),
+                          ]),
+                        )),
                       ),
                     ),
                     if (!typing) ...[
