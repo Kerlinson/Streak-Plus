@@ -479,6 +479,15 @@ class _TodosPageState extends State<TodosPage>
   }
 
   Future<void> _confirmTrash(List<Todo> todos) async {
+    final controller = context.read<TodosController>();
+    if (todos.length == 1 && controller.isDeletionProtected(todos.single)) {
+      if (await confirmProtectedTrash(context) && mounted) {
+        await _trash(todos, allowProtected: true);
+      }
+      return;
+    }
+    todos = unprotectedTodos(context, todos);
+    if (todos.isEmpty) return;
     if (todos.any((item) => item.repeats && !item.done)) {
       if (await chooseSeriesRemoval(context, todos) && mounted) setState(_exitSelection);
       return;
@@ -486,7 +495,7 @@ class _TodosPageState extends State<TodosPage>
     if (await confirmTrash(context, todos.length) && mounted) await _trash(todos);
   }
 
-  Future<void> _trash(List<Todo> todos) async {
+  Future<void> _trash(List<Todo> todos, {bool allowProtected = false}) async {
     final paper = context.read<SettingsController>().todoPapers;
     final cards = <TrashCard>[
       for (final todo in todos)
@@ -495,13 +504,13 @@ class _TodosPageState extends State<TodosPage>
     ];
     final ids = {for (final todo in todos) todo.id};
     setState(_exitSelection);
-    if (cards.isEmpty) return discardTodos(context, todos);
+    if (cards.isEmpty) return discardTodos(context, todos, allowProtected: allowProtected);
     setState(() => _trashing.addAll(ids));
     await throwInTrash(
       context,
       cards: cards,
       onThrown: () {
-        if (mounted) discardTodos(context, todos);
+        if (mounted) discardTodos(context, todos, allowProtected: allowProtected);
       },
     );
     if (mounted) setState(() => _trashing.removeAll(ids));
@@ -930,7 +939,7 @@ class _TodosPageState extends State<TodosPage>
     await Future<void>.delayed(const Duration(milliseconds: 260));
     if (!mounted) return;
     final fresh = context.read<TodosController>().byId(todo.id) ?? todo;
-    await _trash([fresh]);
+    await _trash([fresh], allowProtected: true);
   }
 
   Widget _preview(String id, bool paper) {
@@ -1061,6 +1070,8 @@ class _TodosPageState extends State<TodosPage>
   Future<void> _delete(Todo todo) => _confirmTrash([todo]);
 
   Future<void> _clearCompleted(List<Todo> completed) async {
+    completed = unprotectedTodos(context, completed);
+    if (completed.isEmpty) return;
     final confirmed = await showAppConfirmDialog(
       context,
       title: context.l10n.todo_clear_completed,

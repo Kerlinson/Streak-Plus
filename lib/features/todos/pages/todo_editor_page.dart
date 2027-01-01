@@ -1,3 +1,4 @@
+import 'package:streak/core/utils/app_snackbar.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -365,7 +366,11 @@ class _TodoEditorPageState extends State<TodoEditorPage> with ShortcutHost {
       }
       return;
     }
-    if (await confirmTrash(context, 1)) await _delete();
+    if (item != null && _todos.isDeletionProtected(item)) {
+      if (await confirmProtectedTrash(context) && mounted) await _delete();
+      return;
+    }
+    if (await confirmTrash(context, 1) && mounted) await _delete();
   }
 
   Future<void> _close() async {
@@ -552,8 +557,7 @@ class _TodoEditorPageState extends State<TodoEditorPage> with ShortcutHost {
   Future<void> _toggleDone() async {
     if (_futureLocked) {
       final day = todoDateLabel(context, parseDayKey(_date));
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('${context.l10n.plus_unlock_date} $day')));
+      AppSnackbar.info(context, '${context.l10n.plus_unlock_date} $day');
       return;
     }
     if (!_done && _focusOnly && (_estimate ?? 0) > 0) {
@@ -904,7 +908,8 @@ class _TodoEditorPageState extends State<TodoEditorPage> with ShortcutHost {
                                       ink: ink,
                                       soft: soft,
                                       done: item.done || _done,
-                                      onToggle: _done
+                                      locked: _futureLocked,
+                                      onToggle: _done || _futureLocked
                                           ? null
                                           : () => _edit(
                                                 () => item.done = !item.done,
@@ -1203,6 +1208,7 @@ class _ItemRow extends StatelessWidget {
     required this.soft,
     required this.done,
     required this.onToggle,
+    this.locked = false,
     required this.onSubmit,
     required this.onRemove,
   });
@@ -1213,6 +1219,7 @@ class _ItemRow extends StatelessWidget {
   final Color soft;
   final bool done;
   final VoidCallback? onToggle;
+  final bool locked;
   final VoidCallback onSubmit;
   final VoidCallback onRemove;
 
@@ -1230,6 +1237,7 @@ class _ItemRow extends StatelessWidget {
         Semantics(
           button: true,
           checked: done,
+          enabled: onToggle != null,
           child: GestureDetector(
             onTap: onToggle,
             behavior: HitTestBehavior.opaque,
@@ -1248,7 +1256,7 @@ class _ItemRow extends StatelessWidget {
                   done ? LucideIcons.squareCheck : LucideIcons.square,
                   key: ValueKey(done),
                   size: 20,
-                  color: done ? soft : ink.withValues(alpha: 0.8),
+                  color: done || locked ? soft : ink.withValues(alpha: 0.8),
                 ),
               ),
             ),

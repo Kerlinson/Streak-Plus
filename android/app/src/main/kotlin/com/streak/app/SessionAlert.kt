@@ -45,12 +45,14 @@ internal object SessionAlert {
             }
         }
         val volume = options.optDouble("volume", 0.5).coerceIn(0.0, 1.0)
-        if (!options.optBoolean("sound") || volume <= 0.0) return
+        if (!options.optBoolean("sound") || (volume <= 0.0 && !options.optBoolean("override"))) return
         val path = options.optString("path")
         runCatching {
             val mp = MediaPlayer()
             player = mp
-            mp.setAudioAttributes(attr)
+            mp.setAudioAttributes(AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
             if (path.isEmpty()) {
                 context.assets.openFd("flutter_assets/assets/sounds/chime.mp3").use {
                     mp.setDataSource(it.fileDescriptor, it.startOffset, it.length)
@@ -66,9 +68,9 @@ internal object SessionAlert {
                     var gain = volume.toFloat()
                     if (options.optBoolean("override")) runCatching {
                         val manager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                        val stream = AudioManager.STREAM_ALARM
+                        val stream = AudioManager.STREAM_MUSIC
                         val previous = manager.getStreamVolume(stream)
-                        val target = (volume * manager.getStreamMaxVolume(stream)).roundToInt().coerceAtLeast(1)
+                        val target = (volume * manager.getStreamMaxVolume(stream)).roundToInt()
                         manager.setStreamVolume(stream, target, 0)
                         if (options.optBoolean("restore", true)) {
                             restore = {

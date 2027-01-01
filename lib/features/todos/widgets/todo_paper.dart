@@ -204,6 +204,7 @@ class TodoPaper extends StatelessWidget {
                                 _StepRow(
                                   step: step,
                                   forced: done,
+                                  locked: todo.futureLocked,
                                   onTap: () => context
                                       .read<TodosController>()
                                       .toggleStep(todo.id, step.id),
@@ -442,11 +443,13 @@ class _StepRow extends StatelessWidget {
   const _StepRow({
     required this.step,
     required this.forced,
+    this.locked = false,
     required this.onTap,
   });
 
   final TodoStep step;
   final bool forced;
+  final bool locked;
   final VoidCallback onTap;
 
   @override
@@ -455,7 +458,7 @@ class _StepRow extends StatelessWidget {
     final ink = inkOf(context);
     final soft = softInkOf(context);
     return GestureDetector(
-      onTap: forced ? null : onTap,
+      onTap: forced || locked ? null : onTap,
       behavior: HitTestBehavior.opaque,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 3.5),
@@ -465,7 +468,7 @@ class _StepRow extends StatelessWidget {
             Icon(
               done ? LucideIcons.squareCheck : LucideIcons.square,
               size: 15,
-              color: done ? soft : ink.withValues(alpha: 0.55),
+              color: done || locked ? soft : ink.withValues(alpha: 0.55),
             ),
             const SizedBox(width: 9),
             Expanded(

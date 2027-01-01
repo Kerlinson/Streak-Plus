@@ -2173,5 +2173,10 @@
   "plus_prefs_tracking": "Tracking",
   "plus_prefs_completion": "Completion",
   "plus_prefs_notices": "Confirmations and notices",
-  "plus_prefs_tasks_focus": "Tasks and focus"
+  "plus_prefs_tasks_focus": "Tasks and focus",
+  "plus_protect_completed": "Protect tasks completed today",
+  "plus_protect_completed_hint": "Keep today’s completed tasks when deleting or clearing history.",
+  "plus_protected_confirm": "This task was completed today. Delete it anyway?",
+  "plus_delete_anyway": "Delete anyway",
+  "plus_protected_kept": "Tasks completed today were preserved."
 }

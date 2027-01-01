@@ -1,3 +1,4 @@
+import 'package:streak/features/todos/state/todos_controller.dart';
 import 'package:provider/provider.dart';
 import 'dart:ui' show lerpDouble;
 
@@ -25,6 +26,7 @@ class TimelineWeekStrip extends StatefulWidget {
     required this.first,
     required this.selected,
     required this.habits,
+    this.todos,
     required this.style,
     required this.direction,
     required this.page,
@@ -37,6 +39,7 @@ class TimelineWeekStrip extends StatefulWidget {
   final DateTime first;
   final DateTime selected;
   final List<Habit> habits;
+  final TodosController? todos;
   final int style;
   final int direction;
   final int page;
@@ -150,6 +153,7 @@ class _TimelineWeekStripState extends State<TimelineWeekStrip>
         due += tally.due;
       }
     }
+    final taskMarks = widget.todos?.plannedDays(weeks.first, weeks.length * 7) ?? const <int, bool>{};
     final muted = context.tokens.muted;
     final spoken = DateFormat.MMMMEEEEd(locale);
 
@@ -166,6 +170,7 @@ class _TimelineWeekStripState extends State<TimelineWeekStrip>
                     selected: weeks[w].addDays(i).isSameDay(widget.selected),
                     outside: weeks[w].addDays(i).month != widget.selected.month,
                     tally: tallies[w][i],
+                    todos: taskMarks[weeks[w].addDays(i).epochDay],
                     style: widget.style,
                     fold: fold,
                     onTap: widget.onSelected,
@@ -401,6 +406,7 @@ class _DayCard extends StatelessWidget {
     required this.selected,
     required this.outside,
     required this.tally,
+    required this.todos,
     required this.style,
     required this.fold,
     required this.onTap,
@@ -412,6 +418,7 @@ class _DayCard extends StatelessWidget {
   final bool selected;
   final bool outside;
   final DayTally tally;
+  final bool? todos;
   final int style;
   final double fold;
   final ValueChanged<DateTime> onTap;
@@ -522,6 +529,7 @@ class _DayCard extends StatelessWidget {
                     SizedBox(height: lerpDouble(3, 2, fold)),
                     _DayMeter(
                       tally: tally,
+                      todos: todos,
                       color: selected ? ink : fade(strong),
                     ),
                   ],
@@ -535,20 +543,45 @@ class _DayCard extends StatelessWidget {
 }
 
 class _DayMeter extends StatelessWidget {
-  const _DayMeter({required this.tally, required this.color});
+  const _DayMeter({
+    required this.tally,
+    required this.todos,
+    required this.color,
+  });
 
   final DayTally tally;
+  final bool? todos;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
+    final pending = todos;
+    if (pending == null) return _meter(24);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _meter(17),
+        if (tally.due > 0) const SizedBox(width: 3),
+        Container(
+          width: 4,
+          height: 4,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: color.a * (pending ? 1 : 0.35)),
+            shape: BoxShape.circle,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _meter(double width) {
     if (tally.due == 0) return const SizedBox(height: 14);
     if (tally.done == tally.due) {
       return Icon(LucideIcons.circleCheck, size: 14, color: color);
     }
     final radius = BorderRadius.circular(2);
     return Container(
-      width: 24,
+      width: width,
       height: 4,
       margin: const EdgeInsets.symmetric(vertical: 5),
       decoration: BoxDecoration(

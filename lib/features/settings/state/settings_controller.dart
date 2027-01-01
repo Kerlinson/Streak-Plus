@@ -689,6 +689,13 @@ class SettingsController extends ChangeNotifier {
     await LocalStore.writeSetting('todoPapers', value);
   }
 
+  bool get protectCompletedToday => LocalStore.setting('protectCompletedToday', false);
+
+  Future<void> setProtectCompletedToday(bool value) async {
+    await LocalStore.writeSetting('protectCompletedToday', value);
+    notifyListeners();
+  }
+
   bool get smartTitles => _smartTitles;
 
   Future<void> setSmartTitles(bool value) async {

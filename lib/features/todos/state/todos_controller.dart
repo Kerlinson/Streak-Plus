@@ -169,7 +169,14 @@ class TodosController extends ChangeNotifier {
     final index = _counts.at[todo.id];
     if (index == null) return;
     final before = _todos[index];
-    if (before.futureLocked && todo.done) return;
+    if ((before.futureLocked || todo.futureLocked) && todo.done) return;
+    if (before.futureLocked || todo.futureLocked) {
+      final previous = {for (final step in before.steps) step.id: step.done};
+      todo = todo.copyWith(steps: [
+        for (final step in todo.steps)
+          step.copyWith(done: previous[step.id] ?? false),
+      ]);
+    }
     if (before.done && !todo.done && before.seriesId != null) {
       return _reopen(before);
     }
@@ -225,6 +232,7 @@ class TodosController extends ChangeNotifier {
       completed.where((item) => item.seriesId == id).toList();
 
   Future<Future<void> Function()> deleteCompletion(Todo record) async {
+    if (isDeletionProtected(record)) return () async {};
     final owner = byId(record.seriesId!);
     await _reopen(record);
     final after = byId(record.seriesId!);
@@ -267,7 +275,7 @@ class TodosController extends ChangeNotifier {
 
   Future<void> toggleStep(String id, String stepId) async {
     final todo = byId(id);
-    if (todo == null) return;
+    if (todo == null || todo.done || todo.futureLocked) return;
     await update(
       todo.copyWith(
         steps: [
@@ -278,9 +286,15 @@ class TodosController extends ChangeNotifier {
     );
   }
 
-  Future<void> remove(String id) async {
+  bool isDeletionProtected(Todo todo) =>
+      LocalStore.setting('protectCompletedToday', false) == true &&
+      todo.done && todo.doneAt != null &&
+      todo.doneAt!.toLocal().subtract(Duration(hours: AppClock.cutoffHour))
+          .isSameDay(AppClock.today());
+
+  Future<void> remove(String id, {bool allowProtected = false}) async {
     final todo = byId(id);
-    if (todo == null) return;
+    if (todo == null || (!allowProtected && isDeletionProtected(todo))) return;
     final photos = [...todo.photos, if (todo.cover.isNotEmpty) todo.cover];
     _todos.remove(todo);
     notifyListeners();
@@ -299,6 +313,7 @@ class TodosController extends ChangeNotifier {
     if (scope == SeriesRemoval.all) {
       ids.addAll(_todos.where((t) => owners.contains(t.seriesId)).map((t) => t.id));
     }
+    ids.removeAll(_todos.where(isDeletionProtected).map((t) => t.id));
     final before = _todos.where((t) => ids.contains(t.id)).toList();
     final advanced = <String, Todo>{};
     if (scope == SeriesRemoval.skip) {
@@ -361,7 +376,7 @@ class TodosController extends ChangeNotifier {
     final ids=selection.map((t)=>t.id).toSet();
     final owners=_todos.where((t)=>ids.contains(t.id)&&t.repeats&&!t.done).map((t)=>t.id).toSet();
     ids.addAll(_todos.where((t)=>owners.contains(t.seriesId)).map((t)=>t.id));
-    final items=_todos.where((t)=>ids.contains(t.id)).toList();
+    final items=_todos.where((t)=>ids.contains(t.id) && !isDeletionProtected(t)).toList();
     if(items.isEmpty)return;
     await _writeTrash([...trash,items]);
     for(final item in items) await discard(item.id);
@@ -378,7 +393,9 @@ class TodosController extends ChangeNotifier {
     await _writeTrash(trash.where((row)=>row.first.id!=id).toList());
   }
 
-  Future<void> discard(String id) async {
+  Future<void> discard(String id, {bool allowProtected = false}) async {
+    final todo = byId(id);
+    if (todo == null || (!allowProtected && isDeletionProtected(todo))) return;
     _todos.removeWhere((t) => t.id == id);
     notifyListeners();
     TodosWidgetService.syncSoon(_todos);
@@ -462,6 +479,32 @@ class TodosController extends ChangeNotifier {
     return ahead.isEmpty ? visible : [...visible, ...ahead];
   }
 
+  Map<int, bool> plannedDays(DateTime first, int count) {
+    final from = first.atMidnight;
+    final end = from.addDays(count);
+    final today = AppClock.today();
+    final marks = <int, bool>{};
+    for (var i = 0; i < count; i++) {
+      final day = from.addDays(i);
+      final tasks = dueOn(day).where((todo) =>
+          !day.isAfter(today) || todo.done || todo.repeat?.showFuture != false);
+      if (tasks.isNotEmpty) marks[day.epochDay] = tasks.any((todo) => !todo.done);
+    }
+    for (final todo in _todos) {
+      if (todo.done || !todo.repeats || !todo.repeat!.showFuture ||
+          todo.repeat!.unlimited || !todo.due!.isBefore(end)) continue;
+      var shadow = todo;
+      for (var guard = 0; guard < 400 && shadow.repeats; guard++) {
+        final at = shadow.due!.isBefore(today) ? today : shadow.due!;
+        shadow = shadow.nextTime(at);
+        final next = shadow.due!;
+        if (!next.isBefore(end)) break;
+        if (next.isAfter(today) && !next.isBefore(from)) marks[next.epochDay] = true;
+      }
+    }
+    return marks;
+  }
+
   Future<void> orderVisible(List<String> ids) async {
     final pending = groupPending(_todos, AppClock.today(), sort: TodoSort.manual)
         .expand((s) => s.todos).toList();
@@ -519,7 +562,7 @@ class TodosController extends ChangeNotifier {
   }
 
   Future<void> clearCompleted({Set<String>? ids}) async {
-    final done = _todos.where((t) => t.done && (ids == null || ids.contains(t.id))).toList();
+    final done = _todos.where((t) => t.done && !isDeletionProtected(t) && (ids == null || ids.contains(t.id))).toList();
     if (done.isEmpty) return;
     final photos = [
       for (final todo in done) ...[

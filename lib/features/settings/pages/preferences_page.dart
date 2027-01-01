@@ -384,6 +384,20 @@ List<_Category> _catalogue(BuildContext context) {
           ),
         ),
       if (settings.todosEnabled)
+        _Preference.fromRow(
+          'protect_completed_today',
+          SettingRow(
+            icon: LucideIcons.shieldCheck,
+            title: context.l10n.plus_protect_completed,
+            subtitle: context.l10n.plus_protect_completed_hint,
+            trailing: Segmented(
+              options: [context.l10n.off, context.l10n.on],
+              index: settings.protectCompletedToday ? 1 : 0,
+              onChanged: (i) => settings.setProtectCompletedToday(i == 1),
+            ),
+          ),
+        ),
+      if (settings.todosEnabled)
         _Preference(
           'cleanup',
           context.l10n.plus_cleanup,

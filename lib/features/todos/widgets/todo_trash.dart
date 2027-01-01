@@ -1,3 +1,4 @@
+import 'package:streak/core/utils/app_snackbar.dart';
 import 'dart:async';
 import 'package:streak/core/extensions/date_extensions.dart';
 import 'dart:math' as math;
@@ -55,7 +56,8 @@ Future<bool> chooseSeriesRemoval(BuildContext context, List<Todo> items) async {
   if(scope is! SeriesRemoval)return false;
   if (scope == SeriesRemoval.all) {
     final confirmed = await showAppConfirmDialog(context,
-      title: t.series_delete, message: '$detail\n\n${t.series_warn}', confirmLabel: t.delete);
+      title: t.series_delete, message: '$detail\n\n${t.series_warn}' +
+          (controller.all.any(controller.isDeletionProtected) ? '\n\n${t.plus_protected_kept}' : ''), confirmLabel: t.delete);
     if (confirmed != true || !context.mounted) return false;
   }
   final undo = await controller.removeSeries(items, scope);
@@ -70,17 +72,33 @@ Future<bool> chooseSeriesRemoval(BuildContext context, List<Todo> items) async {
   return true;
 }
 
-Future<void> discardTodos(BuildContext context, List<Todo> todos, {bool clearHistory = false}) async {
+Future<bool> confirmProtectedTrash(BuildContext context) async =>
+    await showAppConfirmDialog(
+      context,
+      title: context.l10n.plus_protect_completed,
+      message: context.l10n.plus_protected_confirm,
+      confirmLabel: context.l10n.plus_delete_anyway,
+    ) == true;
+
+List<Todo> unprotectedTodos(BuildContext context, List<Todo> todos) {
+  final controller = context.read<TodosController>();
+  final items = todos.where((todo) => !controller.isDeletionProtected(todo)).toList();
+  if (items.length != todos.length) {
+    AppSnackbar.info(context, context.l10n.plus_protected_kept);
+  }
+  return items;
+}
+
+Future<void> discardTodos(BuildContext context, List<Todo> todos, {
+  bool clearHistory = false, bool allowProtected = false,
+}) async {
+  if (!allowProtected) todos = unprotectedTodos(context, todos);
   if (todos.isEmpty) return;
   final controller = context.read<TodosController>();
-  Future<void> Function()? undoRecord;
-  if (!clearHistory && todos.length == 1 && todos.single.seriesId != null &&
-      todos.single.sourceRepeat?.lockFuture == true && todos.single.done) {
-    undoRecord = await controller.deleteCompletion(todos.single);
-  } else {
-    for (final todo in todos) {
-      await controller.discard(todo.id);
-    }
+  // Deleting history is not the same as reopening a recurrence.
+  // Preserve the next scheduled occurrence and previously credited habits.
+  for (final todo in todos) {
+    await controller.discard(todo.id, allowProtected: allowProtected);
   }
   if (!context.mounted) return;
   unawaited(showDeletionNotice(
@@ -88,7 +106,7 @@ Future<void> discardTodos(BuildContext context, List<Todo> todos, {bool clearHis
     title: todos.length == 1
         ? context.l10n.todo_deleted
         : context.l10n.todo_deleted_many(todos.length),
-    onUndo: undoRecord ?? () async {
+    onUndo: () async {
       for (final todo in todos) {
         await controller.restore(todo);
       }
@@ -96,8 +114,8 @@ Future<void> discardTodos(BuildContext context, List<Todo> todos, {bool clearHis
   ));
 }
 
-Future<void> discardTodo(BuildContext context, Todo todo) =>
-    discardTodos(context, [todo]);
+Future<void> discardTodo(BuildContext context, Todo todo, {bool allowProtected = false}) =>
+    discardTodos(context, [todo], allowProtected: allowProtected);
 
 Future<bool> confirmTrash(BuildContext context, int count) async =>
     await showAppConfirmDialog(

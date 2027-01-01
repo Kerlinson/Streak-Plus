@@ -1642,5 +1642,10 @@
   "plus_prefs_tracking": "Acompanhamento",
   "plus_prefs_completion": "Conclusão",
   "plus_prefs_notices": "Confirmações e avisos",
-  "plus_prefs_tasks_focus": "Tarefas e foco"
+  "plus_prefs_tasks_focus": "Tarefas e foco",
+  "plus_protect_completed": "Proteger tarefas concluídas hoje",
+  "plus_protect_completed_hint": "Preserva as tarefas concluídas hoje ao excluir ou limpar o histórico.",
+  "plus_protected_confirm": "Esta tarefa foi concluída hoje. Deseja excluí-la mesmo assim?",
+  "plus_delete_anyway": "Excluir mesmo assim",
+  "plus_protected_kept": "As tarefas concluídas hoje foram preservadas."
 }

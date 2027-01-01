@@ -23,6 +23,11 @@ class MainActivity : FlutterFragmentActivity() {
         "accent" to ".MainActivityAccent",
     )
 
+    override fun onResume() {
+        super.onResume()
+        volumeControlStream = android.media.AudioManager.STREAM_MUSIC
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger

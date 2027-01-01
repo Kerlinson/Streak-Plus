@@ -123,7 +123,7 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
   Future<void> _openTodo(Todo todo) async {
     final real = context.read<TodosController>().byId(todo.id) ?? todo;
     final deleted = await openTodoEditor(context, todo: real);
-    if (deleted == true && mounted) discardTodo(context, real);
+    if (deleted == true && mounted) discardTodo(context, real, allowProtected: true);
   }
 
   void _addNote(Habit habit) => AppNavigator.push(
@@ -437,6 +437,7 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
                 first: first,
                 selected: _day,
                 habits: availableHabits,
+                todos: _showTodos(style) ? context.watch<TodosController>() : null,
                 style: style.appStyle,
                 direction: _direction,
                 page: _flip,
@@ -454,7 +455,7 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
                     return false;
                   },
                   child: ScrollTopFade(
-                    enabled: express || minimal,
+                    enabled: true,
                     child: Stack(
                     children: [
                 plan.isEmpty && todos.isEmpty

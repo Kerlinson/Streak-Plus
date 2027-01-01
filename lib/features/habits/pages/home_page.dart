@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoSlidingSegmentedControl;
 import 'package:streak/features/habits/widgets/habit_checklist.dart';
 import 'package:streak/core/widgets/return_top.dart';
 import 'package:streak/core/widgets/streak_filter.dart';
@@ -826,19 +825,7 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                   if (!_reordering && settings.cardActivity && !minimal)
                     Padding(
                       padding: EdgeInsets.fromLTRB(16 + safe.left, 6, 16 + safe.right, 6),
-                      child: CupertinoSlidingSegmentedControl<HeatmapMode>(
-                        groupValue: _mode,
-                        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                        thumbColor: Theme.of(context).colorScheme.primary,
-                        onValueChanged: (m) { if (m != null) _changeMode(m); },
-                        children: {
-                          for (final m in [HeatmapMode.week, HeatmapMode.month, HeatmapMode.year])
-                            m: Padding(padding: const EdgeInsets.symmetric(vertical: 9),
-                              child: Text([context.l10n.week, context.l10n.month, context.l10n.year][m.index],
-                                style: TextStyle(fontWeight: FontWeight.bold, color: _mode == m
-                                  ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.onSurface))),
-                        },
-                      ),
+                      child: _ViewSelector(mode: _mode, onChanged: _changeMode),
                     ),
                   if (!_reordering && (!minimal || categories.isNotEmpty))
                     Padding(
@@ -1276,3 +1263,86 @@ class _EmptyState extends StatelessWidget {
     );
   }
 }
+
+class _ViewSelector extends StatelessWidget {
+  const _ViewSelector({required this.mode, required this.onChanged});
+
+  final HeatmapMode mode;
+  final ValueChanged<HeatmapMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colors;
+    final options = [
+      (HeatmapMode.week, context.l10n.week),
+      (HeatmapMode.month, context.l10n.month),
+      (HeatmapMode.year, context.l10n.year),
+    ];
+    final index = options.indexWhere((option) => option.$1 == mode);
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: AnimatedAlign(
+              alignment: AlignmentDirectional(-1 + index.toDouble(), 0),
+              duration: const Duration(milliseconds: 380),
+              curve: Curves.easeOutBack,
+              child: FractionallySizedBox(
+                widthFactor: 1 / options.length,
+                heightFactor: 1,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: scheme.primary,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: scheme.primary.withValues(alpha: 0.3),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              for (final (value, label) in options)
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: value == mode,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => onChanged(value),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        child: AnimatedDefaultTextStyle(
+                          duration: const Duration(milliseconds: 220),
+                          style: DefaultTextStyle.of(context).style.copyWith(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: value == mode
+                                ? scheme.onPrimary
+                                : context.tokens.muted,
+                          ),
+                          child: Text(label, textAlign: TextAlign.center),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
