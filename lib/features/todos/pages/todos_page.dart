@@ -79,7 +79,7 @@ class _TodosPageState extends State<TodosPage>
   bool _searching = false;
   TodoPeriod _period = TodoPeriod.all;
   late bool _folders = context.read<TodoTagsController>().projects.isNotEmpty &&
-      LocalStore.setting('todoFolders', context.read<SettingsController>().todoPapers);
+      LocalStore.setting('todoFolders', true);
   String _query = '';
   String? _tagFilter;
   String? _projectFilter;

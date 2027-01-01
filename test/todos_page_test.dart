@@ -7,7 +7,6 @@ import 'package:streak/features/todos/data/todo.dart';
 import 'package:streak/features/todos/data/todo_tag.dart';
 import 'package:streak/features/todos/pages/todos_page.dart';
 import 'package:streak/features/todos/widgets/todo_tag_sheet.dart';
-import 'package:streak/features/todos/widgets/todo_paper.dart';
 import 'package:streak/features/todos/widgets/todo_tile.dart';
 import 'package:streak/features/todos/widgets/todos_page_parts.dart';
 
@@ -121,11 +120,8 @@ void main() {
     ]);
     await pumpScreen(tester, const TodosPage());
 
-    final taskCard = find.byWidgetPredicate((widget) =>
-        widget is TodoTile || widget is TodoPaper);
-    expect(find.descendant(of: taskCard, matching: find.text('Today')),
-        findsOneWidget);
-    expect(find.descendant(of: taskCard, matching: find.text('9:00 AM')),
+    final taskCard = find.byType(TodoTile);
+    expect(find.descendant(of: taskCard, matching: find.text('Today · 9:00 AM')),
         findsOneWidget);
     expect(find.widgetWithText(ChoiceChip, 'Today'), findsOneWidget);
   });

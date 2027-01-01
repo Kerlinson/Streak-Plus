@@ -50,24 +50,14 @@ void main() {
   useEmptyStore();
 
   group('classic', () {
-    testWidgets('rapid period changes leave only the selected calendar',
-        (tester) async {
+    testWidgets('the daily list has no period selector', (tester) async {
       await seedHabits(tester, [testHabit(id: 'a', name: 'Read')]);
       await _pumpHome(tester, HeatmapMode.week);
-      for (final (label, mode) in [
-        ('Month', HeatmapMode.month),
-        ('Year', HeatmapMode.year),
-        ('Week', HeatmapMode.week),
-      ]) {
-        await tester.tap(find.text(label).first);
-        await tester.pump();
-        final calendars = tester
-            .widgetList<HabitHeatmap>(find.byType(HabitHeatmap))
-            .where((calendar) => calendar.mode != HeatmapMode.mini);
-        expect(calendars.single.mode, mode);
-        await tester.pump(const Duration(milliseconds: 32));
-      }
-      await tester.pumpAndSettle();
+      expect(find.text('Read'), findsOneWidget);
+      expect(find.text('Month'), findsNothing);
+      expect(find.text('Year'), findsNothing);
+      expect(find.text('Week'), findsNothing);
+      expect(_openingMode(tester), HeatmapMode.week);
       expect(tester.takeException(), isNull);
     });
 
@@ -285,18 +275,13 @@ void main() {
       }
     });
 
-    testWidgets('the switcher moves between views', (tester) async {
+    testWidgets('the minimal view keeps its preferred calendar without a selector',
+        (tester) async {
       await _seedThree(tester);
       await _pumpHome(tester, HeatmapMode.month, minimal: true);
-
-      await tester.tap(find.byIcon(Icons.checklist_rounded));
-      await tester.pumpAndSettle();
-      expect(find.byType(GridWeekCard), findsNWidgets(3));
-      expect(find.byType(GridMonthCard), findsNothing);
-
-      await tester.tap(find.byIcon(Icons.view_agenda_outlined));
-      await tester.pumpAndSettle();
-      expect(find.byType(GridYearCard), findsNWidgets(3));
+      expect(find.byIcon(Icons.checklist_rounded), findsNothing);
+      expect(find.byIcon(Icons.view_agenda_outlined), findsNothing);
+      expect(find.byType(GridMonthCard), findsNWidgets(3));
     });
 
     testWidgets('paired month cards match in height', (tester) async {

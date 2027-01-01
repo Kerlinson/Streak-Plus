@@ -100,7 +100,7 @@ void main() {
       final stats = HabitStats.compute([habit], year);
 
       expect(stats.dailyCounts.containsKey(relapse.dayKey), isFalse);
-      expect(stats.dailyCounts[clean.dayKey], 1);
+      expect(stats.dailyCounts[clean.dayKey], clean.year == year ? 1 : isNull);
       expect(stats.total, _expectedCleanDays(habit, year));
     });
 
