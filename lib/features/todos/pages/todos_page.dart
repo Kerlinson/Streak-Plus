@@ -1223,8 +1223,7 @@ class _TodosPageState extends State<TodosPage>
                   onClear: _closeFolder,
                 ),
                 ),
-              if (!_folders &&
-                  (labels.isNotEmpty || (!papers && tags.projects.isNotEmpty)))
+              if (!_folders && labels.isNotEmpty)
                 FadeTransition(
                   opacity: ReverseAnimation(_ghost),
                   child: TodoTagBar(
@@ -1234,10 +1233,6 @@ class _TodosPageState extends State<TodosPage>
                   project: _projectFilter,
                   minimal: minimal,
                   onSelected: (id) => setState(() => _tagFilter = id),
-                  projects: tags.projects,
-                  onProject: papers
-                      ? null
-                      : (id) => setState(() => _projectFilter = id),
                 ),
                 ),
               Expanded(
