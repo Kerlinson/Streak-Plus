@@ -1,3 +1,4 @@
+import 'package:streak/core/widgets/app_search_field.dart';
 import 'package:streak/features/habits/pages/habit_form_page.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -78,19 +79,18 @@ class _HiddenHabitsPageState extends State<HiddenHabitsPage> {
     return Scaffold(
       appBar: AppBar(title: Text(pt ? 'Hábitos escondidos' : 'Hidden habits')),
       body: SafeArea(
-        child: ListView(
+        child: Padding(
           padding: const EdgeInsets.all(16),
-          children: [
-            TextField(
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: pt ? 'Pesquisar hábito' : 'Search habits',
-              ),
+          child: Column(children: [
+            AppSearchField(
+              hint: pt ? 'Pesquisar hábito' : 'Search habits',
               onChanged: (v) => setState(() {
                 selected.clear();
                 query = v.trim().toLowerCase();
               }),
             ),
+            const SizedBox(height: 12),
+            Expanded(child: ListView(children: [
             if (items.isEmpty)
               Center(
                 child: Text(
@@ -142,12 +142,13 @@ class _HiddenHabitsPageState extends State<HiddenHabitsPage> {
                   }),
                 ),
               ),
+            ])),
             if (selected.isNotEmpty)
               FilledButton(
                 onPressed: () => restore({...selected}),
                 child: Text(pt ? 'Exibir selecionados' : 'Show selected'),
               ),
-          ],
+          ]),
         ),
       ),
     );

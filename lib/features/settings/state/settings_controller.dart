@@ -79,9 +79,9 @@ class SettingsController extends ChangeNotifier {
     _habitLayout = PresentationPreferences.layout(LocalStore.setting('plusHabitLayout', 'automatic'));
     _autoToday = LocalStore.setting('plusAutoToday', _habitLayout == ItemLayout.automatic);
     _todayLayoutShortcut = LocalStore.setting('plusTodayLayoutShortcut', true);
-    _todoLayoutShortcut = LocalStore.setting('plusTodoLayoutShortcut', true);
+    _todoLayoutShortcut = false;
     _markConfirmation = LocalStore.setting('plusConfirmMark', 1).clamp(0, 2).toInt();
-    _todoLayout = LocalStore.setting('plusTodoLayout','automatic')=='automatic'?ItemLayout.automatic:ItemLayout.list;
+    _todoLayout = ItemLayout.list;
     showSupport = LocalStore.setting('plusShowSupport', true);
     showAbout = LocalStore.setting('plusShowAbout', true);
     _accentColor = LocalStore.setting('accentColor', AppPalette.brand.toARGB32());
@@ -256,7 +256,7 @@ class SettingsController extends ChangeNotifier {
     if (habits) {
       _todayLayoutShortcut = value;
     } else {
-      _todoLayoutShortcut = value;
+      _todoLayoutShortcut = false;
     }
     notifyListeners();
     await LocalStore.writeSetting(
@@ -326,10 +326,10 @@ class SettingsController extends ChangeNotifier {
       _autoToday = false;
       await LocalStore.writeSetting('plusAutoToday', false);
     } else {
-      _todoLayout = layout == ItemLayout.automatic ? layout : ItemLayout.list;
+      _todoLayout = ItemLayout.list;
     }
     notifyListeners();
-    await LocalStore.writeSetting(habits ? 'plusHabitLayout' : 'plusTodoLayout', layout.name);
+    await LocalStore.writeSetting(habits ? 'plusHabitLayout' : 'plusTodoLayout', habits ? layout.name : ItemLayout.list.name);
   }
 
   Future<void> setTabVisible(String tab, bool visible) async {

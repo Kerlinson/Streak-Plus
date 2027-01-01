@@ -1,3 +1,4 @@
+import 'package:streak/core/widgets/app_search_field.dart';
 import 'package:streak/features/habits/pages/period_widgets.dart';
 import 'package:streak/core/widgets/app_confirm_dialog.dart';
 import 'package:flutter/material.dart';
@@ -222,9 +223,9 @@ class _ArchivedHabitsPageState extends State<ArchivedHabitsPage> {
     final body = Column(children: [
       if (all.isNotEmpty || query.isNotEmpty)
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: TextField(
-            decoration: InputDecoration(hintText: t.habits_search, prefixIcon: const Icon(Icons.search)),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: AppSearchField(
+            hint: t.habits_search,
             onChanged: (v) => setState(() {
               query = v.trim().toLowerCase();
               selected.clear();

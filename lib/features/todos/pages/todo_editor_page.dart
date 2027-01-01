@@ -365,14 +365,6 @@ class _TodoEditorPageState extends State<TodoEditorPage> with ShortcutHost {
       }
       return;
     }
-    final destination=await chooseTrashDestination(context);
-    if(!mounted||destination==null)return;
-    if(destination && item!=null){
-      _gone=true;_pending?.cancel();
-      await moveTodosToTrash(context,[item]);
-      if(mounted)Navigator.of(context).pop(false);
-      return;
-    }
     if (await confirmTrash(context, 1)) await _delete();
   }
 

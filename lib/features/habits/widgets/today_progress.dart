@@ -13,11 +13,13 @@ class TodayProgress extends StatefulWidget {
     required this.done,
     required this.total,
     required this.ratio,
+    this.compact = false,
   });
 
   final int done;
   final int total;
   final double ratio;
+  final bool compact;
 
   @override
   State<TodayProgress> createState() => _TodayProgressState();
@@ -92,7 +94,7 @@ class _TodayProgressState extends State<TodayProgress>
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+        padding: EdgeInsets.fromLTRB(18, widget.compact ? 8 : 14, 18, widget.compact ? 8 : 14),
         child: Row(
           children: [
             Expanded(
@@ -124,8 +126,8 @@ class _TodayProgressState extends State<TodayProgress>
               ),
             ),
             SizedBox(
-              width: 64,
-              height: 64,
+              width: widget.compact ? 52 : 64,
+              height: widget.compact ? 52 : 64,
               child: AnimatedBuilder(
                 animation: _curve,
                 builder: (context, _) {

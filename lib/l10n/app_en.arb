@@ -2172,5 +2172,6 @@
   "plus_prefs_behavior": "Behaviour",
   "plus_prefs_tracking": "Tracking",
   "plus_prefs_completion": "Completion",
-  "plus_prefs_notices": "Confirmations and notices"
+  "plus_prefs_notices": "Confirmations and notices",
+  "plus_prefs_tasks_focus": "Tasks and focus"
 }

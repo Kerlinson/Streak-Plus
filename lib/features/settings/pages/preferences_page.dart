@@ -1,3 +1,4 @@
+import 'package:streak/core/widgets/app_search_field.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -48,7 +49,7 @@ class _Category {
 
 List<_Category> _catalogue(BuildContext context) {
   final settings = context.watch<SettingsController>();
-  return [
+  final original = [
     _Category('general', context.l10n.prefs_general, LucideIcons.settings, [
       _Preference.fromRow(
         'language',
@@ -230,22 +231,6 @@ List<_Category> _catalogue(BuildContext context) {
         ),
       ),
       _Preference.fromRow(
-        'view_switcher',
-        SettingRow(
-          icon: LucideIcons.layoutList,
-          title: context.l10n.view_switcher,
-          subtitle: settings.cardActivity
-              ? context.l10n.view_switcher_sub
-              : context.l10n.view_switcher_needs,
-          enabled: settings.cardActivity,
-          trailing: Segmented(
-            options: [context.l10n.off, context.l10n.on],
-            index: settings.viewSwitcher ? 1 : 0,
-            onChanged: (i) => settings.setViewSwitcher(i == 1),
-          ),
-        ),
-      ),
-      _Preference.fromRow(
         'quotes',
         NavRow(
           icon: LucideIcons.quote,
@@ -385,19 +370,6 @@ List<_Category> _catalogue(BuildContext context) {
           ),
         ),
       ),
-      if (settings.todosEnabled)
-        _Preference.fromRow(
-          'todo_style',
-          PickerRow(
-            icon: LucideIcons.stickyNote,
-            title: context.l10n.todo_style,
-            subtitle: context.l10n.todo_style_sub,
-            value: SettingsActions.todoStyles(
-              context,
-            )[settings.todoPapers ? 1 : 0],
-            onTap: () => SettingsActions.pickTodoStyle(context),
-          ),
-        ),
       if (settings.todosEnabled)
         _Preference.fromRow(
           'smart_titles',
@@ -694,6 +666,19 @@ List<_Category> _catalogue(BuildContext context) {
         ),
     ]),
   ];
+  final t = context.l10n;
+  List<_Preference> items(List<String> ids) => [
+    for (final id in ids)
+      for (final group in original.where((g) => g.id == id))
+        ...group.items,
+  ];
+  return [
+    _Category('general', t.prefs_general, LucideIcons.settings, items(['general','features','privacy','desktop'])),
+    _Category('display', t.plus_prefs_display, LucideIcons.eye, items(['today','agenda','statistics'])),
+    _Category('habits', t.prefs_habits, LucideIcons.activity, items(['habits'])),
+    _Category('tasks_focus', t.plus_prefs_tasks_focus, LucideIcons.listChecks, items(['tasks','focus'])),
+    _Category('interactions', t.plus_prefs_interactions, LucideIcons.sparkles, items(['interactions'])),
+  ];
 }
 
 String _fold(String input) {
@@ -869,36 +854,36 @@ class _PreferencesPageState extends State<PreferencesPage> {
             context,
             icon: category.icon,
             title: category.title,
-            subtitle: category.items
-                .take(2)
-                .map((item) => item.title)
-                .join(' · '),
             onTap: () => _open(category),
           ),
         );
       }
     } else {
+      final words = query.split(RegExp(r'\s+'));
+      final matches = <(_Category, _Preference, int)>[];
       for (final category in catalogue) {
-        final matches = category.items.where(
-          (item) => query
-              .split(RegExp(r'\s+'))
-              .every(
-                (word) => _fold(
-                  '${category.title} ${item.title} ${item.subtitle ?? ''}',
-                ).contains(word),
-              ),
-        );
-        for (final item in matches) {
-          rows.add(
-            _navigationRow(
-              context,
-              icon: category.icon,
-              title: item.title,
-              subtitle: category.title,
-              onTap: () => _open(category, item.id),
-            ),
-          );
+        for (final item in category.items) {
+          final title = _fold(item.title);
+          final categoryName = _fold(category.title);
+          final description = _fold(item.subtitle ?? '');
+          final rank = title == query ? 0
+            : words.every(title.contains) ? 1
+            : words.every(categoryName.contains) ? 2
+            : query.length > 1 && words.every((word) => '$title $description'.contains(word)) ? 3 : -1;
+          if (rank >= 0) matches.add((category, item, rank));
         }
+      }
+      matches.sort((a,b) => a.$3.compareTo(b.$3));
+      for (final (category, item, _) in matches) {
+        final row = item.row;
+        final icon = switch (row) {
+          SettingRow r => r.icon,
+          NavRow r => r.icon,
+          PickerRow r => r.icon,
+          _ => category.icon,
+        };
+        rows.add(_navigationRow(context, icon: icon, title: item.title,
+          subtitle: category.title, onTap: () => _open(category, item.id)));
       }
     }
     return Scaffold(
@@ -909,22 +894,10 @@ class _PreferencesPageState extends State<PreferencesPage> {
           children: [
             Padding(
               padding: context.pagePadding(16, 8, 16, 8),
-              child: TextField(
+              child: AppSearchField(
                 key: const ValueKey('preferences-search'),
-                controller: _search,
+                controller: _search, hint: t.plus_prefs_search,
                 onChanged: (_) => setState(() {}),
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  hintText: t.plus_prefs_search,
-                  prefixIcon: const Icon(LucideIcons.search),
-                  suffixIcon: query.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: t.clear,
-                          icon: const Icon(Icons.close),
-                          onPressed: () => setState(_search.clear),
-                        ),
-                ),
               ),
             ),
             Expanded(
@@ -964,9 +937,19 @@ class _PreferenceCategoryPage extends StatefulWidget {
       _PreferenceCategoryPageState();
 }
 
-class _PreferenceCategoryPageState extends State<_PreferenceCategoryPage> {
+class _PreferenceCategoryPageState extends State<_PreferenceCategoryPage>
+    with SingleTickerProviderStateMixin {
   final _targetKey = GlobalKey();
   bool _didScroll = false;
+  late final _pulse = AnimationController(
+    vsync: this, duration: const Duration(milliseconds: 1320),
+  );
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -979,16 +962,18 @@ class _PreferenceCategoryPageState extends State<_PreferenceCategoryPage> {
         final target = _targetKey.currentContext;
         if (mounted && target != null) {
           Scrollable.ensureVisible(target, alignment: .12);
+          if (!MediaQuery.disableAnimationsOf(context) && context.read<SettingsController>().animations) {
+            _pulse.forward(from: 0);
+          }
         }
       });
     }
     final t = context.l10n;
     // Subsections keep larger categories easy to scan, without more routes.
     final boundaries = switch (category.id) {
-      'today' => {
-        'start_view': t.plus_prefs_display,
-        'swipe_cards': t.prefs_cards,
-      },
+      'general' => {'language': t.prefs_general, 'notes': t.prefs_features, 'app_lock': t.prefs_privacy, 'desk_island': t.plus_prefs_desktop},
+      'display' => {'start_view': t.today, 'swipe_cards': t.prefs_cards, 'plan_day': t.plus_prefs_agenda, 'heatmap_path': t.statistics},
+      'tasks_focus' => {'todos': t.todos, 'focus': t.focus},
       'habits' => {
         'presets': t.plus_prefs_creation,
         'just_tracking_option': t.plus_prefs_behavior,
@@ -1024,7 +1009,23 @@ class _PreferenceCategoryPageState extends State<_PreferenceCategoryPage> {
       rows.add(
         KeyedSubtree(
           key: item.id == widget.target ? _targetKey : ValueKey(item.id),
-          child: _styledRow(context, item.row),
+          child: item.id == widget.target ? AnimatedBuilder(
+            animation: _pulse,
+            child: _styledRow(context, item.row),
+            builder: (context, child) {
+              final phase = (_pulse.value * 2) % 1;
+              final intensity = 1 - (2 * phase - 1).abs();
+              return Stack(children: [
+                child!,
+                Positioned.fill(child: IgnorePointer(child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primary.withValues(alpha: intensity * .22),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ))),
+              ]);
+            },
+          ) : _styledRow(context, item.row),
         ),
       );
     }

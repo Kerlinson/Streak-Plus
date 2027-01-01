@@ -1,3 +1,4 @@
+import 'package:streak/core/widgets/app_search_field.dart';
 import 'package:flutter/material.dart';
 import 'package:streak/core/widgets/return_top.dart';
 import 'package:streak/features/habits/data/habit.dart';
@@ -39,12 +40,9 @@ class StatsView extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: TextField(
+                    child: AppSearchField(
                       autofocus: true,
-                      decoration: InputDecoration(
-                        prefixIcon: const Icon(Icons.search),
-                        hintText: pt ? 'Pesquisar hábito' : 'Find habit',
-                      ),
+                      hint: pt ? 'Pesquisar hábito' : 'Find habit',
                       onChanged: (s) =>
                           refresh(() => query = s.toLowerCase().trim()),
                     ),

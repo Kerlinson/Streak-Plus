@@ -7,7 +7,6 @@ import 'dart:io';
 
 import 'package:streak/core/widgets/deletion_notice.dart';
 import 'package:flutter/material.dart';
-import '../../habits/widgets/today_layout_sheet.dart';
 import 'package:streak/core/shortcuts/app_shortcuts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
@@ -21,7 +20,7 @@ import 'package:streak/core/routing/back_handlers.dart';
 import 'package:streak/core/database/local_store.dart';
 import 'package:streak/core/widgets/app_confirm_dialog.dart';
 import 'package:streak/core/widgets/app_empty_state.dart';
-import 'package:streak/core/widgets/app_text_field.dart';
+import 'package:streak/core/widgets/app_search_field.dart';
 import 'package:streak/features/settings/state/settings_controller.dart';
 import 'package:streak/features/settings/widgets/minimal_settings_widgets.dart';
 import 'package:streak/core/express/express_button.dart';
@@ -467,9 +466,6 @@ class _TodosPageState extends State<TodosPage>
       if (await chooseSeriesRemoval(context, todos) && mounted) setState(_exitSelection);
       return;
     }
-    final destination=await chooseTrashDestination(context);
-    if(!mounted||destination==null)return;
-    if(destination){await moveTodosToTrash(context,todos);if(mounted)setState(_exitSelection);return;}
     if (await confirmTrash(context, todos.length) && mounted) await _trash(todos);
   }
 
@@ -1122,10 +1118,6 @@ class _TodosPageState extends State<TodosPage>
               )
             : null,
         actions: [
-          if (!_selecting && style.todoLayoutShortcut)
-            _HeaderAction(glass: classic, tooltip: context.l10n.plus_layout_todos,
-              icon: const Icon(Icons.view_list_outlined, size: 20),
-              onTap: () => showItemLayouts(context, habits: false)),
           if (!_selecting)
           _HeaderAction(
             glass: classic,
@@ -1195,7 +1187,7 @@ class _TodosPageState extends State<TodosPage>
                 Padding(
                   padding: EdgeInsets.fromLTRB(minimal ? 22 : 16, 0,
                       minimal ? 22 : 16, 12),
-                  child: AppTextField(
+                  child: AppSearchField(
                     hint: context.l10n.todo_search,
                     autofocus: true,
                     onChanged: (value) =>

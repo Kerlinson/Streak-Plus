@@ -203,12 +203,37 @@ class _HomeShellState extends State<HomeShell>
     super.dispose();
   }
 
+  final _scrollTargets = <_Tab, ScrollableState>{};
+  Widget _trackTab(_Tab tab, Widget page) => NotificationListener<ScrollNotification>(
+    onNotification: (note) {
+      if (note.depth == 0 && note.metrics.axis == Axis.vertical && note.context != null) {
+        final scrollable = Scrollable.maybeOf(note.context!);
+        if (scrollable != null) _scrollTargets[tab] = scrollable;
+      }
+      return false;
+    },
+    child: page,
+  );
+  void _resetTabScroll(_Tab tab, {bool animate = false}) {
+    final target = _scrollTargets[tab];
+    if (target == null || !target.mounted) return;
+    final position = target.position;
+    if (!position.hasPixels || !position.hasContentDimensions || position.pixels == position.minScrollExtent) return;
+    if (animate && !MediaQuery.disableAnimationsOf(context)) {
+      position.animateTo(position.minScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    } else {
+      position.jumpTo(position.minScrollExtent);
+    }
+  }
+
   void _select(List<_Tab> tabs, _Tab tab) {
     if (tab == _Tab.more) {
       _openHiddenTabs();
       return;
     }
-    if (!tabs.contains(tab) || tab == _tab) return;
+    if (!tabs.contains(tab)) return;
+    if (tab == _tab) { _resetTabScroll(tab, animate: true); return; }
+    _resetTabScroll(tab);
     if (tab == _Tab.today && _replayDue) {
       _replayDue = false;
       TodayIntro.replay();
@@ -438,7 +463,7 @@ class _HomeShellState extends State<HomeShell>
                   key: ValueKey(tab),
                   enabled: tab == current,
                   child: _visited.contains(tab)
-                      ? _framed(context, tab)
+                      ? _trackTab(tab, _framed(context, tab))
                       : const SizedBox.shrink(),
                 ),
             ],
@@ -467,7 +492,7 @@ class _HomeShellState extends State<HomeShell>
                     key: ValueKey(tab),
                     enabled: tab == current,
                     child: _visited.contains(tab)
-                        ? _pageOf(tab)
+                        ? _trackTab(tab, _pageOf(tab))
                         : const SizedBox.shrink(),
                   ),
               ],

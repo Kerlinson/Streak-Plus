@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../habits/widgets/today_layout_sheet.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:streak/core/i18n/l10n.dart';
@@ -28,32 +27,8 @@ class PresentationSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<SettingsController>();
     final t = context.l10n;
-    final pt = Localizations.localeOf(context).languageCode == 'pt';
-    Widget layout(bool habits) {
-      final value = habits ? settings.habitLayout : settings.todoLayout;
-      final label = habits && settings.autoToday || !habits && value == ItemLayout.automatic
-          ? (pt ? 'Estilo do app' : 'App style')
-          : habits && value == ItemLayout.automatic
-              ? (pt ? 'Calendário' : 'Calendar')
-              : layoutLabel(context, value);
-      return ListTile(
-        leading: Icon(habits ? LucideIcons.layoutGrid : LucideIcons.listChecks),
-        title: Text(habits ? t.plus_layout_habits : t.plus_layout_todos),
-        subtitle: Text(label),
-        trailing: const Icon(LucideIcons.chevronRight),
-        onTap: () => showItemLayouts(context, habits: habits),
-      );
-    }
     return Column(children: [
-      if (settings.todosEnabled) SwitchListTile(
-        title: Text(pt ? 'Seletor na tela Tarefa' : 'Layout selector in Tasks'),
-        value: settings.todoLayoutShortcut,
-        onChanged: (v) => settings.setLayoutShortcut(v, habits: false),
-      ),
-
-      if (settings.todosEnabled && !settings.todoLayoutShortcut) layout(false),
       ListTile(
         leading: const Icon(LucideIcons.menu),
         title: Text(t.plus_navigation),

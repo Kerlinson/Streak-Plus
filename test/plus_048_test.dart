@@ -7,18 +7,18 @@ import 'support/app_harness.dart';
 void main() {
   useEmptyStore();
 
-  test('layout selectors are independent and remain set after restart', () async {
+  test('task layout selector is removed while habit selector persists', () async {
     final settings = SettingsController();
     expect(settings.todayLayoutShortcut, isTrue);
-    expect(settings.todoLayoutShortcut, isTrue);
+    expect(settings.todoLayoutShortcut, isFalse);
     await settings.setLayoutShortcut(false, habits: true);
-    expect(settings.todoLayoutShortcut, isTrue);
+    expect(settings.todoLayoutShortcut, isFalse);
     settings.dispose();
     await coldStart();
     final restored = SettingsController();
     addTearDown(restored.dispose);
     expect(restored.todayLayoutShortcut, isFalse);
-    expect(restored.todoLayoutShortcut, isTrue);
+    expect(restored.todoLayoutShortcut, isFalse);
   });
 
   test('repeat vibration and minute visibility survive restart', () async {

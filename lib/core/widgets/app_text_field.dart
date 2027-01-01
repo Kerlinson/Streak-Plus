@@ -11,6 +11,8 @@ class AppTextField extends StatelessWidget {
     this.keyboardType,
     this.autofocus = false,
     this.focusNode,
+    this.search = false,
+    this.onClear,
   });
 
   final String? hint;
@@ -20,6 +22,8 @@ class AppTextField extends StatelessWidget {
   final TextInputType? keyboardType;
   final bool autofocus;
   final FocusNode? focusNode;
+  final bool search;
+  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) {
@@ -35,12 +39,15 @@ class AppTextField extends StatelessWidget {
       maxLines: maxLines,
       keyboardType: keyboardType,
       autofocus: autofocus,
-      textCapitalization: keyboardType == TextInputType.number
+      textInputAction: search ? TextInputAction.search : null,
+      textCapitalization: search || keyboardType == TextInputType.number
           ? TextCapitalization.none
           : TextCapitalization.sentences,
       style: TextStyle(color: context.colors.onSurface, fontSize: 16),
       decoration: InputDecoration(
         hintText: hint,
+        prefixIcon: search ? const Icon(Icons.search) : null,
+        suffixIcon: onClear == null ? null : IconButton(tooltip: MaterialLocalizations.of(context).deleteButtonTooltip, icon: const Icon(Icons.close), onPressed: onClear),
         hintStyle: TextStyle(color: context.tokens.muted, fontSize: 16),
         filled: true,
         fillColor: context.colors.surfaceContainerHighest,

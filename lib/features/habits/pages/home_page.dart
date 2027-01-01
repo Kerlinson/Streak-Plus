@@ -50,7 +50,6 @@ import 'package:streak/features/habits/widgets/express_today_hero.dart';
 import 'package:streak/features/habits/widgets/today_day_sheet.dart';
 import 'package:streak/features/habits/widgets/today_week_strip.dart';
 import 'package:streak/features/habits/widgets/today_filter_sheet.dart';
-import 'package:streak/features/habits/widgets/grid_habit_cards.dart';
 import 'package:streak/features/habits/widgets/relapse_dialog.dart';
 import 'package:streak/features/habits/widgets/habit_heatmap.dart';
 import 'package:streak/features/habits/widgets/minimal_habit_list.dart';
@@ -161,10 +160,9 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
   }
 
   void _openFilter(SettingsController settings) {
-    final modes = !settings.viewSwitcher && (settings.isMinimalStyle || settings.cardActivity);
     showTodayFilterSheet(
       context,
-      mode: modes ? _mode : null,
+      mode: null,
       onMode: _changeMode,
       query: _search,
       onQuery: (value) => setState(() => _search = value),
@@ -409,7 +407,6 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
     final railed = minimal && wide;
     final bigText = MediaQuery.textScalerOf(context).scale(14) > 20;
     final classic = !minimal && !express;
-    final periods = settings.cardActivity && !settings.compactCards;
     final shortcuts = <String, MorphMenuItem>{
       if (settings.focusEnabled)
         'focus': (
@@ -756,11 +753,10 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                       done: done,
                       total: total,
                       ratio: ratio,
-                      showProgress: settings.showTodayProgress,
+                      showProgress: false,
                       mode: _mode,
                       onMode: _changeMode,
-                      showModes:
-                          periods && settings.viewSwitcher,
+                      showModes: false,
                       categories: categories,
                       category: _category,
                       onCategory: _pickCategory,
@@ -774,48 +770,8 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                           : Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const DailyQuote(),
-                                const SizedBox(height: 12),
-                                if (settings.showTodayProgress) ...[
-                                  IntrinsicHeight(
-                                    child: Row(
-                                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                                      children: [
-                                        Expanded(
-                                          flex: 3,
-                                          child: TodayProgress(
-                                            done: done,
-                                            total: total,
-                                            ratio: ratio,
-                                          ),
-                                        ),
-                                        if (settings.focusEnabled) ...[
-                                          const SizedBox(width: 12),
-                                          const Expanded(flex: 2, child: FocusTodayTile()),
-                                        ],
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          flex: 2,
-                                          child: PerfectStreakTile(habits: all),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 18),
-                                ],
                                 Row(
                                   children: [
-                                    if (periods &&
-                                        settings.viewSwitcher) ...[
-                                      SizedBox(
-                                        width: 380,
-                                        child: _ViewSelector(
-                                          mode: _mode,
-                                          onChanged: _changeMode,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 16),
-                                    ],
                                     Expanded(
                                       child: _CategoryBar(
                                         categories: categories,
@@ -829,22 +785,22 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                                   ],
                                 ),
                                 const SizedBox(height: 16),
+                                if (settings.showTodayProgress) ...[
+                                  Row(children: [
+                                    if (settings.focusEnabled) ...[
+                                      const Expanded(child: FocusTodayTile()),
+                                      const SizedBox(width: 12),
+                                    ],
+                                    Expanded(child: PerfectStreakTile(habits: all)),
+                                  ]),
+                                  const SizedBox(height: 16),
+                                ],
                                 if (allDone) const TodayAllDone(),
                               ],
                             ),
                       narrow: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (!minimal) const DailyQuote(),
-                        if (!minimal) const SizedBox(height: 8),
-                        if (!minimal && settings.showTodayProgress)
-                          TodayProgress(done: done, total: total, ratio: ratio),
-                        if (!minimal &&
-                            periods &&
-                            settings.viewSwitcher) ...[
-                          SizedBox(height: settings.showTodayProgress ? 20 : 6),
-                          _ViewSelector(mode: _mode, onChanged: _changeMode),
-                        ],
                         if (!minimal || categories.isNotEmpty) ...[
                           const SizedBox(height: 14),
                           _CategoryBar(
@@ -882,7 +838,27 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
               final ValueChanged<Habit>? swipe = settings.swipeCards
                   ? (habit) => _toggle(habit, today)
                   : null;
-              return RefreshIndicator(
+              return Column(
+                children: [
+                  if (!_reordering && (settings.showTodayProgress || classic))
+                    Padding(
+                      padding: context.pagePadding(16, 4, 16, 4),
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: _scrolled,
+                        builder: (context, scrolled, _) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (classic)
+                              scrolled ? const SizedBox.shrink() : const Column(
+                                children: [DailyQuote(), SizedBox(height: 8)],
+                              ),
+                            if (settings.showTodayProgress)
+                              TodayProgress(key: const ValueKey('pinned-progress'), done: done, total: total, ratio: ratio, compact: scrolled),
+                          ],
+                        ),
+                      ),
+                    ),
+                  Expanded(child: RefreshIndicator(
                 color: minimal
                     ? context.colors.onSurface
                     : context.colors.primary,
@@ -949,20 +925,12 @@ class _HomePageState extends State<HomePage> with ShortcutHost {
                         onSwipe: swipe,
                         leaving: _leaving,
                       ),
+              )),
+                ],
               );
             },
           ),
           ),
-          if (classic) HeaderBlur(scrolled: _scrolled, height: 20),
-          if (minimal && !_reordering && settings.viewSwitcher)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: (settings.customNavigation ? 94 : 16) + context.bottomInset,
-              child: Center(
-                child: GridViewSwitcher(mode: _mode, onChanged: _changeMode),
-              ),
-            ),
           Positioned.fill(
             child: RepaintBoundary(
               child: ValueListenableBuilder<int>(
@@ -1191,88 +1159,6 @@ class _ReorderBanner extends StatelessWidget {
                 color: scheme.primary,
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ViewSelector extends StatelessWidget {
-  const _ViewSelector({required this.mode, required this.onChanged});
-
-  final HeatmapMode mode;
-  final ValueChanged<HeatmapMode> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colors;
-    final options = [
-      (HeatmapMode.week, context.l10n.week),
-      (HeatmapMode.month, context.l10n.month),
-      (HeatmapMode.year, context.l10n.year),
-    ];
-    final index = options.indexWhere((option) => option.$1 == mode);
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: AnimatedAlign(
-              alignment: Alignment(-1 + index.toDouble(), 0),
-              duration: const Duration(milliseconds: 160),
-              curve: Curves.easeOutCubic,
-              child: FractionallySizedBox(
-                widthFactor: 1 / options.length,
-                heightFactor: 1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: scheme.primary,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: scheme.primary.withValues(alpha: 0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Row(
-            children: [
-              for (final (value, label) in options)
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    selected: value == mode,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => onChanged(value),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        child: AnimatedDefaultTextStyle(
-                          duration: const Duration(milliseconds: 160),
-                          style: DefaultTextStyle.of(context).style.copyWith(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: value == mode
-                                ? scheme.onPrimary
-                                : context.tokens.muted,
-                          ),
-                          child: Text(label, textAlign: TextAlign.center),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
           ),
         ],
       ),

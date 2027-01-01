@@ -108,7 +108,7 @@ class _ClassicNavBarState extends State<ClassicNavBar>
 
   void _tap(TapUpDetails details) {
     final target = _at(details.localPosition).round();
-    if (target != widget.index) widget.onSelect(target);
+    widget.onSelect(target);
   }
 
   @override
