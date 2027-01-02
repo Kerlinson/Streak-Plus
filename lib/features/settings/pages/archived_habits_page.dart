@@ -1,3 +1,4 @@
+import 'package:streak/features/habits/widgets/habit_card.dart';
 import 'package:streak/core/widgets/app_search_field.dart';
 import 'package:streak/features/habits/pages/period_widgets.dart';
 import 'package:streak/core/widgets/app_confirm_dialog.dart';
@@ -8,7 +9,6 @@ import 'package:provider/provider.dart';
 import 'package:streak/app/theme/app_tokens.dart';
 import 'package:streak/core/extensions/inset_extensions.dart';
 import 'package:streak/core/i18n/l10n.dart';
-import 'package:streak/core/icons/habit_glyph.dart';
 import 'package:streak/core/routing/app_navigator.dart';
 import 'package:streak/core/utils/app_snackbar.dart';
 import 'package:streak/core/widgets/deletion_notice.dart';
@@ -19,11 +19,7 @@ import 'package:streak/features/habits/state/habits_controller.dart';
 import 'package:streak/features/habits/state/notes_controller.dart';
 import 'package:streak/core/express/express_page.dart';
 import 'package:streak/core/minimal/minimal_kit.dart';
-import 'package:streak/core/express/express_shapes.dart';
-import 'package:streak/core/express/express_surface.dart';
-import 'package:streak/core/express/express_type.dart';
 import 'package:streak/features/settings/state/settings_controller.dart';
-import 'package:streak/core/extensions/color_extensions.dart';
 
 Future<void> confirmHabitRemoval(BuildContext context, List<Habit> items,
     {VoidCallback? onConfirmed}) async {
@@ -112,90 +108,13 @@ class _ArchivedHabitsPageState extends State<ArchivedHabitsPage> {
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (_, index) {
                 final habit = archived[index];
-                return GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onLongPress: () => toggle(habit.id),
-                  onTap: selecting ? () => toggle(habit.id) : () => openReport(habit),
-                  child: Container(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-                  decoration: BoxDecoration(
-                    color: express
-                        ? expressSurface(context)
-                        : context.colors.surfaceContainerHighest
-                              .withValues(alpha: 0.6),
-                    borderRadius: BorderRadius.circular(express ? 24 : 18),
-                    border: express ? expressHairline(context) : null,
-                  ),
-                  child: Column(children: [Row(
-                    children: [
-                      if (selecting)
-                        Checkbox(value: selected.contains(habit.id), onChanged: (_) => toggle(habit.id))
-                      else if (express)
-                        ExpressBlob(
-                          size: 42,
-                          color: habit.color.shownIn(context).withValues(alpha: 0.16),
-                          shape: ExpressShape.squircle,
-                          child: HabitGlyph(
-                            glyph: habit.icon,
-                            color: habit.color.shownIn(context),
-                            size: 19,
-                          ),
-                        )
-                      else
-                        Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: habit.color.shownIn(context).withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: HabitGlyph(
-                          glyph: habit.icon,
-                          color: habit.color.shownIn(context),
-                          size: 19,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              habit.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: express
-                                  ? ExpressType.headline.at(
-                                      15.5,
-                                      weight: 800,
-                                      color: context.colors.onSurface,
-                                    )
-                                  : TextStyle(
-                                      fontSize: 15.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: context.colors.onSurface,
-                                    ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              DateFormat.yMMMd(locale).format(habit.archivedAt!),
-                              style: express
-                                  ? ExpressType.body.at(
-                                      12.5,
-                                      weight: 600,
-                                      color: context.tokens.muted,
-                                    )
-                                  : TextStyle(
-                                      fontSize: 12.5,
-                                      color: context.tokens.muted,
-                                    ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (!selecting) ArchiveSummary(habit),
+                return ManagedHabitCard(
+                  habit: habit,
+                  selected: selecting ? selected.contains(habit.id) : null,
+                  onSelect: () => toggle(habit.id),
+                  onOpen: () => openReport(habit),
+                  subtitle: DateFormat.yMMMd(locale).format(habit.archivedAt!),
+                  actions: [
                   if (!selecting)
                     Wrap(alignment: WrapAlignment.end, children: [
                       TextButton.icon(
@@ -210,8 +129,8 @@ class _ArchivedHabitsPageState extends State<ArchivedHabitsPage> {
                         onPressed: () => confirmHabitRemoval(context, [habit]),
                       ),
                     ]),
-                  ]),
-                ));
+                  ],
+                );
               },
             );
 

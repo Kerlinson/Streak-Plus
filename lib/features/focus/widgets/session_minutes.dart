@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:streak/core/database/local_store.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:streak/core/i18n/l10n.dart';
@@ -21,6 +22,7 @@ Future<int?> chooseSessionMinutes(
     isScrollControlled: true,
     showDragHandle: true,
     builder: (_) => SessionMinutesPage(
+      habitId: habit.id,
       name: habit.name,
       preset: habit.focusMinutes,
       recent: recent,
@@ -32,12 +34,14 @@ Future<int?> chooseSessionMinutes(
 class SessionMinutesPage extends StatefulWidget {
   const SessionMinutesPage({
     super.key,
+    this.habitId,
     required this.name,
     required this.preset,
     required this.recent,
     required this.initial,
   });
 
+  final String? habitId;
   final String name;
   final int preset;
   final int? recent;
@@ -48,10 +52,16 @@ class SessionMinutesPage extends StatefulWidget {
 }
 
 class _SessionMinutesPageState extends State<SessionMinutesPage> {
-  late DurationSource source = widget.initial == widget.preset
-      ? DurationSource.habit
-      : DurationSource.custom;
-  late int custom = widget.initial.clamp(0, maxSessionMinutes).toInt();
+  String get _key => 'focusStartChoice:${widget.habitId}';
+  late final String saved = widget.habitId == null ? '' : LocalStore.setting(_key, '');
+  late DurationSource source = saved == 'recent' && widget.recent != null
+      ? DurationSource.recent
+      : saved == 'custom' ? DurationSource.custom
+      : saved == 'habit' || widget.initial == widget.preset
+          ? DurationSource.habit : DurationSource.custom;
+  late int custom = (saved == 'custom'
+      ? LocalStore.setting<int>('$_key:minutes', widget.initial)
+      : widget.initial).clamp(0, maxSessionMinutes).toInt();
   late final input = TextEditingController(text: '$custom');
   final editFocus = FocusNode();
 
@@ -64,9 +74,10 @@ class _SessionMinutesPageState extends State<SessionMinutesPage> {
 
   void choose(int value) {
     input.text = '$value';
-    setState(() => custom = value);
+    setState(() { source = DurationSource.custom; custom = value; });
   }
 
+  bool editing = false;
   bool submitted = false;
 
   int get minutes => switch (source) {
@@ -75,24 +86,22 @@ class _SessionMinutesPageState extends State<SessionMinutesPage> {
     DurationSource.custom => custom,
   };
 
-  String label(int value) => value == 0
-      ? context.l10n.focus_flowtime
-      : context.l10n.minutes_short('$value');
-
-  Widget option(DurationSource choice, String title, String subtitle) {
-    final enabled = choice != DurationSource.recent || widget.recent != null;
-    final selected = source == choice;
-    return ListTile(
-      selected: selected,
-      enabled: enabled,
-      leading: Icon(
-        selected ? Icons.radio_button_checked : Icons.radio_button_off,
-      ),
-      title: Text(title),
-      subtitle: Text(subtitle),
-      onTap: enabled ? () => setState(() => source = choice) : null,
-    );
+  String label(int value) {
+    if (value == 0) return context.l10n.focus_flowtime;
+    if (value < 60) return context.l10n.minutes_short('$value');
+    final rest = value % 60;
+    return '${value ~/ 60}h${rest == 0 ? '' : ' ${context.l10n.minutes_short('$rest')}'}';
   }
+
+  Widget option(DurationSource choice, String title, String subtitle) =>
+      ChoiceChip(
+        selected: source == choice,
+        label: Text('$title · $subtitle'),
+        onSelected: (_) {
+          editFocus.unfocus();
+          setState(() => source = choice);
+        },
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -132,77 +141,36 @@ class _SessionMinutesPageState extends State<SessionMinutesPage> {
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 16),
-                    option(
-                      DurationSource.habit,
-                      strings.plus_duration_habit,
-                      label(widget.preset),
-                    ),
-                    if (widget.recent != null)
-                      option(
-                        DurationSource.recent,
-                        strings.plus_duration_recent,
-                        widget.recent == null
-                            ? strings.plus_duration_empty
-                            : label(widget.recent!),
-                      ),
-                    option(
-                      DurationSource.custom,
-                      strings.plus_duration_choose,
-                      label(custom),
-                    ),
-                    if (source == DurationSource.custom) ...[
-                      const SizedBox(height: 8),
-
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          IconButton(
-                            onPressed: custom > 0
-                                ? () => choose(custom - 1)
-                                : null,
-                            icon: const Icon(Icons.remove),
-                          ),
-                          Expanded(
-                            child: TextField(
-                              controller: input,
-                              focusNode: editFocus,
-                              keyboardType: TextInputType.number,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
-                                LengthLimitingTextInputFormatter(3),
-                              ],
-                              textAlign: TextAlign.center,
-                              decoration: InputDecoration(
-                                labelText: strings.focus_duration,
-                                suffixText: strings.unit_min_short,
-                                border: const OutlineInputBorder(),
-                              ),
-                              onChanged: (s) =>
-                                  setState(() => custom = int.tryParse(s) ?? 0),
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: custom < maxSessionMinutes
-                                ? () => choose(custom + 1)
-                                : null,
-                            icon: const Icon(Icons.add),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 8,
-                        children: [
-                          for (final m in [10, 15, 45, 60])
-                            ChoiceChip(
-                              label: Text(label(m)),
-                              selected: m == custom,
-                              onSelected: (_) => choose(m),
-                            ),
-                        ],
-                      ),
-                    ],
+                    Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+                      option(DurationSource.habit, Localizations.localeOf(context).languageCode == 'pt' ? 'Padrão' : 'Default', label(widget.preset)),
+                      if (widget.recent != null)
+                        option(DurationSource.recent, Localizations.localeOf(context).languageCode == 'pt' ? 'Última' : 'Last', label(widget.recent!)),
+                    ]),
+                    const SizedBox(height: 14),
+                    Row(children: [
+                      IconButton.filledTonal(onPressed: minutes > 0 ? () => choose(minutes - 1) : null, icon: const Icon(Icons.remove)),
+                      Expanded(child: source == DurationSource.custom && editing
+                        ? TextField(controller: input, focusNode: editFocus, autofocus: true,
+                            keyboardType: TextInputType.number, textAlign: TextAlign.center,
+                            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(3)],
+                            decoration: InputDecoration(suffixText: strings.unit_min_short),
+                            onSubmitted: (_) => setState(() => editing = false),
+                            onChanged: (v) => setState(() => custom = int.tryParse(v) ?? 0))
+                        : TextButton(
+                            onPressed: () {
+                              choose(minutes);
+                              setState(() => editing = true);
+                              input.selection = TextSelection(baseOffset: 0, extentOffset: input.text.length);
+                            },
+                            child: FittedBox(child: Text(label(minutes), style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.bold))))),
+                      IconButton.filledTonal(onPressed: minutes < maxSessionMinutes ? () => choose(minutes + 1) : null, icon: const Icon(Icons.add)),
+                    ]),
+                    const SizedBox(height: 12),
+                    Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 4, children: [
+                      for (final m in [15, 25, 45, 60, 90, 120])
+                        ChoiceChip(label: Text(label(m)), selected: minutes == m && source == DurationSource.custom,
+                          onSelected: (_) { editFocus.unfocus(); choose(m); setState(() => editing = false); }),
+                    ]),
                     const SizedBox(height: 24),
                   ],
                 ),
@@ -223,13 +191,19 @@ class _SessionMinutesPageState extends State<SessionMinutesPage> {
                           : 'Ends at ',
                     ),
               ),
-            Center(
+            SizedBox(width: double.infinity,
               child: FilledButton(
                 onPressed: !valid
                     ? null
                     : () {
                         if (submitted) return;
                         submitted = true;
+                        if (widget.habitId != null) {
+                          LocalStore.writeSetting(_key, source.name);
+                          if (source == DurationSource.custom) {
+                            LocalStore.writeSetting('$_key:minutes', minutes);
+                          }
+                        }
                         Navigator.pop(context, minutes);
                       },
                 child: Text(

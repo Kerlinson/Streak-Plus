@@ -66,7 +66,7 @@ class TodosWidgetService {
           {
             'id': todo.id,
             'title': todo.title,
-            'day': todo.due?.epochDay ?? -1,
+            'day': todo.displayDue(AppClock.today())?.epochDay ?? -1,
             'priority': todo.priority.index,
             if (todo.done) 'done': true,
             if (todo.minutes != null) 'minutes': todo.minutes,

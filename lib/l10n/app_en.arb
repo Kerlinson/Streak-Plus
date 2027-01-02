@@ -2178,5 +2178,7 @@
   "plus_protect_completed_hint": "Keep today’s completed tasks when deleting or clearing history.",
   "plus_protected_confirm": "This task was completed today. Delete it anyway?",
   "plus_delete_anyway": "Delete anyway",
-  "plus_protected_kept": "Tasks completed today were preserved."
+  "plus_protected_kept": "Tasks completed today were preserved.",
+  "carry_task": "Carry forward",
+  "carry_task_hint": "Show in Today until completed."
 }

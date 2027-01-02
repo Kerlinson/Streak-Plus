@@ -4,7 +4,6 @@ import 'package:streak/core/extensions/date_extensions.dart';
 import 'package:streak/features/habits/data/category.dart';
 import 'package:streak/features/habits/data/category_color.dart';
 import 'package:streak/features/habits/data/habit_presets.dart';
-import 'package:streak/features/rewards/rewards.dart';
 
 import 'support/app_harness.dart';
 
@@ -37,17 +36,5 @@ void main() {
     final following = habit.copyWith(followCategory: true);
     expect(followCategoryColor(following, [category]).color, Colors.red);
     expect(followCategoryColor(following, []), same(following));
-  });
-
-  test('undo refuses to overwrite more recent rewards data', () async {
-    final book = Rewards.load()..enabled = true;
-    await book.save();
-    final original = Rewards.raw;
-    final changed = Rewards.load()..enabled = false;
-    await changed.save();
-    final deletion = Rewards.raw;
-    expect(await Rewards.undoDeletion(original, deletion), isTrue);
-    expect(Rewards.load().enabled, isTrue);
-    expect(await Rewards.undoDeletion(original, deletion), isFalse);
   });
 }

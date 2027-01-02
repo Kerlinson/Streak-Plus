@@ -103,6 +103,7 @@ class _TodoEditorPageState extends State<TodoEditorPage> with ShortcutHost {
   late final _body = TextEditingController(text: widget.todo?.body ?? '');
   final _titleFocus = FocusNode();
   final _bodyFocus = FocusNode();
+  late bool _carry = widget.todo?.carryForward ?? false;
   late String _date = widget.todo?.date ?? widget.date;
   late int? _minutes = widget.todo?.minutes;
   late int? _remindBefore = widget.todo?.remindBefore;
@@ -194,6 +195,7 @@ class _TodoEditorPageState extends State<TodoEditorPage> with ShortcutHost {
         done ?? _done,
         _pinned,
         _repeat?.toMap(),
+        _carry,
         _photos,
         _tags,
         _project,
@@ -285,6 +287,7 @@ class _TodoEditorPageState extends State<TodoEditorPage> with ShortcutHost {
     final done = _done;
     final pinned = _pinned;
     final repeat = date.isEmpty ? null : _repeat;
+    final carry = _carry && date.isNotEmpty && repeat == null;
 
     await _creating;
     final existing = _existing;
@@ -307,6 +310,7 @@ class _TodoEditorPageState extends State<TodoEditorPage> with ShortcutHost {
             cover: cover,
             pinned: pinned,
             repeat: repeat,
+            carryForward: carry,
           )
           .then((todo) => _existing = todo);
       _creating = creating;
@@ -336,6 +340,7 @@ class _TodoEditorPageState extends State<TodoEditorPage> with ShortcutHost {
       cover: cover,
       pinned: pinned,
       repeat: repeat,
+      carryForward: carry,
       clearRepeat: repeat == null,
       done: done,
       doneAt: done && !existing.done ? DateTime.now() : null,
@@ -468,6 +473,7 @@ class _TodoEditorPageState extends State<TodoEditorPage> with ShortcutHost {
             await _pickRepeat();
           default:
             _edit(() {
+              _carry = false;
               _date = '';
               _minutes = null;
               _remindBefore = null;
@@ -535,6 +541,7 @@ class _TodoEditorPageState extends State<TodoEditorPage> with ShortcutHost {
       due: due,
       onChanged: (picked) => _edit(() {
         _repeat = picked;
+        if (picked != null) _carry = false;
         if (_date.isEmpty) _date = due.dayKey;
       }),
       onDueChanged: _setDate,
@@ -925,6 +932,17 @@ class _TodoEditorPageState extends State<TodoEditorPage> with ShortcutHost {
                               soft: soft,
                               onTap: () => _addItem(_items.length),
                             ),
+                            if (_repeat == null && !_done && _existing?.seriesId == null)
+                              SwitchListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(context.l10n.carry_task),
+                                subtitle: Text(context.l10n.carry_task_hint),
+                                value: _carry,
+                                onChanged: (v) => _edit(() {
+                                  _carry = v;
+                                  if (v && _date.isEmpty) _date = AppClock.today().dayKey;
+                                }),
+                              ),
                             const SizedBox(height: 14),
                             Wrap(
                               spacing: 8,
@@ -1087,7 +1105,8 @@ class _TodoEditorPageState extends State<TodoEditorPage> with ShortcutHost {
   }
 
   String _dueLabel(BuildContext context) {
-    final date = todoDateLabel(context, parseDayKey(_date));
+    final original = parseDayKey(_date);
+    final date = todoDateLabel(context, _carry && !_done && _repeat == null && original.isBefore(AppClock.today()) ? AppClock.today() : original);
     final minutes = _minutes;
     if (minutes == null) return date;
     final time = TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60);

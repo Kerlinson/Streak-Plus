@@ -40,7 +40,15 @@ class TodosController extends ChangeNotifier {
 
   List<Todo> get all => _view ??= List.unmodifiable(_todos);
 
-  _Tally get _counts => _tally ??= _Tally.of(_todos);
+  int? _tallyDay;
+  _Tally get _counts {
+    final today = AppClock.today();
+    if (_tallyDay != today.epochDay) {
+      _tallyDay = today.epochDay;
+      _tally = null;
+    }
+    return _tally ??= _Tally.of(_todos);
+  }
 
   @override
   void notifyListeners() {
@@ -124,6 +132,7 @@ class TodosController extends ChangeNotifier {
   Future<Todo> create({
     required String text,
     String date = '',
+    bool carryForward = false,
     int? minutes,
     int? estimate,
     TodoPriority priority = TodoPriority.none,
@@ -141,6 +150,7 @@ class TodosController extends ChangeNotifier {
     final todo = Todo(
       id: const Uuid().v4(),
       text: text.trim(),
+      carryForward: carryForward && repeat == null && date.isNotEmpty,
       date: date,
       minutes: minutes,
       estimate: estimate,
@@ -505,29 +515,6 @@ class TodosController extends ChangeNotifier {
     return marks;
   }
 
-  Future<void> orderVisible(List<String> ids) async {
-    final pending = groupPending(_todos, AppClock.today(), sort: TodoSort.manual)
-        .expand((s) => s.todos).toList();
-    final byId = {for (final t in pending) t.id: t};
-    final visible = ids.where(byId.containsKey).toSet();
-    final queue = visible.iterator;
-    final changed = <Todo>[];
-    for (final (rank, original) in pending.indexed) {
-      final todo = visible.contains(original.id) && queue.moveNext()
-          ? byId[queue.current]! : original;
-      if (todo.manualRank == rank) continue;
-      final moved = todo.copyWith(manualRank: rank);
-      _todos[_counts.at[todo.id]!] = moved;
-      changed.add(moved);
-    }
-    if (changed.isNotEmpty) {
-      notifyListeners();
-      TodosWidgetService.syncSoon(_todos);
-      await LocalStore.writeTodos(changed);
-    }
-    await setOrder(TodoSort.manual);
-  }
-
   int _retention = LocalStore.setting('plusTodoRetention', 0);
   int get retention => _retention;
   bool _disposed = false;
@@ -585,7 +572,7 @@ class _Tally {
   _Tally.of(List<Todo> todos) {
     for (final (index, todo) in todos.indexed) {
       at[todo.id] = index;
-      if (todo.due case final due?) {
+      if (todo.displayDue(AppClock.today()) case final due?) {
         (days[due.epochDay] ??= []).add(todo);
       }
       if (todo.done) {

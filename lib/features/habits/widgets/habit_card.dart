@@ -111,19 +111,7 @@ class HabitCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Container(
-                          width: compact ? 34 : 46,
-                          height: compact ? 34 : 46,
-                          decoration: BoxDecoration(
-                            color: habit.color.shownIn(context).withValues(alpha: 0.18),
-                            borderRadius: BorderRadius.circular(compact ? 11 : 14),
-                          ),
-                          child: HabitGlyph(
-                            glyph: habit.icon,
-                            color: habit.color.shownIn(context),
-                            size: compact ? 18 : 24,
-                          ),
-                        ),
+                        HabitCardIcon(habit: habit, compact: compact),
                         SizedBox(width: compact ? 11 : 14),
                         Expanded(
                           child: Column(
@@ -781,6 +769,72 @@ class _RelapseButtonState extends State<_RelapseButton>
             size: 22,
             color: widget.relapsed ? Colors.white : widget.color,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class HabitCardIcon extends StatelessWidget {
+  const HabitCardIcon({super.key, required this.habit, required this.compact});
+  final Habit habit;
+  final bool compact;
+  @override
+  Widget build(BuildContext context) => Container(
+                          width: compact ? 34 : 46,
+                          height: compact ? 34 : 46,
+                          decoration: BoxDecoration(
+                            color: habit.color.shownIn(context).withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(compact ? 11 : 14),
+                          ),
+                          child: HabitGlyph(
+                            glyph: habit.icon,
+                            color: habit.color.shownIn(context),
+                            size: compact ? 18 : 24,
+                          ),
+                        );
+}
+
+class ManagedHabitCard extends StatelessWidget {
+  const ManagedHabitCard({super.key, required this.habit, required this.onOpen,
+    required this.onSelect, required this.selected, required this.actions, this.subtitle});
+  final Habit habit;
+  final VoidCallback onOpen;
+  final VoidCallback onSelect;
+  final bool? selected;
+  final List<Widget> actions;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = context.watch<SettingsController>().compactCards;
+    final scheme = context.colors;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: AppTheme.cardEdge(Theme.of(context).brightness == Brightness.dark),
+      ),
+      child: InkWell(
+        onLongPress: onSelect,
+        onTap: selected == null ? onOpen : onSelect,
+        child: Padding(
+          padding: EdgeInsets.all(compact ? 11 : 16),
+          child: Column(children: [
+            Row(children: [
+              HabitCardIcon(habit: habit, compact: compact),
+              SizedBox(width: compact ? 11 : 14),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                ScrollingText(habit.name, style: TextStyle(fontSize: 16,
+                  fontWeight: FontWeight.w700, color: scheme.onSurface)),
+                Text([if (habit.category.isNotEmpty) context.categoryLabel(habit.category),
+                  if (subtitle != null) subtitle!].join(' · '),
+                  style: TextStyle(fontSize: 13, color: context.tokens.muted)),
+              ])),
+              if (selected != null) Checkbox(value: selected, onChanged: (_) => onSelect()),
+            ]),
+            if (selected == null) ...actions,
+          ]),
         ),
       ),
     );

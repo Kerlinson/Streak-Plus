@@ -13,7 +13,7 @@ internal object ImageImport {
             val format = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY
                 else Bitmap.CompressFormat.WEBP
             val stream = ByteArrayOutputStream()
-            return if (bitmap.compress(format, 82, stream)) stream.toByteArray() else null
+            return if (bitmap.compress(format, 92, stream)) stream.toByteArray() else null
         } finally {
             bitmap.recycle()
         }

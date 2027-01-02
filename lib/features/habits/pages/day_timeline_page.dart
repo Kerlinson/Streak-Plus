@@ -121,7 +121,28 @@ class _DayTimelinePageState extends State<DayTimelinePage> {
   Future<void> _newTodo() => openTodoEditor(context, date: _day.dayKey);
 
   Future<void> _openTodo(Todo todo) async {
-    final real = context.read<TodosController>().byId(todo.id) ?? todo;
+    final real = context.read<TodosController>().byId(todo.id);
+    if (real == null) return;
+    if (real.date != todo.date) {
+      final pt = Localizations.localeOf(context).languageCode == 'pt';
+      final date = MaterialLocalizations.of(context).formatMediumDate(todo.due!);
+      await showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheet) => SafeArea(child: SingleChildScrollView(child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(title: Text(todo.title), subtitle: Text(pt
+                ? 'Previsão para $date' : 'Preview for $date')),
+            for (final step in todo.steps)
+              ListTile(leading: const Icon(Icons.check_box_outline_blank), title: Text(step.text)),
+            TextButton(onPressed: () => Navigator.pop(sheet),
+              child: Text(MaterialLocalizations.of(sheet).closeButtonLabel)),
+          ],
+        ))),
+      );
+      return;
+    }
     final deleted = await openTodoEditor(context, todo: real);
     if (deleted == true && mounted) discardTodo(context, real, allowProtected: true);
   }

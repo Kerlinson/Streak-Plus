@@ -11,6 +11,7 @@ class Todo {
     required this.text,
     required this.createdAt,
     this.manualRank,
+    this.carryForward = false,
     this.seriesId,
     this.sourceRepeat,
     this.successorDate,
@@ -37,6 +38,16 @@ class Todo {
   final TodoRepeat? sourceRepeat;
   final String? successorDate;
   final int? manualRank;
+  final bool carryForward;
+
+  DateTime? displayDue(DateTime today) {
+    final original = due;
+    if (original == null || !carryForward || repeat != null || seriesId != null) return original;
+    final effective = done
+        ? doneAt?.toLocal().subtract(Duration(hours: AppClock.cutoffHour)).atMidnight
+        : today.atMidnight;
+    return effective != null && effective.isAfter(original) ? effective : original;
+  }
   final String id;
   final String text;
   final bool done;
@@ -117,6 +128,7 @@ class Todo {
 
   Todo copyWith({
     int? manualRank,
+    bool? carryForward,
     String? text,
     bool? done,
     String? date,
@@ -143,6 +155,7 @@ class Todo {
       Todo(
         id: id,
         manualRank: manualRank ?? this.manualRank,
+        carryForward: carryForward ?? this.carryForward,
         seriesId: seriesId,
         sourceRepeat: sourceRepeat,
         successorDate: successorDate,
@@ -172,6 +185,7 @@ class Todo {
         if (seriesId != null) 'seriesId': seriesId,
         if (sourceRepeat != null) 'sourceRepeat': sourceRepeat!.toMap(),
         if (successorDate != null) 'successorDate': successorDate,
+        if (carryForward) 'carryForward': true,
         if (manualRank != null) 'manualRank': manualRank,
         'text': text,
         'done': done,
@@ -199,6 +213,7 @@ class Todo {
         sourceRepeat: map['sourceRepeat'] is Map
             ? TodoRepeat.fromMap(Map<String, dynamic>.from(map['sourceRepeat'] as Map))
             : null,
+        carryForward: map['carryForward'] == true,
         manualRank: (map['manualRank'] as num?)?.toInt(),
         id: map['id'] as String,
         text: (map['text'] ?? '') as String,

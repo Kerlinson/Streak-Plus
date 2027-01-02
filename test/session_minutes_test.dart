@@ -47,10 +47,10 @@ void main() {
     for (final expected in [40, 25, null]) {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Use last duration'));
+      await tester.tap(find.textContaining('Last ·'));
       await tester.pumpAndSettle();
       if (expected == 25) {
-        await tester.tap(find.text('Use habit preset'));
+        await tester.tap(find.textContaining('Default ·'));
         await tester.pumpAndSettle();
       }
       await tester.tap(expected == null ? find.byType(BackButton) : find.byType(FilledButton));
@@ -88,8 +88,8 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
       expect(find.byType(BottomSheet), findsOneWidget);
-      expect(find.text('Use last duration'), findsNothing);
-      await tester.tap(find.text('Choose duration'));
+      expect(find.textContaining('Last ·'), findsNothing);
+      await tester.tap(find.descendant(of: find.byType(TextButton), matching: find.text('25 min')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField),'37');
       await tester.pumpAndSettle();

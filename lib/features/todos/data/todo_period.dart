@@ -7,7 +7,7 @@ enum TodoPeriod { all, today, week, month }
 bool matchesTodoPeriod(Todo todo, TodoPeriod period, DateTime now, int weekStart) {
   if (period == TodoPeriod.all) return true;
   final today = now.atMidnight;
-  final due = todo.due?.atMidnight ?? (todo.done ? todo.doneAt?.atMidnight : null);
+  final due = todo.displayDue(today)?.atMidnight ?? (todo.done ? todo.doneAt?.atMidnight : null);
   if (due == null) return false;
   if (!todo.done && due.isBefore(today)) return true;
   final start = switch (period) {

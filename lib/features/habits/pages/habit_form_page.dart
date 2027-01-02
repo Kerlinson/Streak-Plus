@@ -125,10 +125,10 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
   Widget _visibilityCard() {
  final pt=Localizations.localeOf(context).languageCode=='pt';
  final hidden=_period['hideAvoid']==true;
- return Padding(padding:const EdgeInsets.only(bottom:12),child:Card(margin:EdgeInsets.zero,child:Column(children:[
- SwitchListTile(secondary:const Icon(Icons.visibility_off_outlined),title:Text(pt?'Ocultar em Todos':'Hide in All'),subtitle:Text(pt?'O hábito continua ativo.':'Tracking stays active.'),value:hidden,onChanged:(v)=>setState(()=>_period={..._period,'hideAvoid':v,'showInCategory':_period['showInCategory']??LocalStore.setting('plusInCategory',false)})),
- if(hidden && _category.isNotEmpty) SwitchListTile(title:Text(pt?'Mostrar na categoria':'Show in category'),subtitle:Text(context.categoryLabel(_category)),value:_period['showInCategory']==true,onChanged:(v)=>setState(()=>_period={..._period,'showInCategory':v})),
- ])));
+ return Padding(padding:const EdgeInsets.only(bottom:12),child:FlagGroup(children:[
+ HabitFlagToggle(icon:Icons.visibility_off_outlined,color:_color,title:pt?'Ocultar em Todos':'Hide in All',hint:pt?'O hábito continua ativo.':'Tracking stays active.',value:hidden,onChanged:(v)=>setState(()=>_period={..._period,'hideAvoid':v,'showInCategory':_period['showInCategory']??LocalStore.setting('plusInCategory',false)})),
+ if(hidden && _category.isNotEmpty) HabitFlagToggle(icon:Icons.folder_outlined,color:_color,title:pt?'Mostrar na categoria':'Show in category',hint:context.categoryLabel(_category),value:_period['showInCategory']==true,onChanged:(v)=>setState(()=>_period={..._period,'showInCategory':v})),
+ ]));
  }
  void _chooseCategory(String name) {
     setState(() {
@@ -1166,7 +1166,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
       const SizedBox(height: 26),
       if (widget.onSavePreset == null) ...[
         _visibilityCard(),
-        PeriodSettings(value:_period, start:_avoidSince ?? _startShown,
+        PeriodSettings(color:_color,value:_period, start:_avoidSince ?? _startShown,
           onChanged:(v)=>setState(()=>_period=v)),
         const SizedBox(height:20),
       ],
@@ -1577,7 +1577,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
       const SizedBox(height: 16),
       if (widget.onSavePreset == null) ...[
         _visibilityCard(),
-        PeriodSettings(value:_period, start:_avoidSince ?? _startShown,
+        PeriodSettings(color:_color,value:_period, start:_avoidSince ?? _startShown,
           onChanged:(v)=>setState(()=>_period=v)),
         const SizedBox(height:20),
       ],
@@ -1621,11 +1621,12 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
     ];
   }
 
-  Widget _durationPrompt() => SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: Text(Localizations.localeOf(context).languageCode == 'pt'
-                ? 'Escolher duração ao iniciar' : 'Ask for duration when starting'),
-              value: _askDuration, onChanged: (v) => setState(() => _askDuration = v));
+  Widget _durationPrompt() => HabitFlagToggle(
+    icon: Icons.timer_outlined, color: _color,
+    title: Localizations.localeOf(context).languageCode == 'pt'
+      ? 'Escolher duração ao iniciar' : 'Ask for duration when starting',
+    hint: context.l10n.focus_duration,
+    value: _askDuration, onChanged: (v) => setState(() => _askDuration = v));
 
   List<Widget> _focusTimerFields() => [
     SectionLabel(context.l10n.focus),
@@ -2011,7 +2012,7 @@ class _HabitFormPageState extends State<HabitFormPage> with ShortcutHost {
             const SizedBox(height: 20),
             if (widget.onSavePreset == null) ...[
         _visibilityCard(),
-        PeriodSettings(value:_period, start:_avoidSince ?? _startShown,
+        PeriodSettings(color:_color,value:_period, start:_avoidSince ?? _startShown,
           onChanged:(v)=>setState(()=>_period=v)),
         const SizedBox(height:20),
       ],

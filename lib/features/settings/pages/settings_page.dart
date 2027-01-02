@@ -191,11 +191,9 @@ class _ClassicAppearancePage extends StatelessWidget {
       context.l10n.icon_accent,
     ];
 
-    return _ClassicSection(
-      title: context.l10n.appearance,
-      label: context.l10n.appearance_sub,
-      children: [
-        const ShortcutVisibility(),
+    final pt = Localizations.localeOf(context).languageCode == 'pt';
+    final groups = <String, List<Widget>>{
+      (pt ? 'Tema e cores' : 'Theme and colors'): [
         SettingRow(
           icon: LucideIcons.sunMoon,
           title: context.l10n.theme,
@@ -210,7 +208,6 @@ class _ClassicAppearancePage extends StatelessWidget {
             onChanged: (i) => settings.setThemeMode(ThemeMode.values[i]),
           ),
         ),
-        settingsDivider(context),
         PickerRow(
           icon: LucideIcons.swatchBook,
           title: context.l10n.color_theme,
@@ -218,7 +215,6 @@ class _ClassicAppearancePage extends StatelessWidget {
           value: colorThemeLabel(context, settings.colorTheme),
           onTap: () => showColorThemeSheet(context),
         ),
-        if (settings.colorTheme == null) settingsDivider(context),
         if (settings.colorTheme == null)
         PickerRow(
           icon: LucideIcons.palette,
@@ -228,7 +224,8 @@ class _ClassicAppearancePage extends StatelessWidget {
           trailing: _AccentDot(color: settings.accentColor),
           onTap: () => showAccentSheet(context),
         ),
-        settingsDivider(context),
+      ],
+      (pt ? 'Estilo e leitura' : 'Style and text'): [
         PickerRow(icon:Icons.tune, title:filterTitle(context),value:null,onTap:()=>AppNavigator.push(const FilterStylePage())),
         PickerRow(
           icon: LucideIcons.image,
@@ -240,7 +237,6 @@ class _ClassicAppearancePage extends StatelessWidget {
           ),
           onTap: () => showBackgroundSheet(context),
         ),
-        settingsDivider(context),
         PickerRow(
           icon: LucideIcons.type,
           title: context.l10n.font_file,
@@ -248,7 +244,6 @@ class _ClassicAppearancePage extends StatelessWidget {
           value: fontLabel(context, settings),
           onTap: () => pickAppFont(context),
         ),
-        settingsDivider(context),
         SettingRow(
           icon: LucideIcons.squareCheck,
           title: context.l10n.check_style,
@@ -264,8 +259,7 @@ class _ClassicAppearancePage extends StatelessWidget {
           ),
         ),
         if (hasAppIcons) ...[
-          settingsDivider(context),
-          PickerRow(
+            PickerRow(
             icon: LucideIcons.appWindow,
             title: context.l10n.app_icon,
             subtitle: context.l10n.app_icon_sub,
@@ -279,7 +273,8 @@ class _ClassicAppearancePage extends StatelessWidget {
             ),
           ),
         ],
-        settingsDivider(context),
+      ],
+      (pt ? 'Recursos' : 'Features'): [
         NavRow(
           icon: LucideIcons.gauge,
           title: context.l10n.performance,
@@ -287,8 +282,7 @@ class _ClassicAppearancePage extends StatelessWidget {
           onTap: () => AppNavigator.push(const _ClassicPerformancePage()),
         ),
         if (Platform.isAndroid) ...[
-          settingsDivider(context),
-          NavRow(
+            NavRow(
             icon: LucideIcons.layoutDashboard,
             title: context.l10n.widgets,
             subtitle: context.l10n.widgets_sub,
@@ -296,6 +290,25 @@ class _ClassicAppearancePage extends StatelessWidget {
           ),
         ],
       ],
+      context.l10n.plus_visibility: [const ShortcutVisibility()],
+    };
+    return Scaffold(
+      appBar: AppBar(title: Text(context.l10n.appearance)),
+      body: ScrollTopFade(child: ListView(
+        padding: context.pagePadding(16, 8, 16, 28),
+        children: [
+          for (final group in groups.entries) ...[
+            SectionLabel(group.key),
+            Card(child: Column(children: [
+              for (final (i, row) in group.value.indexed) ...[
+                if (i > 0) settingsDivider(context),
+                row,
+              ],
+            ])),
+            const SizedBox(height: 20),
+          ],
+        ],
+      )),
     );
   }
 }

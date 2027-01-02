@@ -1,5 +1,4 @@
 import 'package:streak/features/settings/data/photo_style.dart';
-import 'package:streak/core/utils/image_import.dart';
 import 'package:streak/features/settings/data/presentation_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
@@ -69,13 +68,7 @@ class SettingsController extends ChangeNotifier {
     _profilePhoto = LocalStore.setting('profilePhoto', '');
     _avatar = PhotoStyle.decode(LocalStore.setting('plusAvatar', ''));
     _appIcon = LocalStore.setting('appIcon', 0);
-    _hiddenTabs = Set<String>.from(LocalStore.setting('plusHiddenTabs', const <String>[]))
-      ..removeWhere((id) => id == 'settings' || !PresentationPreferences.tabs.contains(id));
-    _tabOrder = PresentationPreferences.normalizeOrder(
-      List<String>.from(LocalStore.setting('plusTabOrder', const <String>[])));
     _desktopScale = LocalStore.setting('plusDesktopScale', 0);
-    _initialTab = LocalStore.setting('plusInitialTab', 'today');
-    if (!PresentationPreferences.tabs.contains(_initialTab)) _initialTab = 'today';
     _habitLayout = PresentationPreferences.layout(LocalStore.setting('plusHabitLayout', 'automatic'));
     _autoToday = LocalStore.setting('plusAutoToday', _habitLayout == ItemLayout.automatic);
     _todayLayoutShortcut = LocalStore.setting('plusTodayLayoutShortcut', true);
@@ -230,14 +223,6 @@ class SettingsController extends ChangeNotifier {
   }
   late String _profilePhoto;
   late int _appIcon;
-  late Set<String> _hiddenTabs;
-  late List<String> _tabOrder;
-  bool get optimizeImages => LocalStore.setting(webpPreference, false);
-  Future<void> setOptimizeImages(bool value) async {
-    await LocalStore.writeSetting(webpPreference, value);
-    notifyListeners();
-  }
-
   late int _desktopScale;
   int get desktopScale => _desktopScale;
 
@@ -247,7 +232,7 @@ class SettingsController extends ChangeNotifier {
     await LocalStore.writeSetting('plusDesktopScale', value);
   }
 
-  late String _initialTab;
+
   late bool _todayLayoutShortcut, _todoLayoutShortcut;
   bool get todayLayoutShortcut => _todayLayoutShortcut;
   bool get todoLayoutShortcut => _todoLayoutShortcut;
@@ -282,43 +267,19 @@ class SettingsController extends ChangeNotifier {
   late ItemLayout _habitLayout;
   late ItemLayout _todoLayout;
 
-  List<String> get tabOrder => List.unmodifiable(_tabOrder);
-  String get initialTab => _initialTab;
+  List<String> get tabOrder => PresentationPreferences.tabs;
+  String get initialTab => 'today';
   ItemLayout get habitLayout => _habitLayout;
   ItemLayout get todoLayout => _todoLayout;
-  bool get customNavigation => _hiddenTabs.isNotEmpty ||
-      _initialTab != 'today' ||
-      _tabOrder.join(',') != PresentationPreferences.tabs.join(',');
+  bool get customNavigation => false;
 
   bool tabAvailable(String tab) => switch (tab) {
     'todos' => todosEnabled,
     'plan' => planningEnabled,
     _ => PresentationPreferences.tabs.contains(tab),
   };
-  bool tabVisible(String tab) => PresentationPreferences.tabs.contains(tab) && (tab == 'settings' || !_hiddenTabs.contains(tab));
+  bool tabVisible(String tab) => PresentationPreferences.tabs.contains(tab);
   List<String> get visibleTabs => tabOrder.where((tab) => tabAvailable(tab) && tabVisible(tab)).toList();
-
-  Future<void> setTabOrder(List<String> order) async {
-    _tabOrder = PresentationPreferences.normalizeOrder(order);
-    notifyListeners();
-    await LocalStore.writeSetting('plusTabOrder', _tabOrder);
-  }
-
-  Future<void> setInitialTab(String tab) async {
-    _initialTab = PresentationPreferences.initial(tab, visibleTabs);
-    notifyListeners();
-    await LocalStore.writeSetting('plusInitialTab', _initialTab);
-  }
-
-  Future<void> resetNavigation() async {
-    _hiddenTabs.clear();
-    _tabOrder = List.of(PresentationPreferences.tabs);
-    _initialTab = 'today';
-    notifyListeners();
-    await LocalStore.writeSetting('plusHiddenTabs', <String>[]);
-    await LocalStore.writeSetting('plusTabOrder', _tabOrder);
-    await LocalStore.writeSetting('plusInitialTab', _initialTab);
-  }
 
   Future<void> setItemLayout(ItemLayout layout, {required bool habits}) async {
     if (habits) {
@@ -330,18 +291,6 @@ class SettingsController extends ChangeNotifier {
     }
     notifyListeners();
     await LocalStore.writeSetting(habits ? 'plusHabitLayout' : 'plusTodoLayout', habits ? layout.name : ItemLayout.list.name);
-  }
-
-  Future<void> setTabVisible(String tab, bool visible) async {
-    if (!PresentationPreferences.tabs.contains(tab) || tab == 'settings') return;
-    if (visible) {
-      _hiddenTabs.remove(tab);
-    } else {
-      _hiddenTabs.add(tab);
-    }
-    notifyListeners();
-    await LocalStore.writeSetting('plusHiddenTabs', _hiddenTabs.toList());
-    if (!visibleTabs.contains(_initialTab)) await setInitialTab(visibleTabs.first);
   }
 
   late bool showSupport;

@@ -1331,7 +1331,6 @@ class _TasksTabState extends State<_TasksTab> {
   }
 
   String _group(AppLocalizations l10n, TodoGroup group) => switch (group) {
-        TodoGroup.manual => l10n.plus_manual,
         TodoGroup.pinned => l10n.todo_pinned,
         TodoGroup.overdue => l10n.todo_overdue,
         TodoGroup.today => l10n.today,

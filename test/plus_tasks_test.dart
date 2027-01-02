@@ -11,18 +11,19 @@ import 'support/app_harness.dart';
 void main() {
   useEmptyStore();
 
-  test('manual order persists and leaves hidden tasks in their slots', () async {
-    await LocalStore.writeTodos([
-      for (final id in ['a', 'b', 'c'])
-        testTodo(id: id, text: id, createdAt: DateTime(2026)),
-    ]);
-    final c = TodosController();
-    addTearDown(c.dispose);
-    await c.orderVisible(['c', 'a']);
-    final restored = TodosController();
-    addTearDown(restored.dispose);
-    expect(restored.sort, TodoSort.manual);
-    expect(restored.sections.single.todos.map((t) => t.id), ['c', 'b', 'a']);
+  test('old manual sorting falls back to priority', () {
+    expect(todoSortOf(3), TodoSort.urgency);
+  });
+
+  test('carry forward keeps the date and one task through rollover', () {
+    final first = DateTime(2027, 1, 2);
+    final next = first.addDays(1);
+    final task = testTodo(id: 'a', text: 'Read', due: first).copyWith(carryForward: true);
+    final saved = Todo.fromMap(task.toMap());
+    expect(saved.due, first);
+    expect(groupPending([saved], next).single.group, TodoGroup.today);
+    expect(saved.copyWith(done: true, doneAt: next.add(const Duration(hours: 15)))
+        .displayDue(next.addDays(1)), next);
   });
 
   test('cleanup is opt-in, respects age and filtered manual removal', () async {

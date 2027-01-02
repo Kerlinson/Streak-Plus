@@ -1,5 +1,7 @@
+import 'package:streak/features/habits/widgets/habit_card.dart';
+import 'package:streak/features/habits/pages/period_widgets.dart';
 import 'package:streak/core/widgets/app_search_field.dart';
-import 'package:streak/features/habits/pages/habit_form_page.dart';
+import 'package:streak/features/habits/pages/habit_details_page.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:streak/core/database/local_store.dart';
@@ -57,13 +59,16 @@ class HiddenHabitsPage extends StatefulWidget {
 
 class _HiddenHabitsPageState extends State<HiddenHabitsPage> {
   String query = '';
+  String? group;
+  bool selecting = false;
   final selected = <String>{};
   @override
   Widget build(BuildContext context) {
     final pt = Localizations.localeOf(context).languageCode == 'pt';
     final controller = context.watch<HabitsController>();
-    final items = controller.habits
-        .where((h) => h.hideAvoid && h.name.toLowerCase().contains(query))
+    final all = controller.habits.where((h) => h.hideAvoid).toList();
+    final items = all
+        .where((h) => inGroup(h, group) && h.name.toLowerCase().contains(query))
         .toList();
     Future<void> restore(Set<String> ids) async {
       for (final id in ids) {
@@ -73,7 +78,7 @@ class _HiddenHabitsPageState extends State<HiddenHabitsPage> {
             h.copyWith(period: {...h.period, 'hideAvoid': false}),
           );
       }
-      if (mounted) setState(() => selected.removeAll(ids));
+      if (mounted) setState(() { selected.removeAll(ids); selecting = false; });
     }
 
     return Scaffold(
@@ -90,6 +95,10 @@ class _HiddenHabitsPageState extends State<HiddenHabitsPage> {
               }),
             ),
             const SizedBox(height: 12),
+            if (all.isNotEmpty) PeriodGroups(all, group, (v) => setState(() {
+              group = v;
+              selected.clear();
+            })),
             Expanded(child: ListView(children: [
             if (items.isEmpty)
               Center(
@@ -97,8 +106,17 @@ class _HiddenHabitsPageState extends State<HiddenHabitsPage> {
                   pt ? 'Nenhum hábito escondido' : 'No hidden habits',
                 ),
               )
+            else if (!selecting)
+              Align(alignment: AlignmentDirectional.centerEnd, child: TextButton.icon(
+                icon: const Icon(Icons.checklist),
+                label: Text(pt ? 'Selecionar' : 'Select'),
+                onPressed: () => setState(() => selecting = true),
+              ))
             else
               CheckboxListTile(
+                controlAffinity: ListTileControlAffinity.leading,
+                secondary: IconButton(icon: const Icon(Icons.close),
+                  onPressed: () => setState(() { selected.clear(); selecting = false; })),
                 title: Text(pt ? 'Selecionar tudo' : 'Select all'),
                 value: items.every((h) => selected.contains(h.id)),
                 onChanged: (v) => setState(() {
@@ -107,39 +125,28 @@ class _HiddenHabitsPageState extends State<HiddenHabitsPage> {
                 }),
               ),
             for (final h in items)
-              Card(
-                child: CheckboxListTile(
-                  controlAffinity: ListTileControlAffinity.leading,
-                  value: selected.contains(h.id),
-                  title: Text(h.name),
-                  subtitle: Text(h.category),
-                  secondary: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.edit_outlined),
-                        onPressed: () async {
-                          await Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => HabitFormPage(habit: h),
-                            ),
-                          );
-                          if (mounted) setState(() => selected.clear());
-                        },
-                      ),
-                      TextButton(
-                        onPressed: () => restore({h.id}),
-                        child: Text(pt ? 'Exibir' : 'Show'),
-                      ),
-                    ],
-                  ),
-                  onChanged: (v) => setState(() {
-                    if (v == true) {
-                      selected.add(h.id);
-                    } else {
-                      selected.remove(h.id);
-                    }
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: ManagedHabitCard(
+                  habit: h,
+                  selected: selecting ? selected.contains(h.id) : null,
+                  onSelect: () => setState(() {
+                    selecting = true;
+                    if (!selected.add(h.id)) selected.remove(h.id);
                   }),
+                  onOpen: () async {
+                    await Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => HabitDetailsPage(habitId: h.id)));
+                    if (mounted) setState(() => selected.clear());
+                  },
+                  actions: [
+                    Align(alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton.icon(
+                        onPressed: () => restore({h.id}),
+                        icon: const Icon(Icons.visibility_outlined),
+                        label: Text(pt ? 'Exibir' : 'Show'),
+                      )),
+                  ],
                 ),
               ),
             ])),

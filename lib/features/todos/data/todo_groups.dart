@@ -1,12 +1,12 @@
 import 'package:streak/core/extensions/date_extensions.dart';
 import 'package:streak/features/todos/data/todo.dart';
 
-enum TodoGroup { pinned, overdue, today, tomorrow, upcoming, someday, manual }
+enum TodoGroup { pinned, overdue, today, tomorrow, upcoming, someday }
 
-enum TodoSort { urgency, time, name, manual }
+enum TodoSort { urgency, time, name }
 
 TodoSort todoSortOf(int index) =>
-    TodoSort.values[index.clamp(0, TodoSort.values.length - 1)];
+    index >= 0 && index < TodoSort.values.length ? TodoSort.values[index] : TodoSort.urgency;
 
 class TodoSection {
   const TodoSection({required this.group, required this.todos});
@@ -25,7 +25,7 @@ List<TodoSection> groupPending(
   for (final todo in todos) {
     if (todo.done) continue;
     buckets
-        .putIfAbsent(sort == TodoSort.manual ? TodoGroup.manual : todo.pinned ? TodoGroup.pinned : _groupOf(todo, today), () => [])
+        .putIfAbsent(todo.pinned ? TodoGroup.pinned : _groupOf(todo, today), () => [])
         .add(todo);
   }
   for (final bucket in buckets.values) {
@@ -33,12 +33,6 @@ List<TodoSection> groupPending(
       TodoSort.urgency => (a, b) => _byUrgency(a, b, lowFirst),
       TodoSort.time => _byTime,
       TodoSort.name => _byName,
-      TodoSort.manual => (a, b) {
-        final diff = (a.manualRank ?? 0x7fffffff).compareTo(b.manualRank ?? 0x7fffffff);
-        if (diff != 0) return diff;
-        final age = a.createdAt.compareTo(b.createdAt);
-        return age == 0 ? a.id.compareTo(b.id) : age;
-      },
     });
   }
   return [
@@ -64,10 +58,10 @@ List<Todo> sortCompleted(List<Todo> todos) {
 }
 
 bool isTodoLate(Todo todo, DateTime today) =>
-    !todo.done && todo.due != null && todo.due!.epochDay < today.epochDay;
+    !todo.done && todo.displayDue(today) != null && todo.displayDue(today)!.epochDay < today.epochDay;
 
 TodoGroup _groupOf(Todo todo, DateTime today) {
-  final due = todo.due;
+  final due = todo.displayDue(today);
   if (due == null) return TodoGroup.someday;
   final days = due.epochDay - today.epochDay;
   if (days < 0) return TodoGroup.overdue;
@@ -78,8 +72,8 @@ TodoGroup _groupOf(Todo todo, DateTime today) {
 
 int _byUrgency(Todo a, Todo b, bool lowFirst) {
   if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
-  final first = a.due;
-  final second = b.due;
+  final first = a.displayDue(AppClock.today());
+  final second = b.displayDue(AppClock.today());
   if ((first == null) != (second == null)) return first == null ? 1 : -1;
   if (first != null && second != null && !first.isSameDay(second)) {
     return first.compareTo(second);
@@ -106,8 +100,8 @@ int _byUrgency(Todo a, Todo b, bool lowFirst) {
 
 int _byTime(Todo a, Todo b) {
   if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
-  final first = a.due;
-  final second = b.due;
+  final first = a.displayDue(AppClock.today());
+  final second = b.displayDue(AppClock.today());
   if ((first == null) != (second == null)) return first == null ? 1 : -1;
   if (first != null && second != null && !first.isSameDay(second)) {
     return first.compareTo(second);

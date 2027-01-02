@@ -552,11 +552,10 @@ class _TodosPageState extends State<TodosPage>
   Widget _papers(List<TodoSection> sections, List<Todo> completed) {
     final minimal = context.read<SettingsController>().isMinimalStyle;
     final open = <(Todo, bool)>[
-      for (final pinned in (context.read<TodosController>().sort == TodoSort.manual
-          ? const <bool?>[null] : const <bool?>[true, false]))
+      for (final pinned in const [true, false])
         for (final section in sections)
           for (final todo in section.todos)
-            if (pinned == null || todo.pinned == pinned)
+            if (todo.pinned == pinned)
               (todo, isTodoLate(todo, AppClock.today())),
     ];
     final showDone = _showCompleted || _query.isNotEmpty;
@@ -963,54 +962,6 @@ class _TodosPageState extends State<TodosPage>
     }finally{_creatingTask=false;}
   }
 
-  Future<void> _reorder(TodosController todos) async {
-    final rows = [
-      for (final section in _visibleSections(todos.sections)) ...section.todos,
-    ];
-    final ids = await showModalBottomSheet<List<String>>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheet) => StatefulBuilder(
-        builder: (_, change) => SafeArea(
-          child: SizedBox(
-            height: MediaQuery.sizeOf(sheet).height * .68,
-            child: Column(children: [
-              Text(context.l10n.plus_manual, style: Theme.of(sheet).textTheme.titleLarge),
-              Expanded(child: ReorderableListView.builder(
-                buildDefaultDragHandles: false,
-                itemCount: rows.length,
-                onReorder: (from, to) => change(() {
-                  if (to > from) to--;
-                  rows.insert(to, rows.removeAt(from));
-                }),
-                itemBuilder: (_, index) => ListTile(
-                  key: ValueKey(rows[index].id),
-                  title: Text(rows[index].text, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  leading: ReorderableDragStartListener(
-                    index: index,
-                    child: SizedBox.square(dimension: 48,
-                      child: Icon(Icons.drag_handle, semanticLabel: context.l10n.reorder)),
-                  ),
-                ),
-              )),
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: FilledButton(
-                  onPressed: () => Navigator.pop(sheet, [for (final row in rows) row.id]),
-                  child: Text(context.l10n.save),
-                ),
-              ),
-            ]),
-          ),
-        ),
-      ),
-    );
-    if (ids == null || !mounted) return;
-    setState(() => _folded.remove(TodoGroup.manual));
-    await todos.orderVisible(ids);
-  }
-
   Future<void> _pickOrder(TodosController todos) => showOptionSheet(
         context,
         title: context.l10n.todo_sort,
@@ -1019,22 +970,19 @@ class _TodosPageState extends State<TodosPage>
           context.l10n.todo_sort_low_first,
           context.l10n.todo_sort_time,
           context.l10n.todo_sort_name,
-          context.l10n.plus_manual,
         ],
         icons: const [
           LucideIcons.arrowUpNarrowWide,
           LucideIcons.arrowDownWideNarrow,
           LucideIcons.clock,
           LucideIcons.arrowDownAZ,
-          Icons.drag_handle,
         ],
         index: switch (todos.sort) {
           TodoSort.urgency => todos.lowFirst ? 1 : 0,
           TodoSort.time => 2,
           TodoSort.name => 3,
-          TodoSort.manual => 4,
         },
-        onSelected: (index) => index == 4 ? _reorder(todos) : todos.setOrder(
+        onSelected: (index) => todos.setOrder(
           switch (index) {
             2 => TodoSort.time,
             3 => TodoSort.name,
@@ -1332,7 +1280,7 @@ class _TodosPageState extends State<TodosPage>
                     : LayoutBuilder(
                         builder: (context, box) => style.todoLayout == ItemLayout.grid && box.maxWidth >= 320
                             ? _customGrid(sections, completed, express)
-                            : style.todoLayout == ItemLayout.automatic && todos.sort != TodoSort.manual && box.maxWidth >= 700 &&
+                            : style.todoLayout == ItemLayout.automatic && box.maxWidth >= 700 &&
                                 hasRoom(context)
                             ? _board(
                                 todos,

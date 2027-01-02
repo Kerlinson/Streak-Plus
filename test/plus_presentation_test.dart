@@ -5,6 +5,7 @@ import 'package:streak/features/settings/data/presentation_preferences.dart';
 import 'package:streak/features/settings/state/settings_controller.dart';
 import 'package:streak/features/todos/data/todo.dart';
 import 'support/app_harness.dart';
+import 'package:streak/core/database/local_store.dart';
 
 void main() {
   useEmptyStore();
@@ -15,31 +16,22 @@ void main() {
     expect(PresentationPreferences.layout('bad'), ItemLayout.automatic);
   });
 
-  test('layouts and navigation persist and settings cannot be hidden', () async {
+  test('legacy tab choices do not hide tabs after upgrade', () async {
+    await LocalStore.writeSetting('plusHiddenTabs', ['stats']);
+    await LocalStore.writeSetting('plusInitialTab', 'stats');
+    await LocalStore.writeSetting('plusTabOrder', ['stats', 'today']);
     final settings = SettingsController();
-    expect(settings.visibleTabs, isNot(contains('dates')));
-    await settings.setTabVisible('dates', true);
-    await settings.setTabOrder(['stats', 'today']);
-    await settings.setInitialTab('stats');
-    await settings.setTabVisible('settings', false);
+    addTearDown(settings.dispose);
+    expect(settings.tabOrder, PresentationPreferences.tabs);
+    expect(settings.initialTab, 'today');
+    expect(settings.visibleTabs, contains('stats'));
     await settings.setItemLayout(ItemLayout.grid, habits: true);
     await settings.setItemLayout(ItemLayout.compact, habits: false);
-    settings.dispose();
     await coldStart();
-    final saved = SettingsController();
-    expect(saved.visibleTabs, isNot(contains('dates')));
-    expect(saved.tabOrder.first, 'stats');
-    expect(saved.initialTab, 'stats');
-    expect(saved.tabVisible('settings'), isTrue);
-    expect(saved.habitLayout, ItemLayout.grid);
-    expect(saved.todoLayout, ItemLayout.list);
-    await saved.setTabVisible('stats', false);
-    expect(saved.initialTab, isNot('stats'));
-    await saved.resetNavigation();
-    expect(saved.visibleTabs, isNot(contains('dates')));
-    expect(saved.tabOrder, PresentationPreferences.tabs);
-    expect(saved.customNavigation, isFalse);
-    saved.dispose();
+    final restored = SettingsController();
+    addTearDown(restored.dispose);
+    expect(restored.habitLayout, ItemLayout.grid);
+    expect(restored.todoLayout, ItemLayout.list);
   });
 
   test('agenda filters combine categories without inventing free time', () {

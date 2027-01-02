@@ -1,3 +1,4 @@
+import 'package:streak/core/extensions/date_extensions.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -501,7 +502,7 @@ class _Meta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final estimate = todo.estimate;
-    final due = todo.due;
+    final due = todo.displayDue(AppClock.today());
     final time = todo.time;
     final dueColor = overdue ? context.tokens.danger : inkOf(context);
     final left = todoDaysLeft(context, todo);

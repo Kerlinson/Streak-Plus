@@ -1,5 +1,4 @@
-import 'package:streak/core/utils/image_import.dart';
-import 'package:streak/features/settings/pages/presentation_settings_page.dart';
+import 'package:streak/features/settings/widgets/settings_rows.dart';
 import 'package:flutter/material.dart';
 import 'package:streak/core/utils/responsive.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -15,51 +14,28 @@ class ShortcutVisibility extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.l10n;
+    final settings = context.watch<SettingsController>();
+    Widget toggle(IconData icon, String label, bool enabled, ValueChanged<bool> change) =>
+        SettingRow(icon: icon, title: label, trailing: Segmented(
+          options: [t.off, t.on], index: enabled ? 1 : 0,
+          onChanged: (i) => change(i == 1)));
     return Column(children: [
-      const PresentationSettings(),
-      if (supportsOptimization)
-        Consumer<SettingsController>(builder: (_, settings, _) => SwitchListTile(
-          title: Text(t.plus_webp),
-          subtitle: Text(t.plus_webp_hint),
-          value: settings.optimizeImages,
-          onChanged: settings.setOptimizeImages,
-        )),
-      if (desktopLayout)
-        Consumer<SettingsController>(builder: (_, settings, _) => ExpansionTile(
-          leading: const Icon(Icons.aspect_ratio),
-          title: Text(t.plus_scale_ui),
-          subtitle: Text(settings.desktopScale == 0 ? t.plus_adaptive : '${settings.desktopScale}%'),
-          children: [
-            Wrap(spacing: 8, runSpacing: 4, children: [
-              for (final scale in desktopScales)
-                ChoiceChip(
-                  label: Text(scale == 0 ? t.plus_adaptive : '$scale%'),
-                  selected: scale == settings.desktopScale,
-                  onSelected: (_) => settings.setDesktopScale(scale),
-                ),
-            ]),
-          ],
-        )),
-      ExpansionTile(
-        leading: const Icon(Icons.visibility_outlined),
-        title: Text(t.plus_visibility),
-        children: [
-          Consumer<SettingsController>(builder: (_, settings, _) => Column(children: [
-            SwitchListTile(
-              title: Text(t.support),
-              value: settings.showSupport,
-              onChanged: (v) => settings.setPlusLinks(support: v),
-            ),
-            SwitchListTile(
-              title: Text(t.about_app),
-              value: settings.showAbout,
-              onChanged: (v) => settings.setPlusLinks(about: v),
-            ),
-          ])),
-        ],
-      ),
+      if (desktopLayout) ...[
+        SettingRow(icon: Icons.aspect_ratio, title: t.plus_scale_ui,
+          trailing: DropdownButton<int>(
+            value: desktopScales.contains(settings.desktopScale) ? settings.desktopScale : 0,
+            items: [for (final scale in desktopScales)
+              DropdownMenuItem(value: scale, child: Text(scale == 0 ? t.plus_adaptive : '$scale%'))],
+            onChanged: (v) { if (v != null) settings.setDesktopScale(v); },
+          )),
+        settingsDivider(context),
+      ],
+      toggle(Icons.support_agent, t.support, settings.showSupport,
+        (v) => settings.setPlusLinks(support: v)),
+      settingsDivider(context),
+      toggle(Icons.info_outline, t.about_app, settings.showAbout,
+        (v) => settings.setPlusLinks(about: v)),
     ]);
-
   }
 }
 

@@ -2700,5 +2700,7 @@
   "plus_protect_completed_hint": "Preserva as tarefas concluídas hoje ao excluir ou limpar o histórico.",
   "plus_protected_confirm": "Esta tarefa foi concluída hoje. Deseja excluí-la mesmo assim?",
   "plus_delete_anyway": "Excluir mesmo assim",
-  "plus_protected_kept": "As tarefas concluídas hoje foram preservadas."
+  "plus_protected_kept": "As tarefas concluídas hoje foram preservadas.",
+  "carry_task": "Tarefa pendente",
+  "carry_task_hint": "Mostrar em Hoje até concluir."
 }

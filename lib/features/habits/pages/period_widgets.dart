@@ -1,4 +1,5 @@
 import 'package:streak/core/widgets/streak_filter.dart';
+import 'package:streak/features/habits/widgets/flag_group.dart';
 import 'package:flutter/material.dart';
 import 'package:streak/core/i18n/l10n.dart';
 import 'package:streak/features/habits/pages/habit_details_page.dart';
@@ -65,7 +66,9 @@ Future<String?> _input(
 }
 
 class PeriodSettings extends StatelessWidget {
+  final Color color;
   const PeriodSettings({
+    required this.color,
     super.key,
     required this.start,
     required this.value,
@@ -81,14 +84,11 @@ class PeriodSettings extends StatelessWidget {
     final end = _day(value['end']);
     final goal = value['goal'] as int?;
     void change(String key, dynamic v) => onChanged({...value, key: v});
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Column(
-        children: [
-          SwitchListTile(
-            secondary: const Icon(LucideIcons.calendar),
- subtitle:Text(t('Defina a duração do hábito.','Set the habit duration.')),
-            title: Text(t('Data-alvo', 'Target date')),
+    return FlagGroup(children: [
+          HabitFlagToggle(
+            color: color, icon: LucideIcons.calendar,
+            hint: t('Defina a duração do hábito.', 'Set the habit duration.'),
+            title: t('Data-alvo', 'Target date'),
             value: end != null,
             onChanged: (v) {
               if (v) {
@@ -109,7 +109,7 @@ class PeriodSettings extends StatelessWidget {
             },
           ),
           if (end != null) ...[
-            const Divider(indent:16,endIndent:16),
+
  Text(t('Início', 'Start') + ' · ' + _date(context, first)),
             Wrap(
               spacing: 8,
@@ -139,11 +139,10 @@ class PeriodSettings extends StatelessWidget {
               ],
             ),
             Wrap(spacing:6,children:[for(final days in [7,30,60,90]) ChoiceChip(label:Text('$days '+t('dias','days')),selected:end.epochDay-first.epochDay+1==days,onSelected:(_)=>change('end',first.epochDay+days-1))]),
-            SwitchListTile(
-              title: Text(
-                t('Meta de conclusão', 'Completion goal') +
-                    (goal == null ? '' : ' · $goal%'),
-              ),
+            HabitFlagToggle(
+              color: color, icon: Icons.flag_outlined,
+              title: t('Meta de conclusão', 'Completion goal'),
+              hint: goal == null ? t('Opcional', 'Optional') : '$goal%',
               value: goal != null,
               onChanged: (v) => change('goal', v ? 80 : null),
             ),
@@ -155,21 +154,15 @@ class PeriodSettings extends StatelessWidget {
                 value: goal.toDouble(),
                 onChanged: (v) => change('goal', v.round()),
               ),
-            SwitchListTile(
-              title: Text(t('Arquivar ao encerrar', 'Archive at end')),
-              subtitle: Text(
-                t(
-                  'Desative para decidir no fim do período.',
-                  'Turn off to decide at the end.',
-                ),
-              ),
+            HabitFlagToggle(
+              color: color, icon: Icons.archive_outlined,
+              title: t('Arquivar ao encerrar', 'Archive at end'),
+              hint: t('Desative para decidir no fim do período.', 'Turn off to decide at the end.'),
               value: value['auto'] == true,
               onChanged: (v) => change('auto', v),
             ),
           ],
-        ],
-      ),
-    );
+        ]);
   }
 }
 

@@ -1,3 +1,4 @@
+import 'package:streak/core/extensions/date_extensions.dart';
 import 'package:flutter/material.dart';
 import 'unlimited_title.dart';
 import 'package:streak/features/settings/state/settings_controller.dart';
@@ -44,7 +45,7 @@ class TodoTile extends StatelessWidget {
     final scheme = context.colors;
     final muted = context.tokens.muted;
     final accent = todoPriorityColor(context, todo.priority);
-    final due = todo.due;
+    final due = todo.displayDue(AppClock.today());
     final done = todo.done || checking;
     final settings=context.watch<SettingsController>();
     final style=settings.wallpaper;

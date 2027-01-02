@@ -6,9 +6,7 @@ import 'dart:ui' as ui;
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:streak/core/database/local_store.dart';
 
-const webpPreference = 'plusOptimizeImages';
 bool get supportsOptimization => Platform.isAndroid || Platform.isLinux;
 
 (int, int) imageSize(int w, int h, int limit) {
@@ -21,8 +19,7 @@ bool get supportsOptimization => Platform.isAndroid || Platform.isLinux;
 Future<String> importImage(String source, String destination, {int limit = 1600}) async {
   final file = File(source);
   final ext = source.split('.').last.toLowerCase();
-  if (supportsOptimization && const {'png', 'jpg', 'jpeg'}.contains(ext) &&
-      LocalStore.setting(webpPreference, false)) {
+  if (supportsOptimization && const {'png', 'jpg', 'jpeg'}.contains(ext)) {
     try {
       final length = await file.length();
       if (length <= 32 * 1024 * 1024) {
@@ -82,7 +79,7 @@ Uint8List? _linuxWebp((Uint8List, int, int) input) {
     final data = arena<Uint8>(pixels.length);
     data.asTypedList(pixels.length).setAll(0, pixels);
     final out = arena<Pointer<Uint8>>();
-    final size = encode(data, w, h, 4 * w, 82, out);
+    final size = encode(data, w, h, 4 * w, 92, out);
     if (size == 0) return null;
     try {
       return Uint8List.fromList(out.value.asTypedList(size));
